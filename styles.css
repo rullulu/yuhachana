@@ -112,6 +112,29 @@ button:focus-visible,
   gap: 16px;
 }
 
+.homework-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 12px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+}
+
+.summary-caption {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.summary-value {
+  font-family: var(--font-en);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
 .mastery-summary {
   min-width: 170px;
 }
@@ -186,6 +209,83 @@ button:focus-visible,
   box-shadow: 0 1px 3px hsla(220, 25%, 15%, 0.12);
 }
 
+/* Sync Bar */
+.sync-bar {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+.sync-status-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.sync-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.sync-status-dot.is-synced {
+  background: var(--success);
+}
+
+.sync-status-dot.is-syncing {
+  background: var(--warn);
+}
+
+.sync-status-dot.is-error {
+  background: var(--danger);
+}
+
+.sync-status-text {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.sync-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sync-action-btn {
+  min-height: 38px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.sync-action-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.sync-action-btn.is-primary {
+  background: var(--unit-accent-soft);
+  border-color: var(--unit-accent);
+  color: var(--unit-accent-ink);
+}
+
 .tts-notice {
   margin-top: 10px;
   padding: 10px 14px;
@@ -212,7 +312,7 @@ button:focus-visible,
   align-items: flex-start;
   justify-content: space-between;
   gap: 4px;
-  min-height: 74px;
+  min-height: 76px;
   padding: 10px 12px;
   text-align: left;
   background: var(--bg-surface);
@@ -264,12 +364,18 @@ button:focus-visible,
   line-height: 1.25;
 }
 
-.lesson-btn-done {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
+.lesson-btn-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--success);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
   flex-shrink: 0;
 }
 
@@ -292,6 +398,10 @@ button:focus-visible,
   background: var(--unit-accent-soft);
   border-radius: var(--radius-md);
   margin-bottom: 18px;
+}
+
+.unit-banner-info {
+  flex: 1 1 260px;
 }
 
 .unit-kicker-row {
@@ -332,8 +442,78 @@ button:focus-visible,
   color: var(--ink-secondary);
 }
 
+.unit-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.homework-check-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.homework-check-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.homework-check-btn:hover {
+  border-color: var(--success);
+}
+
+.homework-checkbox-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: transparent;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  flex-shrink: 0;
+}
+
+.homework-check-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.homework-check-btn.is-checked {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.homework-check-btn.is-checked .homework-checkbox-box {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
+.homework-check-meta {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
 .unit-banner-progress {
-  min-width: 210px;
+  min-width: 190px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -956,6 +1136,118 @@ button:focus-visible,
   color: var(--success);
 }
 
+/* Shared Checklist Board */
+.checklist-board-section {
+  max-width: 640px;
+  margin: 0 auto 18px;
+  padding: 16px 18px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+}
+
+.checklist-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 14px;
+  margin-bottom: 12px;
+}
+
+.checklist-board-head h3 {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.checklist-board-desc {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.checklist-board-summary {
+  font-family: var(--font-en);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--success);
+  white-space: nowrap;
+}
+
+.checklist-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.checklist-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 8px 11px;
+  text-align: left;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-line);
+  background: var(--bg-surface);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.checklist-chip:hover {
+  border-color: var(--border-strong);
+}
+
+.checklist-chip.is-checked {
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+
+.checklist-chip-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 2px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: transparent;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.checklist-chip.is-checked .checklist-chip-box {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
+.checklist-chip-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.checklist-chip-num {
+  font-family: var(--font-en);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.checklist-chip.is-checked .checklist-chip-num {
+  color: var(--success);
+}
+
+.checklist-chip-title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
 /* Homework Check Quiz */
 .quiz-box {
   max-width: 640px;
@@ -1109,6 +1401,179 @@ button:focus-visible,
   color: var(--ink-muted);
 }
 
+/* Sync Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: hsla(220, 28%, 12%, 0.48);
+}
+
+.sync-modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 22px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 22px 48px -14px hsla(220, 32%, 14%, 0.3);
+}
+
+.sync-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.sync-modal-kicker {
+  margin: 0 0 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--unit-accent);
+}
+
+.sync-modal-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.modal-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.sync-modal-intro {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+}
+
+.sync-input-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.sync-url-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-paper);
+  font-size: 0.9rem;
+}
+
+.sync-modal-feedback {
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.sync-modal-feedback.is-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.sync-modal-feedback.is-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.sync-modal-feedback.is-info {
+  background: var(--unit-accent-soft);
+  color: var(--unit-accent-ink);
+}
+
+.sync-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.sync-primary-btn,
+.sync-secondary-btn,
+.sync-danger-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.sync-primary-btn {
+  border: none;
+  background: var(--unit-accent);
+  color: #fff;
+}
+
+.sync-secondary-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+}
+
+.sync-danger-btn {
+  border: 1px solid hsl(350, 50%, 82%);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.sync-guide-details {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+  font-size: 0.84rem;
+}
+
+.sync-guide-details summary {
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--ink-primary);
+}
+
+.sync-guide-steps {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ink-secondary);
+}
+
+.sync-guide-steps code {
+  font-size: 0.8rem;
+  padding: 1px 5px;
+  background: var(--bg-subtle);
+  border-radius: 4px;
+}
+
 @keyframes speakPulse {
   0%,
   100% {
@@ -1141,7 +1606,30 @@ button:focus-visible,
     justify-content: space-between;
   }
 
+  .sync-bar {
+    padding: 10px 12px;
+  }
+
+  .sync-bar-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .unit-banner-actions {
+    width: 100%;
+  }
+
+  .homework-check-wrap,
+  .homework-check-btn,
+  .unit-banner-progress {
+    width: 100%;
+  }
+
   .lesson-nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .checklist-board {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 

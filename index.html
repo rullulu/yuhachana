@@ -31,6 +31,11 @@
         </div>
 
         <div class="header-controls">
+          <div class="homework-summary" aria-live="polite">
+            <span class="summary-caption">숙제 체크</span>
+            <strong id="total-checked-text" class="summary-value">0 / 6 단원</strong>
+          </div>
+
           <div class="mastery-summary" aria-live="polite">
             <div class="mastery-text">
               <span>외운 카드</span>
@@ -55,6 +60,21 @@
         </div>
       </div>
 
+      <div class="sync-bar" aria-live="polite">
+        <div class="sync-status-wrap">
+          <span class="sync-status-dot" id="sync-status-dot" aria-hidden="true"></span>
+          <span class="sync-status-text" id="sync-status-text">기기 내 저장 중 · 가족 공유를 연결하면 모든 화면에서 체크를 함께 볼 수 있어요</span>
+        </div>
+        <div class="sync-bar-actions">
+          <button type="button" class="sync-action-btn" id="btn-sync-now" hidden>
+            지금 새로고침
+          </button>
+          <button type="button" class="sync-action-btn is-primary" id="btn-sync-settings">
+            공유 동기화 연결
+          </button>
+        </div>
+      </div>
+
       <div id="tts-notice" class="tts-notice" hidden role="status">
         현재 브라우저에서는 음성 합성(TTS)을 지원하지 않아 발음 재생이 제한됩니다.
       </div>
@@ -67,23 +87,51 @@
         <div class="unit-banner-info">
           <div class="unit-kicker-row">
             <span class="unit-number-tag" id="unit-number-tag">Lesson 1</span>
-            <span class="unit-stamp-badge" id="unit-stamp-badge" hidden>숙제 완료 도장</span>
+            <span class="unit-stamp-badge" id="unit-stamp-badge" hidden>퀴즈 도장</span>
           </div>
           <h2 id="unit-title-en" class="unit-title-en">Where Are You From?</h2>
           <p id="unit-subtitle" class="unit-subtitle">출신과 인사 · 나라 이름과 자기소개 표현 익히기</p>
         </div>
 
-        <div class="unit-banner-progress">
-          <div class="unit-progress-header">
-            <span>이 단원 진행률</span>
-            <strong id="unit-progress-text">0 / 12</strong>
+        <div class="unit-banner-actions">
+          <div class="homework-check-wrap">
+            <button
+              type="button"
+              class="homework-check-btn"
+              id="btn-homework-check"
+              aria-pressed="false"
+            >
+              <span class="homework-checkbox-box" aria-hidden="true">
+                <svg viewBox="0 0 20 20" class="homework-check-svg">
+                  <path
+                    d="M4.5 10.5L8.3 14.3L15.8 6.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+              <span id="homework-check-label">숙제 확인 체크</span>
+            </button>
+            <p class="homework-check-meta" id="homework-check-meta">
+              체크하면 아이·부모님 화면에 함께 표시돼요
+            </p>
           </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="unit-progress-fill"></div>
+
+          <div class="unit-banner-progress">
+            <div class="unit-progress-header">
+              <span>이 단원 진행률</span>
+              <strong id="unit-progress-text">0 / 12</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="unit-progress-fill"></div>
+            </div>
+            <button type="button" class="reset-unit-btn" id="btn-reset-unit">
+              단원 기록 초기화
+            </button>
           </div>
-          <button type="button" class="reset-unit-btn" id="btn-reset-unit">
-            단원 기록 초기화
-          </button>
         </div>
       </section>
 
@@ -305,13 +353,89 @@
         aria-labelledby="tab-quiz"
         hidden
       >
+        <section class="checklist-board-section" aria-labelledby="checklist-board-heading">
+          <div class="checklist-board-head">
+            <div>
+              <h3 id="checklist-board-heading">전체 단원 숙제 체크표</h3>
+              <p class="checklist-board-desc">단원 버튼을 눌러 숙제 확인 체크를 켜거나 끌 수 있어요. (5문제 이상 통과 시 자동 체크)</p>
+            </div>
+            <strong id="checklist-board-summary" class="checklist-board-summary">0 / 6 완료</strong>
+          </div>
+          <div id="homework-checklist-board" class="checklist-board"></div>
+        </section>
+
         <div class="quiz-box" id="quiz-box"></div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>학습 기록은 이 기기의 브라우저에 자동 저장됩니다.</p>
+      <p id="footer-sync-note">학습 기록은 브라우저에 자동 저장되며, 공유 동기화를 연결하면 Google 시트로 모든 기기에서 함께 볼 수 있습니다.</p>
     </footer>
+  </div>
+
+  <!-- 공유 동기화 설정 모달 -->
+  <div
+    id="sync-modal"
+    class="modal-backdrop"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="sync-modal-title"
+  >
+    <div class="sync-modal-card">
+      <div class="sync-modal-head">
+        <div>
+          <p class="sync-modal-kicker">Google 시트 · Apps Script</p>
+          <h2 id="sync-modal-title">가족 기기 공유 동기화 설정</h2>
+        </div>
+        <button
+          type="button"
+          class="modal-close-btn"
+          id="btn-close-sync-modal"
+          aria-label="설정 창 닫기"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="sync-modal-intro">
+        Google 시트 웹 앱 URL을 연결하면 아이 기기에서 누른 숙제 체크와 외운 카드·도장 기록이 부모님 화면에도 그대로 보입니다.
+      </p>
+
+      <label for="input-sync-url" class="sync-input-label">Apps Script 웹 앱 URL</label>
+      <input
+        type="url"
+        id="input-sync-url"
+        class="sync-url-input"
+        placeholder="https://script.google.com/macros/s/.../exec"
+        autocomplete="off"
+        spellcheck="false"
+      />
+
+      <p id="sync-modal-feedback" class="sync-modal-feedback" hidden role="status"></p>
+
+      <div class="sync-modal-actions">
+        <button type="button" class="sync-primary-btn" id="btn-save-sync">
+          연결 테스트 및 저장
+        </button>
+        <button type="button" class="sync-secondary-btn" id="btn-copy-sync-link" hidden>
+          다른 기기 연결 링크 복사
+        </button>
+        <button type="button" class="sync-danger-btn" id="btn-clear-sync" hidden>
+          연결 해제
+        </button>
+      </div>
+
+      <details class="sync-guide-details">
+        <summary>처음 연결하시나요? 4단계 설정 방법 보기</summary>
+        <ol class="sync-guide-steps">
+          <li><strong>Google 스프레드시트</strong>를 새로 만들고 메뉴에서 <strong>확장 프로그램 → Apps Script</strong>를 엽니다.</li>
+          <li>저장소의 <code>google-apps-script/Code.gs</code> 코드를 붙여넣고 저장합니다.</li>
+          <li>오른쪽 위 <strong>배포 → 새 배포 → 웹 앱</strong>에서 실행 주체 <strong>나</strong>, 액세스 권한 <strong>모든 사용자</strong>로 배포합니다.</li>
+          <li>나온 <code>https://script.google.com/macros/s/.../exec</code> 주소를 위 칸에 붙여넣고 저장한 뒤, <strong>다른 기기 연결 링크 복사</strong>로 가족에게 보내면 끝!</li>
+        </ol>
+      </details>
+    </div>
   </div>
 
   <script type="module" src="./app.js"></script>
