@@ -1,8 +1,8 @@
 import { LESSONS } from "./data.js";
-import { DEFAULT_SYNC_URL } from "./sync-config.js";
+import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js";
 
 const STORAGE_KEY = "yuhachana_eng5_s1_v1";
-const POLL_INTERVAL_MS = 15000;
+const POLL_INTERVAL_MS = 8000;
 
 const DEFAULT_PERSISTED = {
   masteredIds: [],
@@ -31,16 +31,26 @@ function sanitizeHomeworkChecks(raw) {
   return result;
 }
 
-function isValidSyncUrl(rawUrl) {
-  if (typeof rawUrl !== "string") return false;
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return false;
+function normalizeFirebaseDbUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return "";
+  let trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  trimmed = trimmed.replace(/\/+$/, "");
+  trimmed = trimmed.replace(/\/eng5_s1\.json$/i, "");
+  trimmed = trimmed.replace(/\.json$/i, "");
+  trimmed = trimmed.replace(/\/+$/, "");
+  return trimmed;
+}
+
+function isValidFirebaseDbUrl(rawUrl) {
+  const normalized = normalizeFirebaseDbUrl(rawUrl);
+  if (!normalized) return false;
   try {
-    const url = new URL(trimmed);
+    const url = new URL(normalized);
     if (
       url.protocol === "https:" &&
-      (url.href.startsWith("https://script.google.com/macros/s/") ||
-        url.href.startsWith("https://script.googleusercontent.com/"))
+      (url.hostname.endsWith(".firebaseio.com") ||
+        url.hostname.endsWith(".firebasedatabase.app"))
     ) {
       return true;
     }
@@ -61,15 +71,16 @@ function isValidSyncUrl(rawUrl) {
 function consumeQuerySyncUrl() {
   try {
     const currentUrl = new URL(window.location.href);
-    const param = currentUrl.searchParams.get("sync");
+    const param = currentUrl.searchParams.get("fb") || currentUrl.searchParams.get("sync");
     if (!param) return null;
-    const trimmed = param.trim();
-    if (!isValidSyncUrl(trimmed)) return null;
+    const normalized = normalizeFirebaseDbUrl(param);
+    if (!isValidFirebaseDbUrl(normalized)) return null;
+    currentUrl.searchParams.delete("fb");
     currentUrl.searchParams.delete("sync");
     const cleanSearch = currentUrl.searchParams.toString();
     const cleanHref = `${currentUrl.pathname}${cleanSearch ? `?${cleanSearch}` : ""}${currentUrl.hash}`;
     window.history.replaceState({}, "", cleanHref);
-    return trimmed;
+    return normalized;
   } catch {
     return null;
   }
@@ -83,12 +94,16 @@ function loadState() {
     const validLesson = LESSONS.some((l) => l.id === parsed.activeLessonId)
       ? parsed.activeLessonId
       : LESSONS[0].id;
+    const normalizedSync =
+      typeof parsed.syncUrl === "string" && isValidFirebaseDbUrl(parsed.syncUrl)
+        ? normalizeFirebaseDbUrl(parsed.syncUrl)
+        : "";
     return {
       masteredIds: Array.isArray(parsed.masteredIds) ? parsed.masteredIds : [],
       reviewIds: Array.isArray(parsed.reviewIds) ? parsed.reviewIds : [],
       quizPassedUnits: Array.isArray(parsed.quizPassedUnits) ? parsed.quizPassedUnits : [],
       homeworkChecks: sanitizeHomeworkChecks(parsed.homeworkChecks),
-      syncUrl: typeof parsed.syncUrl === "string" && isValidSyncUrl(parsed.syncUrl) ? parsed.syncUrl.trim() : "",
+      syncUrl: normalizedSync,
       rate: parsed.rate === 0.75 ? 0.75 : 1,
       repeatTwice: Boolean(parsed.repeatTwice),
       activeLessonId: validLesson
@@ -100,6 +115,16 @@ function loadState() {
 
 const persisted = loadState();
 const querySyncUrl = consumeQuerySyncUrl();
+
+function emptyFirebaseTree() {
+  return {
+    homeworkChecks: {},
+    mastered: {},
+    review: {},
+    quizPassed: {},
+    updatedAt: null
+  };
+}
 
 const state = {
   activeLessonId: persisted.activeLessonId,
@@ -116,6 +141,8 @@ const state = {
   syncStatus: "idle", // "idle" | "syncing" | "synced" | "error"
   syncMessage: "",
   lastSyncedAt: null,
+  streamConnected: false,
+  remoteTree: emptyFirebaseTree(),
   mutationSeq: 0,
   inFlightMutations: 0,
   rate: persisted.rate,
@@ -207,6 +234,8 @@ const els = {
   autoplayLabel: document.getElementById("autoplay-label"),
   toggleRepeat: document.getElementById("toggle-repeat"),
   autoplayStatus: document.getElementById("autoplay-status"),
+  listExpressions: document.getElementById("list-expressions"),
+  listWords: document.getElementById("list-words"),
   checklistBoardSummary: document.getElementById("checklist-board-summary"),
   homeworkChecklistBoard: document.getElementById("homework-checklist-board"),
   quizBox: document.getElementById("quiz-box"),
@@ -219,18 +248,23 @@ const els = {
   btnClearSync: document.getElementById("btn-clear-sync")
 };
 
-// Sync Helpers
+// Firebase Realtime Database Sync Engine
 let writeQueue = Promise.resolve();
+let eventSource = null;
 let pollTimerId = null;
 
 function getActiveSyncUrl() {
-  if (state.syncUrl && isValidSyncUrl(state.syncUrl)) {
-    return state.syncUrl;
+  if (state.syncUrl && isValidFirebaseDbUrl(state.syncUrl)) {
+    return normalizeFirebaseDbUrl(state.syncUrl);
   }
-  if (DEFAULT_SYNC_URL && isValidSyncUrl(DEFAULT_SYNC_URL)) {
-    return DEFAULT_SYNC_URL.trim();
+  if (DEFAULT_FIREBASE_DB_URL && isValidFirebaseDbUrl(DEFAULT_FIREBASE_DB_URL)) {
+    return normalizeFirebaseDbUrl(DEFAULT_FIREBASE_DB_URL);
   }
   return "";
+}
+
+function getFirebaseEndpoint(dbUrl) {
+  return `${normalizeFirebaseDbUrl(dbUrl)}/eng5_s1.json`;
 }
 
 function hasAnyLocalProgress() {
@@ -245,14 +279,145 @@ function hasAnyLocalProgress() {
   );
 }
 
-function isRemoteStateEmpty(remote) {
-  if (!remote || typeof remote !== "object") return true;
-  const checks = remote.homeworkChecks || {};
-  const hasChecks = Object.keys(checks).some((k) => checks[k] && checks[k].checked);
-  const m = Array.isArray(remote.masteredIds) ? remote.masteredIds.length : 0;
-  const r = Array.isArray(remote.reviewIds) ? remote.reviewIds.length : 0;
-  const q = Array.isArray(remote.quizPassedUnits) ? remote.quizPassedUnits.length : 0;
-  return !hasChecks && m === 0 && r === 0 && q === 0;
+function normalizeFirebaseTree(raw) {
+  const tree = emptyFirebaseTree();
+  if (!raw || typeof raw !== "object") return tree;
+
+  tree.homeworkChecks = sanitizeHomeworkChecks(raw.homeworkChecks);
+
+  if (raw.mastered && typeof raw.mastered === "object") {
+    Object.keys(raw.mastered).forEach((itemId) => {
+      if (raw.mastered[itemId] === true) {
+        tree.mastered[itemId] = true;
+      }
+    });
+  }
+
+  if (raw.review && typeof raw.review === "object") {
+    Object.keys(raw.review).forEach((itemId) => {
+      if (raw.review[itemId] === true && !tree.mastered[itemId]) {
+        tree.review[itemId] = true;
+      }
+    });
+  }
+
+  if (raw.quizPassed && typeof raw.quizPassed === "object") {
+    Object.keys(raw.quizPassed).forEach((lessonId) => {
+      if (raw.quizPassed[lessonId] === true) {
+        tree.quizPassed[lessonId] = true;
+      }
+    });
+  }
+
+  tree.updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt : null;
+  return tree;
+}
+
+function isFirebaseTreeEmpty(tree) {
+  if (!tree || typeof tree !== "object") return true;
+  return (
+    Object.keys(tree.homeworkChecks || {}).length === 0 &&
+    Object.keys(tree.mastered || {}).length === 0 &&
+    Object.keys(tree.review || {}).length === 0 &&
+    Object.keys(tree.quizPassed || {}).length === 0
+  );
+}
+
+function setAtPath(obj, segments, value) {
+  if (segments.length === 0) {
+    return value && typeof value === "object" ? value : {};
+  }
+  const [head, ...rest] = segments;
+  if (rest.length === 0) {
+    if (value === null || value === undefined) {
+      delete obj[head];
+    } else {
+      obj[head] = value;
+    }
+    return obj;
+  }
+  if (!obj[head] || typeof obj[head] !== "object") {
+    if (value === null || value === undefined) {
+      return obj;
+    }
+    obj[head] = {};
+  }
+  setAtPath(obj[head], rest, value);
+  if (Object.keys(obj[head]).length === 0 && (value === null || value === undefined)) {
+    delete obj[head];
+  }
+  return obj;
+}
+
+function cloneTree(tree) {
+  return JSON.parse(JSON.stringify(normalizeFirebaseTree(tree)));
+}
+
+function applyFirebaseStreamEvent(currentTree, eventType, path, data) {
+  const baseSegments = String(path || "/")
+    .split("/")
+    .filter(Boolean);
+
+  if (eventType === "put") {
+    if (baseSegments.length === 0) {
+      return normalizeFirebaseTree(data);
+    }
+    const next = cloneTree(currentTree);
+    setAtPath(next, baseSegments, data);
+    return normalizeFirebaseTree(next);
+  }
+
+  if (eventType === "patch") {
+    const next = cloneTree(currentTree);
+    if (data && typeof data === "object") {
+      Object.entries(data).forEach(([key, val]) => {
+        const keySegments = String(key)
+          .split("/")
+          .filter(Boolean);
+        setAtPath(next, baseSegments.concat(keySegments), val);
+      });
+    }
+    return normalizeFirebaseTree(next);
+  }
+
+  return normalizeFirebaseTree(currentTree);
+}
+
+function applyFirebaseTreeToState(tree) {
+  const normalized = normalizeFirebaseTree(tree);
+  state.remoteTree = normalized;
+  state.homeworkChecks = normalized.homeworkChecks;
+  state.masteredSet = new Set(Object.keys(normalized.mastered));
+  state.reviewSet = new Set(Object.keys(normalized.review));
+  state.quizPassedSet = new Set(Object.keys(normalized.quizPassed));
+  saveState();
+  renderAll();
+}
+
+function buildFullMergePatch() {
+  const patch = {};
+  Object.keys(state.homeworkChecks).forEach((lessonId) => {
+    const entry = state.homeworkChecks[lessonId];
+    if (entry && entry.checked) {
+      patch[`homeworkChecks/${lessonId}`] = {
+        checked: true,
+        checkedAt: entry.checkedAt || new Date().toISOString(),
+        by: entry.by || "직접 체크"
+      };
+    }
+  });
+  state.masteredSet.forEach((itemId) => {
+    patch[`mastered/${itemId}`] = true;
+  });
+  state.reviewSet.forEach((itemId) => {
+    if (!state.masteredSet.has(itemId)) {
+      patch[`review/${itemId}`] = true;
+    }
+  });
+  state.quizPassedSet.forEach((lessonId) => {
+    patch[`quizPassed/${lessonId}`] = true;
+  });
+  return patch;
 }
 
 function formatShortTime(isoOrDate) {
@@ -266,89 +431,113 @@ function formatShortTime(isoOrDate) {
   return `${mm}/${dd} ${hh}:${min}`;
 }
 
-function applyRemoteState(remote) {
-  if (!remote || typeof remote !== "object") return;
-  state.masteredSet = new Set(Array.isArray(remote.masteredIds) ? remote.masteredIds : []);
-  state.reviewSet = new Set(Array.isArray(remote.reviewIds) ? remote.reviewIds : []);
-  state.quizPassedSet = new Set(
-    Array.isArray(remote.quizPassedUnits) ? remote.quizPassedUnits : []
-  );
-  state.homeworkChecks = sanitizeHomeworkChecks(remote.homeworkChecks);
-  saveState();
-  renderAll();
-}
-
 function renderSyncBar() {
   const syncUrl = getActiveSyncUrl();
   els.syncStatusDot.classList.remove("is-synced", "is-syncing", "is-error");
 
   if (!syncUrl) {
     els.syncStatusText.textContent =
-      "기기 내 저장 중 · 공유 동기화를 연결하면 아이·부모님 화면에서 체크를 함께 볼 수 있어요";
+      "기기 내 저장 중 · Firebase를 연결하면 아이·부모님 화면이 실시간으로 동기화돼요";
     els.btnSyncNow.hidden = true;
-    els.btnSyncSettings.textContent = "공유 동기화 연결";
+    els.btnSyncSettings.textContent = "Firebase 연결";
     return;
   }
 
   els.btnSyncNow.hidden = false;
-  els.btnSyncSettings.textContent = "동기화 설정";
+  els.btnSyncSettings.textContent = "Firebase 설정";
 
   if (state.syncStatus === "syncing") {
     els.syncStatusDot.classList.add("is-syncing");
-    els.syncStatusText.textContent = state.syncMessage || "Google 시트와 동기화하는 중...";
+    els.syncStatusText.textContent = state.syncMessage || "Firebase와 연결 중...";
   } else if (state.syncStatus === "error") {
     els.syncStatusDot.classList.add("is-error");
     els.syncStatusText.textContent =
-      state.syncMessage || "동기화 연결에 실패해 이 기기에만 임시 저장되었어요";
+      state.syncMessage || "Firebase 연결을 확인하지 못했어요 · 새로고침하거나 설정을 확인해 주세요";
   } else {
     els.syncStatusDot.classList.add("is-synced");
     const timeLabel = state.lastSyncedAt ? formatShortTime(state.lastSyncedAt) : "";
     els.syncStatusText.textContent = timeLabel
-      ? `가족 공유 동기화 켜짐 · 마지막 확인 ${timeLabel}`
-      : "가족 공유 동기화 켜짐 · 모든 화면과 체크 공유 중";
+      ? `Firebase 실시간 동기화 켜짐 · 마지막 반영 ${timeLabel}`
+      : "Firebase 실시간 동기화 켜짐 · 모든 화면과 실시간 공유 중";
   }
 }
 
-async function requestSyncGet(syncUrl) {
-  const sep = syncUrl.includes("?") ? "&" : "?";
-  const url = `${syncUrl}${sep}_t=${Date.now()}`;
+async function requestFirebaseGet(dbUrl) {
+  const url = `${getFirebaseEndpoint(dbUrl)}?_t=${Date.now()}`;
   const response = await fetch(url, {
     method: "GET",
-    redirect: "follow",
     cache: "no-store"
   });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  const data = await response.json();
-  if (!data || data.ok === false) {
-    throw new Error((data && data.error) || "Sync response error");
-  }
-  return data.state || {};
+  const raw = await response.json();
+  return normalizeFirebaseTree(raw);
 }
 
-async function requestSyncPost(syncUrl, action, payload) {
-  const response = await fetch(syncUrl, {
-    method: "POST",
-    redirect: "follow",
+async function requestFirebasePatch(dbUrl, patchObj) {
+  const body = {
+    ...patchObj,
+    updatedAt: new Date().toISOString()
+  };
+  const response = await fetch(getFirebaseEndpoint(dbUrl), {
+    method: "PATCH",
     headers: {
-      "Content-Type": "text/plain;charset=utf-8"
+      "Content-Type": "application/json"
     },
-    body: JSON.stringify({ action, payload })
+    body: JSON.stringify(body)
   });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
-  const data = await response.json();
-  if (!data || data.ok === false) {
-    throw new Error((data && data.error) || "Sync post error");
-  }
-  return data.state || {};
+  return response.json();
 }
 
-async function fetchRemoteState({ mergeIfRemoteEmpty = false, silent = true } = {}) {
-  const syncUrl = getActiveSyncUrl();
-  if (!syncUrl) return false;
+function sendFirebasePatch(patchObj) {
+  const dbUrl = getActiveSyncUrl();
+  if (!dbUrl || !patchObj || Object.keys(patchObj).length === 0) {
+    return Promise.resolve();
+  }
+
+  state.mutationSeq += 1;
+  state.inFlightMutations += 1;
+  state.syncStatus = "syncing";
+  state.syncMessage = "Firebase에 저장 중...";
+  renderSyncBar();
+
+  const mySeq = state.mutationSeq;
+  const fullPatch = {
+    ...patchObj,
+    updatedAt: new Date().toISOString()
+  };
+
+  writeQueue = writeQueue
+    .catch(() => {})
+    .then(async () => {
+      try {
+        await requestFirebasePatch(dbUrl, fullPatch);
+        state.remoteTree = applyFirebaseStreamEvent(state.remoteTree, "patch", "/", fullPatch);
+        state.inFlightMutations = Math.max(0, state.inFlightMutations - 1);
+        state.syncStatus = "synced";
+        state.syncMessage = "";
+        state.lastSyncedAt = new Date();
+        if (mySeq === state.mutationSeq && state.inFlightMutations === 0) {
+          renderSyncBar();
+        }
+      } catch {
+        state.inFlightMutations = Math.max(0, state.inFlightMutations - 1);
+        state.syncStatus = "error";
+        state.syncMessage = "Firebase 저장 실패 · 규칙 권한을 확인해 주세요 (이 기기에는 저장됨)";
+        renderSyncBar();
+      }
+    });
+
+  return writeQueue;
+}
+
+async function fetchRemoteSnapshot({ mergeIfRemoteEmpty = false, silent = true } = {}) {
+  const dbUrl = getActiveSyncUrl();
+  if (!dbUrl) return false;
   if (state.inFlightMutations > 0) return false;
 
   const seqBefore = state.mutationSeq;
@@ -359,19 +548,16 @@ async function fetchRemoteState({ mergeIfRemoteEmpty = false, silent = true } = 
   }
 
   try {
-    let remote = await requestSyncGet(syncUrl);
+    let tree = await requestFirebaseGet(dbUrl);
 
     if (seqBefore !== state.mutationSeq || state.inFlightMutations > 0) {
       return false;
     }
 
-    if (mergeIfRemoteEmpty && isRemoteStateEmpty(remote) && hasAnyLocalProgress()) {
-      remote = await requestSyncPost(syncUrl, "syncMerge", {
-        homeworkChecks: state.homeworkChecks,
-        masteredIds: Array.from(state.masteredSet),
-        reviewIds: Array.from(state.reviewSet),
-        quizPassedUnits: Array.from(state.quizPassedSet)
-      });
+    if (mergeIfRemoteEmpty && isFirebaseTreeEmpty(tree) && hasAnyLocalProgress()) {
+      const mergePatch = buildFullMergePatch();
+      await requestFirebasePatch(dbUrl, mergePatch);
+      tree = applyFirebaseStreamEvent(tree, "patch", "/", mergePatch);
     }
 
     if (seqBefore !== state.mutationSeq || state.inFlightMutations > 0) {
@@ -381,56 +567,111 @@ async function fetchRemoteState({ mergeIfRemoteEmpty = false, silent = true } = 
     state.syncStatus = "synced";
     state.syncMessage = "";
     state.lastSyncedAt = new Date();
-    applyRemoteState(remote);
+    applyFirebaseTreeToState(tree);
     return true;
   } catch {
     if (!silent || state.syncStatus !== "error") {
       state.syncStatus = "error";
-      state.syncMessage = "공유 시트 연결에 실패했어요 · 새로고침하거나 URL을 확인해 주세요";
+      state.syncMessage = "Firebase 연결 실패 · 규칙(Rules)과 URL을 확인해 주세요";
       renderSyncBar();
     }
     return false;
   }
 }
 
-function sendSyncAction(action, payload) {
-  const syncUrl = getActiveSyncUrl();
-  if (!syncUrl) return Promise.resolve();
-
-  state.mutationSeq += 1;
-  state.inFlightMutations += 1;
-  state.syncStatus = "syncing";
-  state.syncMessage = "체크 기록을 공유 시트에 저장 중...";
-  renderSyncBar();
-
-  const mySeq = state.mutationSeq;
-
-  writeQueue = writeQueue
-    .catch(() => {})
-    .then(async () => {
-      try {
-        const remote = await requestSyncPost(syncUrl, action, payload);
-        state.inFlightMutations = Math.max(0, state.inFlightMutations - 1);
-        state.syncStatus = "synced";
-        state.syncMessage = "";
-        state.lastSyncedAt = new Date();
-        if (mySeq === state.mutationSeq && state.inFlightMutations === 0) {
-          applyRemoteState(remote);
-        } else {
-          renderSyncBar();
-        }
-      } catch {
-        state.inFlightMutations = Math.max(0, state.inFlightMutations - 1);
-        state.syncStatus = "error";
-        state.syncMessage = "공유 저장 실패 · 이 기기에는 저장되었어요";
-        renderSyncBar();
-      }
-    });
-
-  return writeQueue;
+function closeRealtimeStream() {
+  state.streamConnected = false;
+  if (eventSource) {
+    eventSource.close();
+    eventSource = null;
+  }
 }
 
-function startPollingLoop() {
+function connectRealtimeStream({ mergeIfRemoteEmpty = false } = {}) {
+  closeRealtimeStream();
+  const dbUrl = getActiveSyncUrl();
+  if (!dbUrl || typeof window.EventSource !== "function") {
+    return;
+  }
+
+  if (state.syncStatus === "idle") {
+    state.syncStatus = "syncing";
+    state.syncMessage = "실시간 연결 중...";
+    renderSyncBar();
+  }
+
+  const endpoint = getFirebaseEndpoint(dbUrl);
+  const es = new EventSource(endpoint);
+  eventSource = es;
+
+  let handledInitialPut = false;
+
+  const handleStreamData = (eventType, rawData) => {
+    if (eventSource !== es) return;
+    try {
+      const parsed = JSON.parse(rawData);
+      const path = parsed && typeof parsed.path === "string" ? parsed.path : "/";
+      const data = parsed ? parsed.data : null;
+
+      state.remoteTree = applyFirebaseStreamEvent(state.remoteTree, eventType, path, data);
+      state.streamConnected = true;
+      state.syncStatus = "synced";
+      state.syncMessage = "";
+      state.lastSyncedAt = new Date();
+
+      if (eventType === "put" && !handledInitialPut && path === "/") {
+        handledInitialPut = true;
+        if (mergeIfRemoteEmpty && isFirebaseTreeEmpty(state.remoteTree) && hasAnyLocalProgress()) {
+          sendFirebasePatch(buildFullMergePatch());
+          return;
+        }
+      }
+
+      if (state.inFlightMutations === 0) {
+        applyFirebaseTreeToState(state.remoteTree);
+      } else {
+        renderSyncBar();
+      }
+    } catch {
+      // Ignore malformed keep-alive or partial payload
+    }
+  };
+
+  es.addEventListener("put", (event) => handleStreamData("put", event.data));
+  es.addEventListener("patch", (event) => handleStreamData("patch", event.data));
+
+  es.addEventListener("keep-alive", () => {
+    if (eventSource !== es) return;
+    state.streamConnected = true;
+    if (state.syncStatus === "error" || state.syncStatus === "syncing") {
+      state.syncStatus = "synced";
+      state.syncMessage = "";
+      renderSyncBar();
+    }
+  });
+
+  const handlePermissionTerminate = () => {
+    if (eventSource !== es) return;
+    closeRealtimeStream();
+    state.syncStatus = "error";
+    state.syncMessage = "Firebase 규칙 권한이 만료되었거나 차단되었어요 · FIREBASE_SETUP.md를 확인해 주세요";
+    renderSyncBar();
+  };
+
+  es.addEventListener("cancel", handlePermissionTerminate);
+  es.addEventListener("auth_revoked", handlePermissionTerminate);
+
+  es.onerror = () => {
+    if (eventSource !== es) return;
+    state.streamConnected = false;
+    if (es.readyState === EventSource.CLOSED) {
+      closeRealtimeStream();
+      fetchRemoteSnapshot({ silent: true });
+    }
+  };
+}
+
+function startFallbackPollLoop() {
   if (pollTimerId !== null) {
     window.clearInterval(pollTimerId);
     pollTimerId = null;
@@ -438,8 +679,12 @@ function startPollingLoop() {
   if (!getActiveSyncUrl()) return;
 
   pollTimerId = window.setInterval(() => {
-    if (document.visibilityState === "visible" && getActiveSyncUrl()) {
-      fetchRemoteState({ silent: true });
+    if (
+      document.visibilityState === "visible" &&
+      getActiveSyncUrl() &&
+      !state.streamConnected
+    ) {
+      fetchRemoteSnapshot({ silent: true });
     }
   }, POLL_INTERVAL_MS);
 }
@@ -734,7 +979,7 @@ function renderUnitBanner() {
       : `${byStr} (누르면 해제)`;
   } else {
     els.homeworkCheckMeta.textContent = getActiveSyncUrl()
-      ? "체크하면 아이·부모님 화면에 함께 표시돼요"
+      ? "체크하면 아이·부모님 화면에 실시간으로 표시돼요"
       : "체크하면 이 단원에 완료 표시가 남아요";
   }
 }
@@ -1008,21 +1253,26 @@ function renderQuizPanel() {
     if (passed && !quiz.syncedPass) {
       quiz.syncedPass = true;
       state.quizPassedSet.add(lesson.id);
+
+      const patch = {
+        [`quizPassed/${lesson.id}`]: true
+      };
+
       if (!isHomeworkChecked(lesson.id)) {
-        state.homeworkChecks[lesson.id] = {
+        const checkEntry = {
           checked: true,
           checkedAt: new Date().toISOString(),
           by: "퀴즈 통과"
         };
+        state.homeworkChecks[lesson.id] = checkEntry;
+        patch[`homeworkChecks/${lesson.id}`] = checkEntry;
       }
+
       saveState();
       renderHeaderAndNav();
       renderUnitBanner();
       renderHomeworkChecklistBoard();
-      sendSyncAction("markQuizPassed", {
-        lessonId: lesson.id,
-        autoCheckHomework: true
-      });
+      sendFirebasePatch(patch);
     }
 
     const title = document.createElement("h3");
@@ -1127,7 +1377,10 @@ function renderQuizPanel() {
         state.reviewSet.add(q.target.id);
         state.masteredSet.delete(q.target.id);
         saveState();
-        sendSyncAction("setCardStatus", { itemId: q.target.id, status: "review" });
+        sendFirebasePatch({
+          [`review/${q.target.id}`]: true,
+          [`mastered/${q.target.id}`]: null
+        });
       }
       speakSingle(q.target.en, "quiz-prompt");
       renderQuizPanel();
@@ -1226,13 +1479,16 @@ function moveCard(delta) {
 function toggleHomeworkCheck(lessonId, source = "직접 체크") {
   const currentlyChecked = isHomeworkChecked(lessonId);
   const nextChecked = !currentlyChecked;
+  let patchValue = null;
 
   if (nextChecked) {
-    state.homeworkChecks[lessonId] = {
+    const entry = {
       checked: true,
       checkedAt: new Date().toISOString(),
       by: source
     };
+    state.homeworkChecks[lessonId] = entry;
+    patchValue = entry;
   } else {
     delete state.homeworkChecks[lessonId];
   }
@@ -1244,10 +1500,8 @@ function toggleHomeworkCheck(lessonId, source = "직접 체크") {
     renderHomeworkChecklistBoard();
   }
 
-  sendSyncAction("toggleHomeworkCheck", {
-    lessonId,
-    checked: nextChecked,
-    by: source
+  sendFirebasePatch({
+    [`homeworkChecks/${lessonId}`]: patchValue
   });
 }
 
@@ -1256,22 +1510,28 @@ function markCurrentCard(status) {
   const item = cards[state.cardIndex];
   if (!item) return;
 
-  let nextStatus = "none";
+  const patch = {};
   if (status === "mastered") {
     if (state.masteredSet.has(item.id)) {
       state.masteredSet.delete(item.id);
+      patch[`mastered/${item.id}`] = null;
+      patch[`review/${item.id}`] = null;
     } else {
       state.masteredSet.add(item.id);
       state.reviewSet.delete(item.id);
-      nextStatus = "mastered";
+      patch[`mastered/${item.id}`] = true;
+      patch[`review/${item.id}`] = null;
     }
   } else if (status === "review") {
     if (state.reviewSet.has(item.id)) {
       state.reviewSet.delete(item.id);
+      patch[`mastered/${item.id}`] = null;
+      patch[`review/${item.id}`] = null;
     } else {
       state.reviewSet.add(item.id);
       state.masteredSet.delete(item.id);
-      nextStatus = "review";
+      patch[`review/${item.id}`] = true;
+      patch[`mastered/${item.id}`] = null;
     }
   }
 
@@ -1280,24 +1540,27 @@ function markCurrentCard(status) {
   renderUnitBanner();
   renderFlashcards();
   renderListPanel();
-  sendSyncAction("setCardStatus", { itemId: item.id, status: nextStatus });
+  sendFirebasePatch(patch);
 }
 
 function toggleMasteredFromList(itemId) {
-  let nextStatus = "none";
+  const patch = {};
   if (state.masteredSet.has(itemId)) {
     state.masteredSet.delete(itemId);
+    patch[`mastered/${itemId}`] = null;
+    patch[`review/${itemId}`] = null;
   } else {
     state.masteredSet.add(itemId);
     state.reviewSet.delete(itemId);
-    nextStatus = "mastered";
+    patch[`mastered/${itemId}`] = true;
+    patch[`review/${itemId}`] = null;
   }
   saveState();
   renderHeaderAndNav();
   renderUnitBanner();
   renderFlashcards();
   renderListPanel();
-  sendSyncAction("setCardStatus", { itemId, status: nextStatus });
+  sendFirebasePatch(patch);
 }
 
 // Sync Modal Logic
@@ -1329,27 +1592,24 @@ function closeSyncModal() {
 }
 
 async function handleSaveSyncUrl() {
-  const candidate = els.inputSyncUrl.value.trim();
-  if (!isValidSyncUrl(candidate)) {
+  const candidate = normalizeFirebaseDbUrl(els.inputSyncUrl.value);
+  if (!isValidFirebaseDbUrl(candidate)) {
     setModalFeedback(
-      "https://script.google.com/macros/s/.../exec 형식의 올바른 웹 앱 URL을 입력해 주세요.",
+      "https://...-default-rtdb.asia-southeast1.firebasedatabase.app 형식의 올바른 Firebase Realtime Database URL을 입력해 주세요.",
       "error"
     );
     return;
   }
 
   els.btnSaveSync.disabled = true;
-  setModalFeedback("Google 시트와 연결을 확인하고 있어요...", "info");
+  setModalFeedback("Firebase Realtime Database와 연결을 확인하고 있어요...", "info");
 
   try {
-    let remote = await requestSyncGet(candidate);
-    if (isRemoteStateEmpty(remote) && hasAnyLocalProgress()) {
-      remote = await requestSyncPost(candidate, "syncMerge", {
-        homeworkChecks: state.homeworkChecks,
-        masteredIds: Array.from(state.masteredSet),
-        reviewIds: Array.from(state.reviewSet),
-        quizPassedUnits: Array.from(state.quizPassedSet)
-      });
+    let tree = await requestFirebaseGet(candidate);
+    if (isFirebaseTreeEmpty(tree) && hasAnyLocalProgress()) {
+      const mergePatch = buildFullMergePatch();
+      await requestFirebasePatch(candidate, mergePatch);
+      tree = applyFirebaseStreamEvent(tree, "patch", "/", mergePatch);
     }
 
     state.syncUrl = candidate;
@@ -1357,18 +1617,21 @@ async function handleSaveSyncUrl() {
     state.syncMessage = "";
     state.lastSyncedAt = new Date();
     saveState();
-    applyRemoteState(remote);
-    startPollingLoop();
+    applyFirebaseTreeToState(tree);
 
+    connectRealtimeStream({ mergeIfRemoteEmpty: false });
+    startFallbackPollLoop();
+
+    els.inputSyncUrl.value = candidate;
     els.btnCopySyncLink.hidden = false;
     els.btnClearSync.hidden = false;
     setModalFeedback(
-      "연결되었어요! 아래 '다른 기기 연결 링크 복사'로 가족에게 보내면 같은 화면을 볼 수 있습니다.",
+      "연결되었어요! 이제 아래 '다른 기기 연결 링크 복사'로 가족에게 보내면 실시간으로 체크가 공유됩니다.",
       "success"
     );
   } catch {
     setModalFeedback(
-      "연결에 실패했어요. 배포 권한이 '모든 사용자'로 되어 있는지 확인해 주세요.",
+      "연결에 실패했어요. Realtime Database 규칙(Rules) 탭에 firebase/database.rules.json을 게시했는지 확인해 주세요.",
       "error"
     );
   } finally {
@@ -1380,7 +1643,7 @@ async function handleCopySyncLink() {
   const syncUrl = getActiveSyncUrl();
   if (!syncUrl) return;
   const shareUrl = new URL(window.location.href);
-  shareUrl.searchParams.set("sync", syncUrl);
+  shareUrl.searchParams.set("fb", syncUrl);
   const textToCopy = shareUrl.toString();
 
   try {
@@ -1397,18 +1660,19 @@ async function handleCopySyncLink() {
 }
 
 function handleClearSync() {
+  closeRealtimeStream();
   state.syncUrl = "";
   state.syncStatus = "idle";
   state.syncMessage = "";
   state.lastSyncedAt = null;
   saveState();
-  startPollingLoop();
+  startFallbackPollLoop();
   renderSyncBar();
   renderUnitBanner();
   els.inputSyncUrl.value = getActiveSyncUrl();
   els.btnCopySyncLink.hidden = !getActiveSyncUrl();
   els.btnClearSync.hidden = true;
-  setModalFeedback("이 기기의 공유 연결을 해제했어요. (기록은 기기에 남아 있습니다)", "info");
+  setModalFeedback("이 기기의 Firebase 연결을 해제했어요. (기록은 기기에 남아 있습니다)", "info");
 }
 
 // Event Listeners
@@ -1424,8 +1688,11 @@ els.btnRateNormal.addEventListener("click", () => {
   renderHeaderAndNav();
 });
 
-els.btnSyncNow.addEventListener("click", () => {
-  fetchRemoteState({ silent: false });
+els.btnSyncNow.addEventListener("click", async () => {
+  await fetchRemoteSnapshot({ silent: false });
+  if (!state.streamConnected && getActiveSyncUrl()) {
+    connectRealtimeStream({ mergeIfRemoteEmpty: false });
+  }
 });
 
 els.btnSyncSettings.addEventListener("click", openSyncModal);
@@ -1454,9 +1721,15 @@ els.btnResetUnit.addEventListener("click", () => {
 
   stopSpeech();
   const itemIds = lesson.items.map((item) => item.id);
+  const patch = {
+    [`homeworkChecks/${lesson.id}`]: null,
+    [`quizPassed/${lesson.id}`]: null
+  };
   itemIds.forEach((id) => {
     state.masteredSet.delete(id);
     state.reviewSet.delete(id);
+    patch[`mastered/${id}`] = null;
+    patch[`review/${id}`] = null;
   });
   state.quizPassedSet.delete(lesson.id);
   delete state.homeworkChecks[lesson.id];
@@ -1464,7 +1737,7 @@ els.btnResetUnit.addEventListener("click", () => {
   resetCardOrderForLesson(false);
   saveState();
   renderAll();
-  sendSyncAction("resetUnit", { lessonId: lesson.id, itemIds });
+  sendFirebasePatch(patch);
 });
 
 els.tabFlashcards.addEventListener("click", () => switchMode("flashcards"));
@@ -1575,13 +1848,19 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && getActiveSyncUrl()) {
-    fetchRemoteState({ silent: true });
+    fetchRemoteSnapshot({ silent: true });
+    if (!state.streamConnected) {
+      connectRealtimeStream({ mergeIfRemoteEmpty: false });
+    }
   }
 });
 
 window.addEventListener("focus", () => {
   if (getActiveSyncUrl()) {
-    fetchRemoteState({ silent: true });
+    fetchRemoteSnapshot({ silent: true });
+    if (!state.streamConnected) {
+      connectRealtimeStream({ mergeIfRemoteEmpty: false });
+    }
   }
 });
 
@@ -1590,6 +1869,8 @@ resetCardOrderForLesson(false);
 renderAll();
 
 if (getActiveSyncUrl()) {
-  fetchRemoteState({ mergeIfRemoteEmpty: true, silent: false });
-  startPollingLoop();
+  fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {
+    connectRealtimeStream({ mergeIfRemoteEmpty: false });
+  });
+  startFallbackPollLoop();
 }

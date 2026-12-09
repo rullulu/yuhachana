@@ -63,14 +63,14 @@
       <div class="sync-bar" aria-live="polite">
         <div class="sync-status-wrap">
           <span class="sync-status-dot" id="sync-status-dot" aria-hidden="true"></span>
-          <span class="sync-status-text" id="sync-status-text">기기 내 저장 중 · 가족 공유를 연결하면 모든 화면에서 체크를 함께 볼 수 있어요</span>
+          <span class="sync-status-text" id="sync-status-text">기기 내 저장 중 · Firebase를 연결하면 아이·부모님 화면이 실시간으로 동기화돼요</span>
         </div>
         <div class="sync-bar-actions">
           <button type="button" class="sync-action-btn" id="btn-sync-now" hidden>
             지금 새로고침
           </button>
           <button type="button" class="sync-action-btn is-primary" id="btn-sync-settings">
-            공유 동기화 연결
+            Firebase 연결
           </button>
         </div>
       </div>
@@ -369,11 +369,11 @@
     </main>
 
     <footer class="site-footer">
-      <p id="footer-sync-note">학습 기록은 브라우저에 자동 저장되며, 공유 동기화를 연결하면 Google 시트로 모든 기기에서 함께 볼 수 있습니다.</p>
+      <p id="footer-sync-note">학습 기록은 브라우저에 자동 저장되며, Firebase Realtime Database를 연결하면 모든 기기에서 실시간으로 공유됩니다.</p>
     </footer>
   </div>
 
-  <!-- 공유 동기화 설정 모달 -->
+  <!-- Firebase 실시간 동기화 설정 모달 -->
   <div
     id="sync-modal"
     class="modal-backdrop"
@@ -385,8 +385,8 @@
     <div class="sync-modal-card">
       <div class="sync-modal-head">
         <div>
-          <p class="sync-modal-kicker">Google 시트 · Apps Script</p>
-          <h2 id="sync-modal-title">가족 기기 공유 동기화 설정</h2>
+          <p class="sync-modal-kicker">Firebase Realtime Database</p>
+          <h2 id="sync-modal-title">가족 실시간 동기화 연결</h2>
         </div>
         <button
           type="button"
@@ -399,15 +399,15 @@
       </div>
 
       <p class="sync-modal-intro">
-        Google 시트 웹 앱 URL을 연결하면 아이 기기에서 누른 숙제 체크와 외운 카드·도장 기록이 부모님 화면에도 그대로 보입니다.
+        Firebase Realtime Database URL을 연결하면 아이 기기에서 누른 숙제 체크와 외운 카드·도장 기록이 부모님 화면에도 새로고침 없이 실시간으로 나타납니다.
       </p>
 
-      <label for="input-sync-url" class="sync-input-label">Apps Script 웹 앱 URL</label>
+      <label for="input-sync-url" class="sync-input-label">Firebase Realtime Database URL</label>
       <input
         type="url"
         id="input-sync-url"
         class="sync-url-input"
-        placeholder="https://script.google.com/macros/s/.../exec"
+        placeholder="https://my-app-default-rtdb.asia-southeast1.firebasedatabase.app"
         autocomplete="off"
         spellcheck="false"
       />
@@ -427,12 +427,11 @@
       </div>
 
       <details class="sync-guide-details">
-        <summary>처음 연결하시나요? 4단계 설정 방법 보기</summary>
+        <summary>처음 연결하시나요? 3단계 Firebase 설정 방법 보기</summary>
         <ol class="sync-guide-steps">
-          <li><strong>Google 스프레드시트</strong>를 새로 만들고 메뉴에서 <strong>확장 프로그램 → Apps Script</strong>를 엽니다.</li>
-          <li>저장소의 <code>google-apps-script/Code.gs</code> 코드를 붙여넣고 저장합니다.</li>
-          <li>오른쪽 위 <strong>배포 → 새 배포 → 웹 앱</strong>에서 실행 주체 <strong>나</strong>, 액세스 권한 <strong>모든 사용자</strong>로 배포합니다.</li>
-          <li>나온 <code>https://script.google.com/macros/s/.../exec</code> 주소를 위 칸에 붙여넣고 저장한 뒤, <strong>다른 기기 연결 링크 복사</strong>로 가족에게 보내면 끝!</li>
+          <li><strong>Firebase 콘솔</strong>에서 프로젝트를 만든 뒤 <strong>빌드 → Realtime Database → 데이터베이스 만들기</strong>(위치: 싱가포르 <code>asia-southeast1</code>, 테스트 모드 시작)를 누릅니다.</li>
+          <li><strong>규칙(Rules)</strong> 탭에 저장소의 <code>firebase/database.rules.json</code> 내용을 붙여넣고 <strong>게시</strong>합니다. (30일 만료 방지)</li>
+          <li><strong>데이터(Data)</strong> 탭 상단의 <code>https://...-default-rtdb....firebasedatabase.app</code> URL을 위 칸에 넣고 저장한 뒤, <strong>다른 기기 연결 링크 복사</strong>로 가족에게 보내면 끝! (자세한 안내: <code>FIREBASE_SETUP.md</code>)</li>
         </ol>
       </details>
     </div>

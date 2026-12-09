@@ -1,0 +1,48 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "eng5_s1": {
+      ".read": true,
+      ".write": true,
+      "homeworkChecks": {
+        "$lessonId": {
+          ".validate": "newData.hasChildren(['checked']) && newData.child('checked').isBoolean() && (!newData.hasChild('checkedAt') || newData.child('checkedAt').isString()) && (!newData.hasChild('by') || newData.child('by').isString())",
+          "checked": {
+            ".validate": "newData.isBoolean()"
+          },
+          "checkedAt": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "by": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "mastered": {
+        "$itemId": {
+          ".validate": "newData.isBoolean()"
+        }
+      },
+      "review": {
+        "$itemId": {
+          ".validate": "newData.isBoolean()"
+        }
+      },
+      "quizPassed": {
+        "$lessonId": {
+          ".validate": "newData.isBoolean()"
+        }
+      },
+      "updatedAt": {
+        ".validate": "newData.isString() && newData.val().length <= 64"
+      },
+      "$other": {
+        ".validate": false
+      }
+    }
+  }
+}
