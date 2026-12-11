@@ -3,12 +3,14 @@ import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js";
 
 const STORAGE_KEY = "yuhachana_eng5_s1_v1";
 const POLL_INTERVAL_MS = 8000;
+const QUIZ_QUESTION_COUNT = 6;
 
 const DEFAULT_PERSISTED = {
   masteredIds: [],
   reviewIds: [],
   quizPassedUnits: [],
   homeworkChecks: {},
+  quizResults: {},
   syncUrl: "",
   rate: 1,
   repeatTwice: false,
@@ -27,6 +29,40 @@ function sanitizeHomeworkChecks(raw) {
         by: typeof entry.by === "string" ? entry.by : "직접 체크"
       };
     }
+  });
+  return result;
+}
+
+function clampInt(value, min, max, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  const intVal = Math.trunc(num);
+  if (intVal < min) return min;
+  if (intVal > max) return max;
+  return intVal;
+}
+
+function sanitizeQuizResults(raw) {
+  const result = {};
+  if (!raw || typeof raw !== "object") return result;
+  Object.keys(raw).forEach((lessonId) => {
+    const entry = raw[lessonId];
+    if (!entry || typeof entry !== "object") return;
+    const total = clampInt(entry.total, 1, 20, QUIZ_QUESTION_COUNT);
+    const lastScore = clampInt(entry.lastScore, 0, total, 0);
+    const bestScore = clampInt(entry.bestScore, lastScore, total, lastScore);
+    const attempts = clampInt(entry.attempts, 0, 9999, 0);
+    const inProgress = Boolean(entry.inProgress);
+    const answered = clampInt(entry.answered, 0, total, inProgress ? 0 : total);
+    result[lessonId] = {
+      lastScore,
+      total,
+      bestScore,
+      attempts,
+      inProgress,
+      answered,
+      updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : null
+    };
   });
   return result;
 }
@@ -103,6 +139,7 @@ function loadState() {
       reviewIds: Array.isArray(parsed.reviewIds) ? parsed.reviewIds : [],
       quizPassedUnits: Array.isArray(parsed.quizPassedUnits) ? parsed.quizPassedUnits : [],
       homeworkChecks: sanitizeHomeworkChecks(parsed.homeworkChecks),
+      quizResults: sanitizeQuizResults(parsed.quizResults),
       syncUrl: normalizedSync,
       rate: parsed.rate === 0.75 ? 0.75 : 1,
       repeatTwice: Boolean(parsed.repeatTwice),
@@ -122,6 +159,7 @@ function emptyFirebaseTree() {
     mastered: {},
     review: {},
     quizPassed: {},
+    quizResults: {},
     updatedAt: null
   };
 }
@@ -137,6 +175,7 @@ const state = {
   reviewSet: new Set(persisted.reviewIds),
   quizPassedSet: new Set(persisted.quizPassedUnits),
   homeworkChecks: persisted.homeworkChecks,
+  quizResults: persisted.quizResults,
   syncUrl: querySyncUrl || persisted.syncUrl,
   syncStatus: "idle", // "idle" | "syncing" | "synced" | "error"
   syncMessage: "",
@@ -162,6 +201,7 @@ function saveState() {
         reviewIds: Array.from(state.reviewSet),
         quizPassedUnits: Array.from(state.quizPassedSet),
         homeworkChecks: state.homeworkChecks,
+        quizResults: state.quizResults,
         syncUrl: state.syncUrl,
         rate: state.rate,
         repeatTwice: state.repeatTwice,
@@ -180,6 +220,7 @@ if (querySyncUrl) {
 // DOM References
 const els = {
   totalCheckedText: document.getElementById("total-checked-text"),
+  totalQuizScoreText: document.getElementById("total-quiz-score-text"),
   totalMasteredText: document.getElementById("total-mastered-text"),
   totalProgressFill: document.getElementById("total-progress-fill"),
   btnRateSlow: document.getElementById("btn-rate-slow"),
@@ -192,6 +233,7 @@ const els = {
   lessonNav: document.getElementById("lesson-nav"),
   unitNumberTag: document.getElementById("unit-number-tag"),
   unitStampBadge: document.getElementById("unit-stamp-badge"),
+  unitQuizScoreBadge: document.getElementById("unit-quiz-score-badge"),
   unitTitleEn: document.getElementById("unit-title-en"),
   unitSubtitle: document.getElementById("unit-subtitle"),
   btnHomeworkCheck: document.getElementById("btn-homework-check"),
@@ -271,8 +313,10 @@ function hasAnyLocalProgress() {
   const hasChecks = Object.keys(state.homeworkChecks).some(
     (k) => state.homeworkChecks[k] && state.homeworkChecks[k].checked
   );
+  const hasQuizResults = Object.keys(state.quizResults).length > 0;
   return (
     hasChecks ||
+    hasQuizResults ||
     state.masteredSet.size > 0 ||
     state.reviewSet.size > 0 ||
     state.quizPassedSet.size > 0
@@ -284,6 +328,7 @@ function normalizeFirebaseTree(raw) {
   if (!raw || typeof raw !== "object") return tree;
 
   tree.homeworkChecks = sanitizeHomeworkChecks(raw.homeworkChecks);
+  tree.quizResults = sanitizeQuizResults(raw.quizResults);
 
   if (raw.mastered && typeof raw.mastered === "object") {
     Object.keys(raw.mastered).forEach((itemId) => {
@@ -319,7 +364,8 @@ function isFirebaseTreeEmpty(tree) {
     Object.keys(tree.homeworkChecks || {}).length === 0 &&
     Object.keys(tree.mastered || {}).length === 0 &&
     Object.keys(tree.review || {}).length === 0 &&
-    Object.keys(tree.quizPassed || {}).length === 0
+    Object.keys(tree.quizPassed || {}).length === 0 &&
+    Object.keys(tree.quizResults || {}).length === 0
   );
 }
 
@@ -387,6 +433,7 @@ function applyFirebaseTreeToState(tree) {
   const normalized = normalizeFirebaseTree(tree);
   state.remoteTree = normalized;
   state.homeworkChecks = normalized.homeworkChecks;
+  state.quizResults = normalized.quizResults;
   state.masteredSet = new Set(Object.keys(normalized.mastered));
   state.reviewSet = new Set(Object.keys(normalized.review));
   state.quizPassedSet = new Set(Object.keys(normalized.quizPassed));
@@ -404,6 +451,12 @@ function buildFullMergePatch() {
         checkedAt: entry.checkedAt || new Date().toISOString(),
         by: entry.by || "직접 체크"
       };
+    }
+  });
+  Object.keys(state.quizResults).forEach((lessonId) => {
+    const entry = state.quizResults[lessonId];
+    if (entry && typeof entry === "object") {
+      patch[`quizResults/${lessonId}`] = entry;
     }
   });
   state.masteredSet.forEach((itemId) => {
@@ -895,8 +948,14 @@ function renderHeaderAndNav() {
   const totalMastered = state.masteredSet.size;
   const totalPct = totalItems > 0 ? Math.round((totalMastered / totalItems) * 100) : 0;
   const checkedCount = getCheckedLessonsCount();
+  const totalQuizMax = LESSONS.length * QUIZ_QUESTION_COUNT;
+  const totalBestQuizScore = LESSONS.reduce(
+    (sum, l) => sum + ((state.quizResults[l.id] && state.quizResults[l.id].bestScore) || 0),
+    0
+  );
 
   els.totalCheckedText.textContent = `${checkedCount} / ${LESSONS.length} 단원`;
+  els.totalQuizScoreText.textContent = `${totalBestQuizScore} / ${totalQuizMax} 문제`;
   els.totalMasteredText.textContent = `${totalMastered} / ${totalItems}`;
   els.totalProgressFill.style.width = `${totalPct}%`;
 
@@ -910,6 +969,7 @@ function renderHeaderAndNav() {
   LESSONS.forEach((lesson) => {
     const masteredInLesson = lesson.items.filter((item) => state.masteredSet.has(item.id)).length;
     const isChecked = isHomeworkChecked(lesson.id);
+    const quizRecord = state.quizResults[lesson.id];
 
     const btn = document.createElement("button");
     btn.type = "button";
@@ -946,6 +1006,16 @@ function renderHeaderAndNav() {
     title.textContent = lesson.titleKo;
 
     btn.append(top, title);
+
+    if (quizRecord) {
+      const scoreCaption = document.createElement("span");
+      scoreCaption.className = "lesson-btn-score";
+      scoreCaption.textContent = quizRecord.inProgress
+        ? `풀이 중 ${quizRecord.lastScore}/${quizRecord.total}`
+        : `퀴즈 ${quizRecord.lastScore}/${quizRecord.total}`;
+      btn.append(scoreCaption);
+    }
+
     btn.addEventListener("click", () => selectLesson(lesson.id));
     els.lessonNav.append(btn);
   });
@@ -959,9 +1029,25 @@ function renderUnitBanner() {
   const pct = Math.round((masteredInUnit / lesson.items.length) * 100);
   const checkEntry = state.homeworkChecks[lesson.id];
   const isChecked = Boolean(checkEntry && checkEntry.checked);
+  const quizRecord = state.quizResults[lesson.id];
 
   els.unitNumberTag.textContent = `Lesson ${lesson.number}`;
   els.unitStampBadge.hidden = !state.quizPassedSet.has(lesson.id);
+
+  if (quizRecord) {
+    els.unitQuizScoreBadge.hidden = false;
+    if (quizRecord.inProgress) {
+      els.unitQuizScoreBadge.textContent = `풀이 중 ${quizRecord.lastScore}/${quizRecord.total} (${quizRecord.answered}문제 진행)`;
+    } else if (quizRecord.bestScore > quizRecord.lastScore) {
+      els.unitQuizScoreBadge.textContent = `최근 ${quizRecord.lastScore}/${quizRecord.total} · 최고 ${quizRecord.bestScore}/${quizRecord.total}`;
+    } else {
+      els.unitQuizScoreBadge.textContent = `퀴즈 맞힌 수 ${quizRecord.lastScore}/${quizRecord.total}`;
+    }
+  } else {
+    els.unitQuizScoreBadge.hidden = true;
+    els.unitQuizScoreBadge.textContent = "";
+  }
+
   els.unitTitleEn.textContent = lesson.titleEn;
   els.unitSubtitle.textContent = `${lesson.titleKo} · ${lesson.topic}`;
   els.unitProgressText.textContent = `${masteredInUnit} / ${lesson.items.length}`;
@@ -1161,6 +1247,8 @@ function renderHomeworkChecklistBoard() {
   els.homeworkChecklistBoard.innerHTML = "";
   LESSONS.forEach((lesson) => {
     const isChecked = isHomeworkChecked(lesson.id);
+    const quizRecord = state.quizResults[lesson.id];
+
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "checklist-chip";
@@ -1184,7 +1272,20 @@ function renderHomeworkChecklistBoard() {
     title.className = "checklist-chip-title";
     title.textContent = lesson.titleKo;
 
-    textWrap.append(num, title);
+    const scoreLine = document.createElement("span");
+    scoreLine.className = "checklist-chip-score";
+    if (quizRecord && quizRecord.inProgress) {
+      scoreLine.textContent = `풀이 중 ${quizRecord.lastScore}/${quizRecord.total}`;
+    } else if (quizRecord) {
+      scoreLine.textContent =
+        quizRecord.bestScore > quizRecord.lastScore
+          ? `최근 ${quizRecord.lastScore}/${quizRecord.total} (최고 ${quizRecord.bestScore}/${quizRecord.total})`
+          : `맞힌 수 ${quizRecord.lastScore}/${quizRecord.total}`;
+    } else {
+      scoreLine.textContent = "퀴즈 미응시";
+    }
+
+    textWrap.append(num, title, scoreLine);
     chip.append(box, textWrap);
     chip.addEventListener("click", () => toggleHomeworkCheck(lesson.id, "체크표 직접 체크"));
     els.homeworkChecklistBoard.append(chip);
@@ -1202,7 +1303,7 @@ function shuffleArray(arr) {
 }
 
 function buildQuizForLesson(lesson) {
-  const selected = shuffleArray(lesson.items).slice(0, 6);
+  const selected = shuffleArray(lesson.items).slice(0, QUIZ_QUESTION_COUNT);
   const questions = selected.map((target, idx) => {
     const mode = idx % 2 === 0 ? "en-to-ko" : "ko-to-en";
     const sameTypeOthers = lesson.items.filter(
@@ -1230,8 +1331,36 @@ function buildQuizForLesson(lesson) {
     score: 0,
     selectedOptionId: null,
     finished: false,
-    syncedPass: false
+    finalized: false
   };
+}
+
+function createSyncedRecordBanner(lesson) {
+  const record = state.quizResults[lesson.id];
+  if (!record) return null;
+
+  const strip = document.createElement("div");
+  strip.className = "quiz-synced-record";
+
+  const summary = document.createElement("span");
+  if (record.inProgress) {
+    const bestSuffix =
+      record.attempts > 0 ? ` · 이전 최고 ${record.bestScore}/${record.total}` : "";
+    summary.textContent = `동기화된 기록 · 풀이 중 ${record.lastScore}/${record.total} (${record.answered}문제 진행)${bestSuffix}`;
+  } else {
+    summary.textContent = `동기화된 기록 · 최근 ${record.lastScore}/${record.total} · 최고 ${record.bestScore}/${record.total} · ${record.attempts}회 완료`;
+  }
+
+  strip.append(summary);
+
+  if (record.updatedAt) {
+    const timeEl = document.createElement("span");
+    timeEl.className = "quiz-synced-time";
+    timeEl.textContent = formatShortTime(record.updatedAt);
+    strip.append(timeEl);
+  }
+
+  return strip;
 }
 
 function renderQuizPanel() {
@@ -1245,35 +1374,16 @@ function renderQuizPanel() {
   const quiz = state.quiz;
   els.quizBox.innerHTML = "";
 
+  const recordBanner = createSyncedRecordBanner(lesson);
+  if (recordBanner) {
+    els.quizBox.append(recordBanner);
+  }
+
   if (quiz.finished) {
     const result = document.createElement("div");
     result.className = "quiz-result";
 
     const passed = quiz.score >= 5;
-    if (passed && !quiz.syncedPass) {
-      quiz.syncedPass = true;
-      state.quizPassedSet.add(lesson.id);
-
-      const patch = {
-        [`quizPassed/${lesson.id}`]: true
-      };
-
-      if (!isHomeworkChecked(lesson.id)) {
-        const checkEntry = {
-          checked: true,
-          checkedAt: new Date().toISOString(),
-          by: "퀴즈 통과"
-        };
-        state.homeworkChecks[lesson.id] = checkEntry;
-        patch[`homeworkChecks/${lesson.id}`] = checkEntry;
-      }
-
-      saveState();
-      renderHeaderAndNav();
-      renderUnitBanner();
-      renderHomeworkChecklistBoard();
-      sendFirebasePatch(patch);
-    }
 
     const title = document.createElement("h3");
     title.textContent = passed
@@ -1282,8 +1392,8 @@ function renderQuizPanel() {
 
     const desc = document.createElement("p");
     desc.textContent = passed
-      ? `Lesson ${lesson.number} (${lesson.titleKo}) 숙제 확인 체크표에 완료 표시가 자동으로 켜졌어요.`
-      : "5문제 이상 맞히면 이 단원의 퀴즈 도장과 숙제 확인 체크가 자동으로 완료돼요.";
+      ? `Lesson ${lesson.number} (${lesson.titleKo}) 숙제 확인 체크표와 맞힌 개수가 동기화되었어요.`
+      : "맞힌 개수가 동기화되었어요. 5문제 이상 맞히면 이 단원의 퀴즈 도장과 숙제 확인 체크가 자동으로 완료돼요.";
 
     const retryBtn = document.createElement("button");
     retryBtn.type = "button";
@@ -1371,19 +1481,72 @@ function renderQuizPanel() {
     btn.addEventListener("click", () => {
       if (quiz.selectedOptionId !== null) return;
       quiz.selectedOptionId = opt.id;
+
+      const patch = {};
       if (opt.id === q.target.id) {
         quiz.score += 1;
       } else {
         state.reviewSet.add(q.target.id);
         state.masteredSet.delete(q.target.id);
-        saveState();
-        sendFirebasePatch({
-          [`review/${q.target.id}`]: true,
-          [`mastered/${q.target.id}`]: null
-        });
+        patch[`review/${q.target.id}`] = true;
+        patch[`mastered/${q.target.id}`] = null;
       }
+
+      const answeredCount = quiz.index + 1;
+      const total = quiz.questions.length;
+      const isLastQuestion = answeredCount >= total;
+      const prev = state.quizResults[lesson.id];
+      const prevBest = prev ? prev.bestScore : 0;
+      const prevAttempts = prev ? prev.attempts : 0;
+      const nowIso = new Date().toISOString();
+
+      if (!isLastQuestion) {
+        const nextRecord = {
+          lastScore: quiz.score,
+          total,
+          bestScore: Math.max(prevBest, quiz.score),
+          attempts: prevAttempts,
+          inProgress: true,
+          answered: answeredCount,
+          updatedAt: nowIso
+        };
+        state.quizResults[lesson.id] = nextRecord;
+        patch[`quizResults/${lesson.id}`] = nextRecord;
+      } else if (!quiz.finalized) {
+        quiz.finalized = true;
+        const nextRecord = {
+          lastScore: quiz.score,
+          total,
+          bestScore: Math.max(prevBest, quiz.score),
+          attempts: prevAttempts + 1,
+          inProgress: false,
+          answered: total,
+          updatedAt: nowIso
+        };
+        state.quizResults[lesson.id] = nextRecord;
+        patch[`quizResults/${lesson.id}`] = nextRecord;
+
+        if (quiz.score >= 5) {
+          state.quizPassedSet.add(lesson.id);
+          patch[`quizPassed/${lesson.id}`] = true;
+          if (!isHomeworkChecked(lesson.id)) {
+            const checkEntry = {
+              checked: true,
+              checkedAt: nowIso,
+              by: `퀴즈 통과 (${quiz.score}/${total})`
+            };
+            state.homeworkChecks[lesson.id] = checkEntry;
+            patch[`homeworkChecks/${lesson.id}`] = checkEntry;
+          }
+        }
+      }
+
+      saveState();
+      renderHeaderAndNav();
+      renderUnitBanner();
       speakSingle(q.target.en, "quiz-prompt");
       renderQuizPanel();
+      sendFirebasePatch(patch);
     });
 
     optionsGrid.append(btn);
@@ -1715,7 +1878,7 @@ els.btnHomeworkCheck.addEventListener("click", () => {
 els.btnResetUnit.addEventListener("click", () => {
   const lesson = getActiveLesson();
   const confirmed = window.confirm(
-    `Lesson ${lesson.number} (${lesson.titleKo})의 숙제 체크와 외운 카드 기록을 초기화할까요?`
+    `Lesson ${lesson.number} (${lesson.titleKo})의 숙제 체크·퀴즈 맞힌 개수·외운 카드 기록을 초기화할까요?`
   );
   if (!confirmed) return;
 
@@ -1723,7 +1886,8 @@ els.btnResetUnit.addEventListener("click", () => {
   const itemIds = lesson.items.map((item) => item.id);
   const patch = {
     [`homeworkChecks/${lesson.id}`]: null,
-    [`quizPassed/${lesson.id}`]: null
+    [`quizPassed/${lesson.id}`]: null,
+    [`quizResults/${lesson.id}`]: null
   };
   itemIds.forEach((id) => {
     state.masteredSet.delete(id);
@@ -1733,6 +1897,7 @@ els.btnResetUnit.addEventListener("click", () => {
   });
   state.quizPassedSet.delete(lesson.id);
   delete state.homeworkChecks[lesson.id];
+  delete state.quizResults[lesson.id];
   state.quiz = null;
   resetCardOrderForLesson(false);
   saveState();

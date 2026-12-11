@@ -364,6 +364,14 @@ button:focus-visible,
   line-height: 1.25;
 }
 
+.lesson-btn-score {
+  font-family: var(--font-en);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--unit-accent-ink);
+  line-height: 1.2;
+}
+
 .lesson-btn-check {
   display: inline-flex;
   align-items: center;
@@ -406,6 +414,7 @@ button:focus-visible,
 
 .unit-kicker-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
@@ -423,6 +432,16 @@ button:focus-visible,
   border-radius: 999px;
   background: var(--success-soft);
   color: var(--success);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.unit-score-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: hsla(0, 0%, 100%, 0.82);
+  border: 1px solid var(--border-line);
+  color: var(--unit-accent-ink);
   font-size: 0.76rem;
   font-weight: 700;
 }
@@ -1248,6 +1267,18 @@ button:focus-visible,
   line-height: 1.25;
 }
 
+.checklist-chip-score {
+  margin-top: 2px;
+  font-family: var(--font-en);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.checklist-chip.is-checked .checklist-chip-score {
+  color: var(--success);
+}
+
 /* Homework Check Quiz */
 .quiz-box {
   max-width: 640px;
@@ -1256,6 +1287,27 @@ button:focus-visible,
   background: var(--bg-paper);
   border: 1px solid var(--border-line);
   border-radius: var(--radius-lg);
+}
+
+.quiz-synced-record {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  background: var(--unit-accent-soft);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--unit-accent-ink);
+}
+
+.quiz-synced-time {
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 
 .quiz-header {
@@ -1604,6 +1656,11 @@ button:focus-visible,
   .header-controls {
     width: 100%;
     justify-content: space-between;
+    gap: 10px 12px;
+  }
+
+  .homework-summary {
+    flex: 1 1 130px;
   }
 
   .sync-bar {

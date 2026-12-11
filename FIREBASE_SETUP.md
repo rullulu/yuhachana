@@ -1,6 +1,6 @@
 # Firebase Realtime Database 실시간 공유 설정 가이드
 
-한 번만 연결해 두면 **아이 기기에서 누른 숙제 체크와 외운 카드·퀴즈 도장**이 새로고침 없이도 **부모님 폰 화면에 실시간으로 바로 표시**됩니다. (무료 Spark 요금제로 충분합니다.)
+한 번만 연결해 두면 **아이 기기에서 누른 숙제 체크, 퀴즈 맞힌 개수(풀이 중·최근·최고·응시 횟수), 외운 카드·퀴즈 도장**이 새로고침 없이도 **부모님 폰 화면에 실시간으로 바로 표시**됩니다. (무료 Spark 요금제로 충분합니다.)
 
 ---
 
@@ -13,7 +13,7 @@
 ## 2단계. 규칙(Rules) 게시하기 (만료 방지)
 > 테스트 모드는 30일 뒤에 자동으로 만료되므로 아래 규칙으로 바꿔 두어야 계속 동작합니다.
 1. Realtime Database 화면 상단의 **규칙(Rules)** 탭을 엽니다.
-2. 저장소의 [`firebase/database.rules.json`](./firebase/database.rules.json) 파일 내용을 그대로 복사해 붙여넣은 뒤 **게시**를 누릅니다.
+2. 저장소의 [`firebase/database.rules.json`](./firebase/database.rules.json) 파일 내용을 그대로 복사해 붙여넣은 뒤 **게시**를 누릅니다. (퀴즈 맞힌 개수 `/eng5_s1/quizResults` 동기화 허용 규칙 포함)
 
 ## 3단계. Database URL 연결하기 (2가지 중 선택)
 **데이터(Data)** 탭 상단에 보이는 Database URL(예: `https://my-app-default-rtdb.asia-southeast1.firebasedatabase.app`)을 복사합니다.
