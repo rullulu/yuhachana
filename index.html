@@ -172,6 +172,16 @@
         >
           숙제 확인
         </button>
+        <button
+          type="button"
+          class="mode-tab"
+          id="tab-exam"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-exam"
+        >
+          🔒 종합 시험
+        </button>
       </div>
 
       <!-- 1. 플래시카드 뷰 -->
@@ -371,6 +381,17 @@
         </section>
 
         <div class="quiz-box" id="quiz-box"></div>
+      </section>
+
+      <!-- 4. 6단원 종합 시험 뷰 -->
+      <section
+        id="panel-exam"
+        class="mode-panel"
+        role="tabpanel"
+        aria-labelledby="tab-exam"
+        hidden
+      >
+        <div class="exam-shell" id="exam-shell"></div>
       </section>
     </main>
 

@@ -574,7 +574,7 @@ button:focus-visible,
 /* Mode Tabs */
 .mode-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   padding: 5px;
   background: var(--bg-subtle);
@@ -1446,6 +1446,394 @@ button:focus-visible,
   color: var(--ink-secondary);
 }
 
+/* Final Exam */
+.exam-shell {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.exam-card {
+  padding: 22px 20px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+}
+
+.exam-hero {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.exam-kicker {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--unit-accent);
+}
+
+.exam-title {
+  margin: 0 0 6px;
+  font-size: clamp(1.25rem, 2.8vw, 1.55rem);
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.exam-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.exam-meta-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.exam-meta-chip {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.exam-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.exam-unit-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-line);
+  background: var(--bg-surface);
+}
+
+.exam-unit-pill:hover {
+  border-color: var(--border-strong);
+}
+
+.exam-unit-pill.is-done {
+  background: var(--success-soft);
+  border-color: hsl(152, 50%, 62%);
+}
+
+.exam-unit-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.exam-unit-pill.is-done .exam-unit-dot {
+  background: var(--success);
+  color: #fff;
+}
+
+.exam-unit-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.exam-unit-num {
+  font-family: var(--font-en);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.exam-unit-pill.is-done .exam-unit-num {
+  color: var(--success);
+}
+
+.exam-unit-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.exam-lock-note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.exam-gate-form {
+  padding: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+.exam-gate-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.exam-password-row {
+  display: flex;
+  gap: 8px;
+}
+
+.exam-password-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-paper);
+  font-size: 1rem;
+}
+
+.exam-start-btn {
+  min-height: 46px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--unit-accent);
+  color: #fff;
+  font-size: 0.94rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.exam-error-msg {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.exam-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.exam-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.exam-quit-btn {
+  min-height: 36px;
+  padding: 4px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-line);
+  background: var(--bg-surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.exam-progress-bar {
+  width: 100%;
+  height: 7px;
+  background: var(--bg-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.exam-progress-fill {
+  height: 100%;
+  background: var(--unit-accent);
+  border-radius: 999px;
+  transition: width 220ms ease;
+}
+
+.exam-unit-origin {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--unit-accent-soft);
+  color: var(--unit-accent-ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.exam-listen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 22px;
+  margin-top: 4px;
+  border: 1px solid var(--unit-accent);
+  border-radius: 999px;
+  background: var(--unit-accent);
+  color: #fff;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.exam-listen-btn.is-speaking {
+  animation: speakPulse 1s ease-in-out infinite;
+}
+
+.exam-report-head {
+  text-align: center;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-line);
+}
+
+.exam-grade-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: var(--unit-accent-soft);
+  color: var(--unit-accent-ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.exam-grade-badge.is-pass {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.exam-report-score {
+  margin: 0 0 4px;
+  font-family: var(--font-en);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.exam-report-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.exam-section-title {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.exam-breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.exam-breakdown-item {
+  padding: 10px 11px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exam-breakdown-unit {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.exam-breakdown-score {
+  font-family: var(--font-en);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.exam-wrong-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.exam-wrong-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-sm);
+}
+
+.exam-wrong-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.exam-wrong-en {
+  font-family: var(--font-en);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.exam-wrong-ko {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.exam-perfect-note {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.exam-report-actions {
+  display: flex;
+  justify-content: center;
+}
+
 .site-footer {
   margin-top: 20px;
   text-align: center;
@@ -1686,8 +2074,25 @@ button:focus-visible,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .mode-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .checklist-board {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exam-status-grid,
+  .exam-breakdown-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .exam-password-row {
+    flex-direction: column;
+  }
+
+  .exam-start-btn {
+    width: 100%;
   }
 
   .flashcard {

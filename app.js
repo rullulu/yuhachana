@@ -4,6 +4,9 @@ import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js";
 const STORAGE_KEY = "yuhachana_eng5_s1_v1";
 const POLL_INTERVAL_MS = 8000;
 const QUIZ_QUESTION_COUNT = 6;
+const FINAL_EXAM_ID = "final-exam";
+const FINAL_EXAM_PASSWORD = "1234";
+const FINAL_EXAM_QUESTIONS_PER_UNIT = 3;
 
 const DEFAULT_PERSISTED = {
   masteredIds: [],
@@ -11,6 +14,7 @@ const DEFAULT_PERSISTED = {
   quizPassedUnits: [],
   homeworkChecks: {},
   quizResults: {},
+  lastFinalExamDetail: null,
   syncUrl: "",
   rate: 1,
   repeatTwice: false,
@@ -65,6 +69,24 @@ function sanitizeQuizResults(raw) {
     };
   });
   return result;
+}
+
+function sanitizeFinalExamDetail(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  if (!Array.isArray(raw.unitBreakdown) || !Array.isArray(raw.wrongItemIds)) return null;
+  return {
+    score: clampInt(raw.score, 0, 20, 0),
+    total: clampInt(raw.total, 1, 20, LESSONS.length * FINAL_EXAM_QUESTIONS_PER_UNIT),
+    unitBreakdown: raw.unitBreakdown
+      .filter((u) => u && typeof u.lessonId === "string")
+      .map((u) => ({
+        lessonId: u.lessonId,
+        correct: clampInt(u.correct, 0, 20, 0),
+        total: clampInt(u.total, 1, 20, FINAL_EXAM_QUESTIONS_PER_UNIT)
+      })),
+    wrongItemIds: raw.wrongItemIds.filter((id) => typeof id === "string"),
+    finishedAt: typeof raw.finishedAt === "string" ? raw.finishedAt : null
+  };
 }
 
 function normalizeFirebaseDbUrl(rawUrl) {
@@ -140,6 +162,7 @@ function loadState() {
       quizPassedUnits: Array.isArray(parsed.quizPassedUnits) ? parsed.quizPassedUnits : [],
       homeworkChecks: sanitizeHomeworkChecks(parsed.homeworkChecks),
       quizResults: sanitizeQuizResults(parsed.quizResults),
+      lastFinalExamDetail: sanitizeFinalExamDetail(parsed.lastFinalExamDetail),
       syncUrl: normalizedSync,
       rate: parsed.rate === 0.75 ? 0.75 : 1,
       repeatTwice: Boolean(parsed.repeatTwice),
@@ -166,7 +189,7 @@ function emptyFirebaseTree() {
 
 const state = {
   activeLessonId: persisted.activeLessonId,
-  activeMode: "flashcards", // "flashcards" | "list" | "quiz"
+  activeMode: "flashcards", // "flashcards" | "list" | "quiz" | "exam"
   filter: "all", // "all" | "expression" | "word" | "review"
   cardOrderIds: [],
   cardIndex: 0,
@@ -176,6 +199,7 @@ const state = {
   quizPassedSet: new Set(persisted.quizPassedUnits),
   homeworkChecks: persisted.homeworkChecks,
   quizResults: persisted.quizResults,
+  lastFinalExamDetail: persisted.lastFinalExamDetail,
   syncUrl: querySyncUrl || persisted.syncUrl,
   syncStatus: "idle", // "idle" | "syncing" | "synced" | "error"
   syncMessage: "",
@@ -189,7 +213,8 @@ const state = {
   speakingTargetId: null,
   isAutoplaying: false,
   autoplayToken: 0,
-  quiz: null
+  quiz: null,
+  exam: null
 };
 
 function saveState() {
@@ -202,6 +227,7 @@ function saveState() {
         quizPassedUnits: Array.from(state.quizPassedSet),
         homeworkChecks: state.homeworkChecks,
         quizResults: state.quizResults,
+        lastFinalExamDetail: state.lastFinalExamDetail,
         syncUrl: state.syncUrl,
         rate: state.rate,
         repeatTwice: state.repeatTwice,
@@ -245,9 +271,12 @@ const els = {
   tabFlashcards: document.getElementById("tab-flashcards"),
   tabList: document.getElementById("tab-list"),
   tabQuiz: document.getElementById("tab-quiz"),
+  tabExam: document.getElementById("tab-exam"),
   panelFlashcards: document.getElementById("panel-flashcards"),
   panelList: document.getElementById("panel-list"),
   panelQuiz: document.getElementById("panel-quiz"),
+  panelExam: document.getElementById("panel-exam"),
+  examShell: document.getElementById("exam-shell"),
   filterPills: Array.from(document.querySelectorAll(".filter-pill")),
   btnShuffle: document.getElementById("btn-shuffle"),
   flashcardEmpty: document.getElementById("flashcard-empty"),
@@ -1070,11 +1099,32 @@ function renderUnitBanner() {
   }
 }
 
+function isFinalExamUnlockedByLessons() {
+  return getCheckedLessonsCount() === LESSONS.length;
+}
+
+function updateExamTabLabel() {
+  if (!els.tabExam) return;
+  const examRecord = state.quizResults[FINAL_EXAM_ID];
+  const unlocked = isFinalExamUnlockedByLessons();
+  if (!unlocked) {
+    els.tabExam.textContent = examRecord
+      ? `🔒 종합 시험 (${examRecord.bestScore}/${examRecord.total})`
+      : "🔒 종합 시험";
+  } else if (examRecord) {
+    els.tabExam.textContent = `종합 시험 (${examRecord.bestScore}/${examRecord.total})`;
+  } else {
+    els.tabExam.textContent = "종합 시험";
+  }
+}
+
 function renderModeTabs() {
+  updateExamTabLabel();
   const tabs = [
     { key: "flashcards", tab: els.tabFlashcards, panel: els.panelFlashcards },
     { key: "list", tab: els.tabList, panel: els.panelList },
-    { key: "quiz", tab: els.tabQuiz, panel: els.panelQuiz }
+    { key: "quiz", tab: els.tabQuiz, panel: els.panelQuiz },
+    { key: "exam", tab: els.tabExam, panel: els.panelExam }
   ];
 
   tabs.forEach(({ key, tab, panel }) => {
@@ -1583,6 +1633,648 @@ function renderQuizPanel() {
   }
 }
 
+function buildFinalExam() {
+  const allItems = LESSONS.flatMap((l) => l.items);
+  const pickedQuestions = [];
+
+  LESSONS.forEach((lesson) => {
+    const expressions = shuffleArray(lesson.items.filter((i) => i.type === "expression"));
+    const words = shuffleArray(lesson.items.filter((i) => i.type === "word"));
+    const chosen = [
+      ...expressions.slice(0, 1),
+      ...words.slice(0, FINAL_EXAM_QUESTIONS_PER_UNIT - 1)
+    ];
+
+    chosen.forEach((target) => {
+      pickedQuestions.push({
+        lessonId: lesson.id,
+        lessonNumber: lesson.number,
+        lessonTitleKo: lesson.titleKo,
+        target
+      });
+    });
+  });
+
+  const shuffled = shuffleArray(pickedQuestions);
+  const modes = ["en-to-ko", "ko-to-en", "listen-to-ko"];
+
+  const questions = shuffled.map((entry, idx) => {
+    const mode = modes[idx % modes.length];
+    const sameTypePool = allItems.filter(
+      (candidate) => candidate.id !== entry.target.id && candidate.type === entry.target.type
+    );
+    const pool =
+      sameTypePool.length >= 3
+        ? sameTypePool
+        : allItems.filter((candidate) => candidate.id !== entry.target.id);
+    const distractors = shuffleArray(pool).slice(0, 3);
+    const options = shuffleArray([entry.target, ...distractors]).map((opt) => ({
+      id: opt.id,
+      label: mode === "ko-to-en" ? opt.en : opt.ko
+    }));
+
+    return {
+      lessonId: entry.lessonId,
+      lessonNumber: entry.lessonNumber,
+      lessonTitleKo: entry.lessonTitleKo,
+      target: entry.target,
+      mode,
+      options
+    };
+  });
+
+  return {
+    questions,
+    index: 0,
+    score: 0,
+    selectedOptionId: null,
+    finished: false,
+    finalized: false,
+    spokenQuestionIndex: -1,
+    answers: []
+  };
+}
+
+function getSyncedExamRecordText(record) {
+  if (record.inProgress) {
+    const bestSuffix =
+      record.attempts > 0 ? ` · 이전 최고 ${record.bestScore}/${record.total}` : "";
+    return `종합 시험 기록 · 풀이 중 ${record.lastScore}/${record.total} (${record.answered}문제 진행)${bestSuffix}`;
+  }
+  return `종합 시험 기록 · 최근 ${record.lastScore}/${record.total} · 최고 ${record.bestScore}/${record.total} · ${record.attempts}회 완료`;
+}
+
+function createSyncedExamRecordBanner() {
+  const record = state.quizResults[FINAL_EXAM_ID];
+  if (!record) return null;
+
+  const strip = document.createElement("div");
+  strip.id = "exam-synced-record";
+  strip.className = "quiz-synced-record";
+
+  const summary = document.createElement("span");
+  summary.id = "exam-synced-record-text";
+  summary.textContent = getSyncedExamRecordText(record);
+  strip.append(summary);
+
+  if (record.updatedAt) {
+    const timeEl = document.createElement("span");
+    timeEl.id = "exam-synced-record-time";
+    timeEl.className = "quiz-synced-time";
+    timeEl.textContent = formatShortTime(record.updatedAt);
+    strip.append(timeEl);
+  }
+
+  return strip;
+}
+
+function renderExamPanel() {
+  if (!els.examShell) return;
+  els.examShell.innerHTML = "";
+
+  const totalExamQuestions = LESSONS.length * FINAL_EXAM_QUESTIONS_PER_UNIT;
+  const recordBanner = createSyncedExamRecordBanner();
+  if (recordBanner) {
+    els.examShell.append(recordBanner);
+  }
+
+  const card = document.createElement("div");
+  card.className = "exam-card";
+
+  // 1. Locked until all 6 units are checked
+  if (!isFinalExamUnlockedByLessons() && !state.exam) {
+    const completedCount = getCheckedLessonsCount();
+    const remainingCount = LESSONS.length - completedCount;
+
+    const hero = document.createElement("div");
+    hero.className = "exam-hero";
+
+    const kicker = document.createElement("p");
+    kicker.className = "exam-kicker";
+    kicker.textContent = "5학년 1학기 마무리 평가";
+
+    const title = document.createElement("h3");
+    title.className = "exam-title";
+    title.textContent = "1~6단원 종합 시험";
+
+    const desc = document.createElement("p");
+    desc.className = "exam-desc";
+    desc.textContent =
+      "1단원부터 6단원까지 숙제 확인 체크를 모두 완료하면 시험을 볼 수 있어요.";
+
+    const chips = document.createElement("div");
+    chips.className = "exam-meta-chips";
+    ["총 18문제 (단원별 3문제)", "듣기 · 뜻 · 표현", "100점 환산 · 부모님 비밀번호"].forEach(
+      (label) => {
+        const chip = document.createElement("span");
+        chip.className = "exam-meta-chip";
+        chip.textContent = label;
+        chips.append(chip);
+      }
+    );
+
+    hero.append(kicker, title, desc, chips);
+
+    const grid = document.createElement("div");
+    grid.className = "exam-status-grid";
+
+    LESSONS.forEach((lesson) => {
+      const done = isHomeworkChecked(lesson.id);
+      const pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "exam-unit-pill";
+      pill.classList.toggle("is-done", done);
+
+      const dot = document.createElement("span");
+      dot.className = "exam-unit-dot";
+      dot.setAttribute("aria-hidden", "true");
+      dot.textContent = done ? "✓" : String(lesson.number);
+
+      const textWrap = document.createElement("span");
+      textWrap.className = "exam-unit-text";
+
+      const num = document.createElement("span");
+      num.className = "exam-unit-num";
+      num.textContent = done ? `${lesson.number}단원 완료` : `${lesson.number}단원 남음`;
+
+      const name = document.createElement("span");
+      name.className = "exam-unit-name";
+      name.textContent = lesson.titleKo;
+
+      textWrap.append(num, name);
+      pill.append(dot, textWrap);
+      pill.addEventListener("click", () => {
+        selectLesson(lesson.id);
+        switchMode("quiz");
+      });
+      grid.append(pill);
+    });
+
+    const lockNote = document.createElement("p");
+    lockNote.className = "exam-lock-note";
+    lockNote.textContent = `아직 ${remainingCount}개 단원이 남았어요. 남은 단원을 눌러 숙제 확인 체크를 완료해 주세요.`;
+
+    card.append(hero, grid, lockNote);
+    els.examShell.append(card);
+    return;
+  }
+
+  // 2. Unlocked, waiting for parent password
+  if (!state.exam) {
+    const hero = document.createElement("div");
+    hero.className = "exam-hero";
+
+    const kicker = document.createElement("p");
+    kicker.className = "exam-kicker";
+    kicker.textContent = "6단원 모두 완료!";
+
+    const title = document.createElement("h3");
+    title.className = "exam-title";
+    title.textContent = "1~6단원 종합 시험 준비 완료";
+
+    const desc = document.createElement("p");
+    desc.className = "exam-desc";
+    desc.textContent =
+      "모든 단원을 끝냈어요! 부모님과 함께 비밀번호를 입력하고 종합 시험을 시작해 보세요.";
+
+    const chips = document.createElement("div");
+    chips.className = "exam-meta-chips";
+    [`총 ${totalExamQuestions}문제`, "듣기 · 뜻 · 표현", "100점 환산"].forEach((label) => {
+      const chip = document.createElement("span");
+      chip.className = "exam-meta-chip";
+      chip.textContent = label;
+      chips.append(chip);
+    });
+
+    hero.append(kicker, title, desc, chips);
+
+    const form = document.createElement("form");
+    form.id = "exam-gate-form";
+    form.className = "exam-gate-form";
+
+    const label = document.createElement("label");
+    label.className = "exam-gate-label";
+    label.setAttribute("for", "input-exam-password");
+    label.textContent = "응시 비밀번호를 입력해 주세요";
+
+    const row = document.createElement("div");
+    row.className = "exam-password-row";
+
+    const input = document.createElement("input");
+    input.type = "password";
+    input.id = "input-exam-password";
+    input.className = "exam-password-input";
+    input.setAttribute("inputmode", "numeric");
+    input.setAttribute("autocomplete", "off");
+    input.placeholder = "부모님 비밀번호 입력";
+
+    const submitBtn = document.createElement("button");
+    submitBtn.type = "submit";
+    submitBtn.id = "btn-start-exam";
+    submitBtn.className = "exam-start-btn";
+    submitBtn.textContent = "시험 시작";
+
+    row.append(input, submitBtn);
+
+    const errorEl = document.createElement("p");
+    errorEl.id = "exam-password-error";
+    errorEl.className = "exam-error-msg";
+    errorEl.hidden = true;
+    errorEl.setAttribute("role", "alert");
+
+    form.append(label, row, errorEl);
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (input.value.trim() !== FINAL_EXAM_PASSWORD) {
+        errorEl.textContent = "비밀번호가 맞지 않아요. 부모님께 비밀번호를 확인해 주세요.";
+        errorEl.hidden = false;
+        input.focus();
+        input.select();
+        return;
+      }
+      state.exam = buildFinalExam();
+      renderExamPanel();
+    });
+
+    card.append(hero, form);
+    els.examShell.append(card);
+    return;
+  }
+
+  const exam = state.exam;
+
+  // 3. Result report card
+  if (exam.finished) {
+    const total = exam.questions.length;
+    const pct = Math.round((exam.score / total) * 100);
+    const isPass = pct >= 70;
+    let gradeText = "복습 필요 💪";
+    if (pct >= 90) {
+      gradeText = "최우수 🏅";
+    } else if (pct >= 80) {
+      gradeText = "우수 🌟";
+    } else if (pct >= 70) {
+      gradeText = "통과 👍";
+    }
+
+    const reportHead = document.createElement("div");
+    reportHead.className = "exam-report-head";
+
+    const badge = document.createElement("span");
+    badge.className = "exam-grade-badge";
+    badge.classList.toggle("is-pass", isPass);
+    badge.textContent = gradeText;
+
+    const scoreEl = document.createElement("p");
+    scoreEl.className = "exam-report-score";
+    scoreEl.textContent = `${exam.score} / ${total} (${pct}점)`;
+
+    const subEl = document.createElement("p");
+    subEl.className = "exam-report-sub";
+    subEl.textContent = isPass
+      ? "5학년 1학기 핵심 표현과 단어를 멋지게 해냈어요! 점수가 실시간으로 기록되었어요."
+      : "틀린 표현을 한 번씩 더 들어 보고 다시 도전해 볼까요?";
+
+    reportHead.append(badge, scoreEl, subEl);
+
+    const breakdownTitle = document.createElement("h4");
+    breakdownTitle.className = "exam-section-title";
+    breakdownTitle.textContent = "단원별 맞힌 개수";
+
+    const breakdownGrid = document.createElement("div");
+    breakdownGrid.className = "exam-breakdown-grid";
+
+    LESSONS.forEach((lesson) => {
+      const unitAnswers = exam.answers.filter((a) => a.lessonId === lesson.id);
+      const unitCorrect = unitAnswers.filter((a) => a.correct).length;
+      const box = document.createElement("div");
+      box.className = "exam-breakdown-item";
+
+      const unitName = document.createElement("span");
+      unitName.className = "exam-breakdown-unit";
+      unitName.textContent = `${lesson.number}단원 · ${lesson.titleKo}`;
+
+      const unitScore = document.createElement("span");
+      unitScore.className = "exam-breakdown-score";
+      unitScore.textContent = `${unitCorrect} / ${unitAnswers.length || FINAL_EXAM_QUESTIONS_PER_UNIT}`;
+
+      box.append(unitName, unitScore);
+      breakdownGrid.append(box);
+    });
+
+    card.append(reportHead, breakdownTitle, breakdownGrid);
+
+    const wrongAnswers = exam.answers.filter((a) => !a.correct);
+    if (wrongAnswers.length === 0) {
+      const perfect = document.createElement("p");
+      perfect.className = "exam-perfect-note";
+      perfect.textContent = "18문제를 모두 맞혔어요! 정말 대단해요!";
+      card.append(perfect);
+    } else {
+      const wrongTitle = document.createElement("h4");
+      wrongTitle.className = "exam-section-title";
+      wrongTitle.textContent = `다시 볼 문제 (${wrongAnswers.length})`;
+
+      const wrongList = document.createElement("div");
+      wrongList.className = "exam-wrong-list";
+
+      wrongAnswers.forEach((ans) => {
+        const row = document.createElement("div");
+        row.className = "exam-wrong-row";
+
+        const text = document.createElement("div");
+        text.className = "exam-wrong-text";
+
+        const en = document.createElement("span");
+        en.className = "exam-wrong-en";
+        en.textContent = ans.item.en;
+
+        const ko = document.createElement("span");
+        ko.className = "exam-wrong-ko";
+        ko.textContent = `${ans.lessonNumber}단원 · ${ans.item.ko}`;
+
+        text.append(en, ko);
+
+        const speakBtn = document.createElement("button");
+        speakBtn.type = "button";
+        speakBtn.className = "mini-speak-btn";
+        speakBtn.dataset.speakId = `exam-wrong-${ans.item.id}`;
+        speakBtn.textContent = "발음 듣기";
+        speakBtn.addEventListener("click", () => {
+          speakSingle(ans.item.en, `exam-wrong-${ans.item.id}`);
+        });
+
+        row.append(text, speakBtn);
+        wrongList.append(row);
+      });
+
+      card.append(wrongTitle, wrongList);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "exam-report-actions";
+
+    const retakeBtn = document.createElement("button");
+    retakeBtn.type = "button";
+    retakeBtn.id = "btn-retake-exam";
+    retakeBtn.className = "quiz-restart-btn";
+    retakeBtn.textContent = "다시 시험 보기 (비밀번호 입력)";
+    retakeBtn.addEventListener("click", () => {
+      stopSpeech();
+      state.exam = null;
+      renderExamPanel();
+    });
+
+    actions.append(retakeBtn);
+    card.append(actions);
+    els.examShell.append(card);
+    return;
+  }
+
+  // 4. Active exam question
+  const q = exam.questions[exam.index];
+  const answered = exam.selectedOptionId !== null;
+  const isCorrect = exam.selectedOptionId === q.target.id;
+
+  const headerRow = document.createElement("div");
+  headerRow.className = "exam-header-row";
+
+  const prog = document.createElement("span");
+  prog.className = "quiz-progress-text";
+  prog.textContent = `문제 ${exam.index + 1} / ${exam.questions.length}`;
+
+  const metaGroup = document.createElement("div");
+  metaGroup.className = "exam-header-meta";
+
+  const scorePill = document.createElement("span");
+  scorePill.className = "quiz-score-pill";
+  scorePill.textContent = `현재 맞힌 개수: ${exam.score}`;
+
+  const quitBtn = document.createElement("button");
+  quitBtn.type = "button";
+  quitBtn.id = "btn-quit-exam";
+  quitBtn.className = "exam-quit-btn";
+  quitBtn.textContent = "그만두기";
+  quitBtn.addEventListener("click", () => {
+    const ok = window.confirm("진행 중인 종합 시험을 종료할까요? (다시 시작하려면 비밀번호가 필요합니다)");
+    if (!ok) return;
+    stopSpeech();
+    state.exam = null;
+    renderExamPanel();
+  });
+
+  metaGroup.append(scorePill, quitBtn);
+  headerRow.append(prog, metaGroup);
+
+  const progBar = document.createElement("div");
+  progBar.className = "exam-progress-bar";
+  const progFill = document.createElement("div");
+  progFill.className = "exam-progress-fill";
+  const doneSteps = exam.index + (answered ? 1 : 0);
+  progFill.style.width = `${Math.round((doneSteps / exam.questions.length) * 100)}%`;
+  progBar.append(progFill);
+
+  const promptCard = document.createElement("div");
+  promptCard.className = "quiz-prompt-card";
+
+  const originBadge = document.createElement("span");
+  originBadge.className = "exam-unit-origin";
+  originBadge.textContent = `Lesson ${q.lessonNumber} · ${q.lessonTitleKo}`;
+
+  const kindLabel = document.createElement("p");
+  kindLabel.className = "quiz-kind-label";
+  if (q.mode === "en-to-ko") {
+    kindLabel.textContent = "영어를 보고(또는 듣고) 알맞은 우리말 뜻을 고르세요";
+  } else if (q.mode === "ko-to-en") {
+    kindLabel.textContent = "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요";
+  } else {
+    kindLabel.textContent = "원어민 발음을 듣고 알맞은 우리말 뜻을 고르세요";
+  }
+
+  promptCard.append(originBadge, kindLabel);
+
+  if (q.mode === "en-to-ko") {
+    const promptText = document.createElement("p");
+    promptText.className = "quiz-prompt-text is-english";
+    promptText.textContent = q.target.en;
+
+    const speakBtn = document.createElement("button");
+    speakBtn.type = "button";
+    speakBtn.className = "mini-speak-btn";
+    speakBtn.dataset.speakId = "exam-listen";
+    speakBtn.textContent = "영어 발음 듣기";
+    speakBtn.addEventListener("click", () => speakSingle(q.target.en, "exam-listen"));
+
+    promptCard.append(promptText, speakBtn);
+  } else if (q.mode === "ko-to-en") {
+    const promptText = document.createElement("p");
+    promptText.className = "quiz-prompt-text";
+    promptText.textContent = q.target.ko;
+    promptCard.append(promptText);
+  } else {
+    if (answered || !supportsTTS) {
+      const revealedText = document.createElement("p");
+      revealedText.className = "quiz-prompt-text is-english";
+      revealedText.textContent = q.target.en;
+      promptCard.append(revealedText);
+    }
+
+    if (supportsTTS) {
+      const listenBtn = document.createElement("button");
+      listenBtn.type = "button";
+      listenBtn.className = "exam-listen-btn";
+      listenBtn.dataset.speakId = "exam-listen";
+      listenBtn.textContent = "발음 듣기";
+      listenBtn.addEventListener("click", () => speakSingle(q.target.en, "exam-listen"));
+      promptCard.append(listenBtn);
+    }
+  }
+
+  const optionsGrid = document.createElement("div");
+  optionsGrid.className = "quiz-options";
+
+  q.options.forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "quiz-option-btn";
+    if (q.mode === "ko-to-en") {
+      btn.classList.add("is-english");
+    }
+    btn.textContent = opt.label;
+    btn.disabled = answered;
+
+    if (answered) {
+      if (opt.id === q.target.id) {
+        btn.classList.add("is-correct");
+      } else if (opt.id === exam.selectedOptionId) {
+        btn.classList.add("is-wrong");
+      }
+    }
+
+    btn.addEventListener("click", () => {
+      if (exam.selectedOptionId !== null) return;
+      exam.selectedOptionId = opt.id;
+      const correct = opt.id === q.target.id;
+
+      const patch = {};
+      if (correct) {
+        exam.score += 1;
+      } else {
+        state.reviewSet.add(q.target.id);
+        state.masteredSet.delete(q.target.id);
+        patch[`review/${q.target.id}`] = true;
+        patch[`mastered/${q.target.id}`] = null;
+      }
+
+      exam.answers.push({
+        lessonId: q.lessonId,
+        lessonNumber: q.lessonNumber,
+        lessonTitleKo: q.lessonTitleKo,
+        item: q.target,
+        correct
+      });
+
+      const answeredCount = exam.index + 1;
+      const total = exam.questions.length;
+      const isLastQuestion = answeredCount >= total;
+      const prev = state.quizResults[FINAL_EXAM_ID];
+      const prevBest = prev ? prev.bestScore : 0;
+      const prevAttempts = prev ? prev.attempts : 0;
+      const nowIso = new Date().toISOString();
+
+      if (!isLastQuestion) {
+        const nextRecord = {
+          lastScore: exam.score,
+          total,
+          bestScore: Math.max(prevBest, exam.score),
+          attempts: prevAttempts,
+          inProgress: true,
+          answered: answeredCount,
+          updatedAt: nowIso
+        };
+        state.quizResults[FINAL_EXAM_ID] = nextRecord;
+        patch[`quizResults/${FINAL_EXAM_ID}`] = nextRecord;
+      } else if (!exam.finalized) {
+        exam.finalized = true;
+        const nextRecord = {
+          lastScore: exam.score,
+          total,
+          bestScore: Math.max(prevBest, exam.score),
+          attempts: prevAttempts + 1,
+          inProgress: false,
+          answered: total,
+          updatedAt: nowIso
+        };
+        state.quizResults[FINAL_EXAM_ID] = nextRecord;
+        patch[`quizResults/${FINAL_EXAM_ID}`] = nextRecord;
+
+        state.lastFinalExamDetail = {
+          score: exam.score,
+          total,
+          unitBreakdown: LESSONS.map((l) => {
+            const unitAns = exam.answers.filter((a) => a.lessonId === l.id);
+            return {
+              lessonId: l.id,
+              correct: unitAns.filter((a) => a.correct).length,
+              total: unitAns.length || FINAL_EXAM_QUESTIONS_PER_UNIT
+            };
+          }),
+          wrongItemIds: exam.answers.filter((a) => !a.correct).map((a) => a.item.id),
+          finishedAt: nowIso
+        };
+      }
+
+      saveState();
+      renderHeaderAndNav();
+      renderUnitBanner();
+      updateExamTabLabel();
+      speakSingle(q.target.en, "exam-listen");
+      renderExamPanel();
+      sendFirebasePatch(patch);
+    });
+
+    optionsGrid.append(btn);
+  });
+
+  card.append(headerRow, progBar, promptCard, optionsGrid);
+
+  if (answered) {
+    const feedback = document.createElement("div");
+    feedback.className = `quiz-feedback ${isCorrect ? "is-correct" : "is-wrong"}`;
+
+    const msg = document.createElement("span");
+    msg.textContent = isCorrect
+      ? `정답이에요! (${q.target.en} = ${q.target.ko})`
+      : `아쉬워요! 정답은 "${q.mode === "ko-to-en" ? q.target.en : q.target.ko}"예요. 복습할 카드에 담아 두었어요.`;
+
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "quiz-next-btn";
+    nextBtn.textContent =
+      exam.index < exam.questions.length - 1 ? "다음 문제" : "시험 결과 보기";
+    nextBtn.addEventListener("click", () => {
+      if (exam.index < exam.questions.length - 1) {
+        exam.index += 1;
+        exam.selectedOptionId = null;
+      } else {
+        exam.finished = true;
+      }
+      renderExamPanel();
+    });
+
+    feedback.append(msg, nextBtn);
+    card.append(feedback);
+  }
+
+  els.examShell.append(card);
+
+  if (!answered && q.mode === "listen-to-ko" && supportsTTS && exam.spokenQuestionIndex !== exam.index) {
+    exam.spokenQuestionIndex = exam.index;
+    speakSingle(q.target.en, "exam-listen");
+  }
+}
+
 function renderAll() {
   renderHeaderAndNav();
   renderUnitBanner();
@@ -1591,6 +2283,22 @@ function renderAll() {
   renderListPanel();
   if (state.activeMode === "quiz") {
     renderQuizPanel();
+  } else if (state.activeMode === "exam") {
+    const passwordInputFocused =
+      document.activeElement && document.activeElement.id === "input-exam-password";
+    if (passwordInputFocused) {
+      const record = state.quizResults[FINAL_EXAM_ID];
+      const textEl = document.getElementById("exam-synced-record-text");
+      const timeEl = document.getElementById("exam-synced-record-time");
+      if (record && textEl) {
+        textEl.textContent = getSyncedExamRecordText(record);
+        if (timeEl && record.updatedAt) {
+          timeEl.textContent = formatShortTime(record.updatedAt);
+        }
+      }
+    } else {
+      renderExamPanel();
+    }
   }
 }
 
@@ -1617,6 +2325,8 @@ function switchMode(mode) {
     renderListPanel();
   } else if (mode === "quiz") {
     renderQuizPanel();
+  } else if (mode === "exam") {
+    renderExamPanel();
   }
 }
 
@@ -1659,8 +2369,11 @@ function toggleHomeworkCheck(lessonId, source = "직접 체크") {
   saveState();
   renderHeaderAndNav();
   renderUnitBanner();
+  updateExamTabLabel();
   if (state.activeMode === "quiz") {
     renderHomeworkChecklistBoard();
+  } else if (state.activeMode === "exam") {
+    renderExamPanel();
   }
 
   sendFirebasePatch({
@@ -1899,6 +2612,7 @@ els.btnResetUnit.addEventListener("click", () => {
   delete state.homeworkChecks[lesson.id];
   delete state.quizResults[lesson.id];
   state.quiz = null;
+  state.exam = null;
   resetCardOrderForLesson(false);
   saveState();
   renderAll();
@@ -1908,6 +2622,7 @@ els.btnResetUnit.addEventListener("click", () => {
 els.tabFlashcards.addEventListener("click", () => switchMode("flashcards"));
 els.tabList.addEventListener("click", () => switchMode("list"));
 els.tabQuiz.addEventListener("click", () => switchMode("quiz"));
+els.tabExam.addEventListener("click", () => switchMode("exam"));
 
 els.filterPills.forEach((pill) => {
   pill.addEventListener("click", () => {
