@@ -574,7 +574,7 @@ button:focus-visible,
 /* Mode Tabs */
 .mode-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   padding: 5px;
   background: var(--bg-subtle);
@@ -1640,6 +1640,140 @@ button:focus-visible,
   color: var(--danger);
 }
 
+/* Grammar Fill-in-the-Blank Quiz */
+.grammar-shell {
+  max-width: 680px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.grammar-tip-card {
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--unit-accent-soft);
+  border: 1px solid var(--border-line);
+}
+
+.grammar-tip-kicker {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--unit-accent-ink);
+}
+
+.grammar-tip-title {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.grammar-tip-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.grammar-quiz-card {
+  padding: 20px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.grammar-blank-sentence {
+  margin: 8px 0 8px;
+  font-family: var(--font-en);
+  font-size: clamp(1.25rem, 2.8vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.grammar-blank-slot {
+  display: inline-block;
+  min-width: 72px;
+  padding: 2px 12px;
+  margin: 0 4px;
+  border-radius: 10px;
+  border: 2px dashed var(--unit-accent);
+  background: var(--bg-paper);
+  color: var(--unit-accent-ink);
+  font-weight: 800;
+  text-align: center;
+  vertical-align: baseline;
+}
+
+.grammar-blank-slot.is-correct {
+  border-style: solid;
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.grammar-blank-slot.is-wrong {
+  border-style: solid;
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.grammar-ko-hint {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.grammar-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.grammar-option-btn {
+  min-height: 50px;
+  padding: 12px 14px;
+  text-align: center;
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  font-family: var(--font-en);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+}
+
+.grammar-option-btn:hover:not(:disabled) {
+  border-color: var(--unit-accent);
+  background: var(--unit-accent-soft);
+}
+
+.grammar-option-btn.is-correct {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.grammar-option-btn.is-wrong {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.grammar-explain-text {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
 .quiz-next-btn,
 .quiz-restart-btn {
   min-height: 44px;
@@ -2316,6 +2450,14 @@ button:focus-visible,
 
   .mode-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #tab-exam {
+    grid-column: span 2;
+  }
+
+  .grammar-options {
+    grid-template-columns: 1fr;
   }
 
   .checklist-board {

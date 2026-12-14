@@ -188,6 +188,16 @@
         <button
           type="button"
           class="mode-tab"
+          id="tab-grammar"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-grammar"
+        >
+          기초 문법
+        </button>
+        <button
+          type="button"
+          class="mode-tab"
           id="tab-quiz"
           role="tab"
           aria-selected="false"
@@ -416,7 +426,18 @@
         </div>
       </section>
 
-      <!-- 3. 숙제 확인 퀴즈 뷰 -->
+      <!-- 3. 기초 문법 빈칸 퀴즈 뷰 -->
+      <section
+        id="panel-grammar"
+        class="mode-panel"
+        role="tabpanel"
+        aria-labelledby="tab-grammar"
+        hidden
+      >
+        <div class="grammar-shell" id="grammar-shell"></div>
+      </section>
+
+      <!-- 4. 숙제 확인 퀴즈 뷰 -->
       <section
         id="panel-quiz"
         class="mode-panel"

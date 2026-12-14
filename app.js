@@ -1,4 +1,5 @@
 import { COURSES, LESSONS } from "./data.js";
+import { GRAMMAR_BY_LESSON } from "./grammar-data.js";
 import { renderSceneSvg } from "./visuals.js";
 import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js";
 
@@ -224,6 +225,7 @@ const state = {
   speakingTargetId: null,
   isAutoplaying: false,
   autoplayToken: 0,
+  grammar: null,
   quiz: null,
   exam: null
 };
@@ -288,12 +290,15 @@ const els = {
   btnResetUnit: document.getElementById("btn-reset-unit"),
   tabFlashcards: document.getElementById("tab-flashcards"),
   tabList: document.getElementById("tab-list"),
+  tabGrammar: document.getElementById("tab-grammar"),
   tabQuiz: document.getElementById("tab-quiz"),
   tabExam: document.getElementById("tab-exam"),
   panelFlashcards: document.getElementById("panel-flashcards"),
   panelList: document.getElementById("panel-list"),
+  panelGrammar: document.getElementById("panel-grammar"),
   panelQuiz: document.getElementById("panel-quiz"),
   panelExam: document.getElementById("panel-exam"),
+  grammarShell: document.getElementById("grammar-shell"),
   examShell: document.getElementById("exam-shell"),
   filterPills: Array.from(document.querySelectorAll(".filter-pill")),
   btnCardModeNormal: document.getElementById("btn-card-mode-normal"),
@@ -1190,11 +1195,13 @@ function renderModeTabs() {
   const tabs = [
     { key: "flashcards", tab: els.tabFlashcards, panel: els.panelFlashcards },
     { key: "list", tab: els.tabList, panel: els.panelList },
+    { key: "grammar", tab: els.tabGrammar, panel: els.panelGrammar },
     { key: "quiz", tab: els.tabQuiz, panel: els.panelQuiz },
     { key: "exam", tab: els.tabExam, panel: els.panelExam }
   ];
 
   tabs.forEach(({ key, tab, panel }) => {
+    if (!tab || !panel) return;
     const active = state.activeMode === key;
     tab.classList.toggle("is-active", active);
     tab.setAttribute("aria-selected", String(active));
@@ -1506,6 +1513,285 @@ function buildQuizForLesson(lesson) {
     finished: false,
     finalized: false
   };
+}
+
+// Grammar Fill-in-the-Blank Quiz Builder & Renderer
+function buildGrammarQuizForLesson(lesson) {
+  const pack = GRAMMAR_BY_LESSON[lesson.id];
+  const rawQuestions = pack ? pack.questions : [];
+  const questions = rawQuestions.map((q) => ({
+    ...q,
+    shuffledOptions: shuffleArray(q.options)
+  }));
+  return {
+    lessonId: lesson.id,
+    pointTitle: pack ? pack.pointTitle : "기초 문법 연습",
+    oneLineTip: pack ? pack.oneLineTip : "",
+    questions,
+    index: 0,
+    score: 0,
+    selectedOption: null,
+    finished: false,
+    finalized: false
+  };
+}
+
+function renderGrammarPanel() {
+  if (!els.grammarShell) return;
+  const lesson = getActiveLesson();
+  if (!state.grammar || state.grammar.lessonId !== lesson.id) {
+    state.grammar = buildGrammarQuizForLesson(lesson);
+  }
+
+  const grammar = state.grammar;
+  const grammarResultId = `grammar-${lesson.id}`;
+  els.grammarShell.innerHTML = "";
+
+  const tipCard = document.createElement("div");
+  tipCard.className = "grammar-tip-card";
+
+  const tipKicker = document.createElement("p");
+  tipKicker.className = "grammar-tip-kicker";
+  tipKicker.textContent = `Lesson ${lesson.number} 한눈에 보는 문법 포인트`;
+
+  const tipTitle = document.createElement("h3");
+  tipTitle.className = "grammar-tip-title";
+  tipTitle.textContent = grammar.pointTitle;
+
+  const tipDesc = document.createElement("p");
+  tipDesc.className = "grammar-tip-desc";
+  tipDesc.textContent = grammar.oneLineTip;
+
+  tipCard.append(tipKicker, tipTitle, tipDesc);
+  els.grammarShell.append(tipCard);
+
+  const syncedRecord = state.quizResults[grammarResultId];
+  if (syncedRecord) {
+    const strip = document.createElement("div");
+    strip.className = "quiz-synced-record";
+    const summary = document.createElement("span");
+    summary.textContent = syncedRecord.inProgress
+      ? `문법 기록 · 풀이 중 ${syncedRecord.lastScore}/${syncedRecord.total} (${syncedRecord.answered}문제 진행)`
+      : `문법 기록 · 최근 ${syncedRecord.lastScore}/${syncedRecord.total} · 최고 ${syncedRecord.bestScore}/${syncedRecord.total} · ${syncedRecord.attempts}회 완료`;
+    strip.append(summary);
+    if (syncedRecord.updatedAt) {
+      const timeEl = document.createElement("span");
+      timeEl.className = "quiz-synced-time";
+      timeEl.textContent = formatShortTime(syncedRecord.updatedAt);
+      strip.append(timeEl);
+    }
+    els.grammarShell.append(strip);
+  }
+
+  const card = document.createElement("div");
+  card.className = "grammar-quiz-card";
+
+  if (!grammar.questions.length) {
+    const emptyMsg = document.createElement("p");
+    emptyMsg.textContent = "이 단원의 문법 문제가 아직 준비되지 않았어요.";
+    card.append(emptyMsg);
+    els.grammarShell.append(card);
+    return;
+  }
+
+  if (grammar.finished) {
+    const box = document.createElement("div");
+    box.className = "quiz-result";
+
+    const title = document.createElement("h3");
+    title.className = "quiz-result-title";
+    title.textContent =
+      grammar.score >= 4 ? "기초 문법 감각 최고예요!" : "빈칸 연습 잘 마쳤어요!";
+
+    const scoreEl = document.createElement("p");
+    scoreEl.className = "quiz-result-score";
+    scoreEl.textContent = `${grammar.questions.length}문제 중 ${grammar.score}문제 정답`;
+
+    const desc = document.createElement("p");
+    desc.className = "quiz-result-desc";
+    desc.textContent =
+      grammar.score >= 4
+        ? "문장 속 규칙을 정말 잘 찾았어요! 한 번 더 소리 내어 읽어 보면 오래 기억에 남아요."
+        : "틀린 문장의 한 줄 설명을 다시 읽어 보고 한 번 더 도전해 볼까요?";
+
+    const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "quiz-retry-btn";
+    retryBtn.textContent = "문법 빈칸 다시 풀기";
+    retryBtn.addEventListener("click", () => {
+      state.grammar = buildGrammarQuizForLesson(lesson);
+      renderGrammarPanel();
+    });
+
+    box.append(title, scoreEl, desc, retryBtn);
+    card.append(box);
+    els.grammarShell.append(card);
+    return;
+  }
+
+  const q = grammar.questions[grammar.index];
+  const answered = grammar.selectedOption !== null;
+  const isCorrect = grammar.selectedOption === q.answer;
+
+  const header = document.createElement("div");
+  header.className = "quiz-header";
+
+  const prog = document.createElement("span");
+  prog.className = "quiz-progress-text";
+  prog.textContent = `문법 ${grammar.index + 1} / ${grammar.questions.length}`;
+
+  const scorePill = document.createElement("span");
+  scorePill.className = "quiz-score-pill";
+  scorePill.textContent = `맞힌 개수: ${grammar.score}`;
+
+  header.append(prog, scorePill);
+
+  const promptCard = document.createElement("div");
+  promptCard.className = "quiz-prompt-card";
+
+  const kindLabel = document.createElement("p");
+  kindLabel.className = "quiz-kind-label";
+  kindLabel.textContent = "빈칸에 알맞은 말을 골라 문장을 완성하세요";
+
+  const sentenceEl = document.createElement("p");
+  sentenceEl.className = "grammar-blank-sentence";
+  const parts = q.sentence.split("___");
+  sentenceEl.append(document.createTextNode(parts[0] || ""));
+
+  const blankSlot = document.createElement("span");
+  blankSlot.className = "grammar-blank-slot";
+  if (answered) {
+    blankSlot.textContent = grammar.selectedOption;
+    blankSlot.classList.add(isCorrect ? "is-correct" : "is-wrong");
+  } else {
+    blankSlot.textContent = "___";
+  }
+  sentenceEl.append(blankSlot);
+  if (parts.length > 1) {
+    sentenceEl.append(document.createTextNode(parts.slice(1).join("___")));
+  }
+
+  const koHint = document.createElement("p");
+  koHint.className = "grammar-ko-hint";
+  koHint.textContent = q.ko;
+
+  const speakBtn = document.createElement("button");
+  speakBtn.type = "button";
+  speakBtn.className = "mini-speak-btn";
+  speakBtn.dataset.speakId = "grammar-listen";
+  speakBtn.textContent = answered ? "완성 문장 듣기" : "문장 발음 듣기";
+  speakBtn.addEventListener("click", () => speakSingle(q.fullSentence, "grammar-listen"));
+
+  promptCard.append(kindLabel, sentenceEl, koHint, speakBtn);
+
+  const optionsGrid = document.createElement("div");
+  optionsGrid.className = "grammar-options";
+
+  q.shuffledOptions.forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "grammar-option-btn";
+    btn.textContent = opt;
+    btn.disabled = answered;
+
+    if (answered) {
+      if (opt === q.answer) {
+        btn.classList.add("is-correct");
+      } else if (opt === grammar.selectedOption) {
+        btn.classList.add("is-wrong");
+      }
+    }
+
+    btn.addEventListener("click", () => {
+      if (grammar.selectedOption !== null) return;
+      grammar.selectedOption = opt;
+      if (opt === q.answer) {
+        grammar.score += 1;
+      }
+
+      const answeredCount = grammar.index + 1;
+      const total = grammar.questions.length;
+      const isLast = answeredCount >= total;
+      const prev = state.quizResults[grammarResultId];
+      const prevBest = prev ? prev.bestScore : 0;
+      const prevAttempts = prev ? prev.attempts : 0;
+      const nowIso = new Date().toISOString();
+      const patch = {};
+
+      if (!isLast) {
+        const nextRecord = {
+          lastScore: grammar.score,
+          total,
+          bestScore: Math.max(prevBest, grammar.score),
+          attempts: prevAttempts,
+          inProgress: true,
+          answered: answeredCount,
+          updatedAt: nowIso
+        };
+        state.quizResults[grammarResultId] = nextRecord;
+        patch[`quizResults/${grammarResultId}`] = nextRecord;
+      } else if (!grammar.finalized) {
+        grammar.finalized = true;
+        const nextRecord = {
+          lastScore: grammar.score,
+          total,
+          bestScore: Math.max(prevBest, grammar.score),
+          attempts: prevAttempts + 1,
+          inProgress: false,
+          answered: total,
+          updatedAt: nowIso
+        };
+        state.quizResults[grammarResultId] = nextRecord;
+        patch[`quizResults/${grammarResultId}`] = nextRecord;
+      }
+
+      saveState();
+      speakSingle(q.fullSentence, "grammar-listen");
+      renderGrammarPanel();
+      sendFirebasePatch(patch);
+    });
+
+    optionsGrid.append(btn);
+  });
+
+  card.append(header, promptCard, optionsGrid);
+
+  if (answered) {
+    const feedback = document.createElement("div");
+    feedback.className = `quiz-feedback ${isCorrect ? "is-correct" : "is-wrong"}`;
+
+    const msgWrap = document.createElement("div");
+    const msg = document.createElement("span");
+    msg.textContent = isCorrect
+      ? `정답이에요! (${q.fullSentence})`
+      : `정답은 "${q.answer}"예요. (${q.fullSentence})`;
+
+    const explain = document.createElement("p");
+    explain.className = "grammar-explain-text";
+    explain.textContent = q.explain;
+
+    msgWrap.append(msg, explain);
+
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "quiz-next-btn";
+    nextBtn.textContent =
+      grammar.index < grammar.questions.length - 1 ? "다음 문제" : "결과 보기";
+    nextBtn.addEventListener("click", () => {
+      if (grammar.index < grammar.questions.length - 1) {
+        grammar.index += 1;
+        grammar.selectedOption = null;
+      } else {
+        grammar.finished = true;
+      }
+      renderGrammarPanel();
+    });
+
+    feedback.append(msgWrap, nextBtn);
+    card.append(feedback);
+  }
+
+  els.grammarShell.append(card);
 }
 
 function createSyncedRecordBanner(lesson) {
@@ -2449,7 +2735,9 @@ function renderAll() {
   renderModeTabs();
   renderFlashcards();
   renderListPanel();
-  if (state.activeMode === "quiz") {
+  if (state.activeMode === "grammar") {
+    renderGrammarPanel();
+  } else if (state.activeMode === "quiz") {
     renderQuizPanel();
   } else if (state.activeMode === "exam") {
     const passwordInputFocused =
@@ -2478,6 +2766,7 @@ function selectLevel(levelId) {
   state.activeLevelId = course.id;
   state.activeLessonId = course.lessons[0].id;
   state.filter = "all";
+  state.grammar = null;
   state.quiz = null;
   state.exam = null;
   resetCardOrderForLesson(false);
@@ -2500,6 +2789,7 @@ function selectLesson(lessonId) {
   stopSpeech();
   state.activeLessonId = lessonId;
   state.filter = "all";
+  state.grammar = null;
   state.quiz = null;
   resetCardOrderForLesson(false);
   saveState();
@@ -2515,6 +2805,8 @@ function switchMode(mode) {
     renderFlashcards();
   } else if (mode === "list") {
     renderListPanel();
+  } else if (mode === "grammar") {
+    renderGrammarPanel();
   } else if (mode === "quiz") {
     renderQuizPanel();
   } else if (mode === "exam") {
@@ -2819,6 +3111,7 @@ els.btnCardModeImage?.addEventListener("click", () => setCardStudyMode("image"))
 
 els.tabFlashcards.addEventListener("click", () => switchMode("flashcards"));
 els.tabList.addEventListener("click", () => switchMode("list"));
+els.tabGrammar?.addEventListener("click", () => switchMode("grammar"));
 els.tabQuiz.addEventListener("click", () => switchMode("quiz"));
 els.tabExam.addEventListener("click", () => switchMode("exam"));
 
