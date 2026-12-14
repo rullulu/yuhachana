@@ -604,6 +604,71 @@ button:focus-visible,
   box-shadow: 0 1px 4px hsla(220, 25%, 15%, 0.1);
 }
 
+/* Level Switcher Bar */
+.level-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: var(--max-width, 960px);
+  margin: 0 auto 12px;
+  padding: 6px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+}
+
+.level-switch-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: calc(var(--radius-lg) - 4px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.level-switch-btn:hover {
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+}
+
+.level-switch-btn.is-active {
+  background: var(--bg-surface);
+  border-color: var(--unit-accent);
+  color: var(--ink-primary);
+  box-shadow: 0 2px 6px hsla(220, 25%, 15%, 0.08);
+}
+
+.level-switch-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.level-switch-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.level-switch-btn.is-active .level-switch-badge {
+  background: var(--unit-accent-soft);
+  border-color: transparent;
+  color: var(--unit-accent-ink);
+}
+
 /* Flashcards Toolbar */
 .toolbar-row {
   display: flex;
@@ -618,6 +683,46 @@ button:focus-visible,
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.study-style-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+}
+
+.study-style-btn {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.study-style-btn:hover {
+  color: var(--ink-primary);
+}
+
+.study-style-btn.is-active {
+  background: var(--unit-accent);
+  color: #fff;
+  box-shadow: 0 1px 3px hsla(220, 25%, 15%, 0.14);
 }
 
 .filter-pill,
@@ -677,7 +782,7 @@ button:focus-visible,
 .flashcard {
   position: relative;
   width: 100%;
-  min-height: 360px;
+  min-height: 440px;
   transform-style: preserve-3d;
   transition: transform 420ms cubic-bezier(0.22, 0.72, 0.24, 1);
   cursor: pointer;
@@ -693,7 +798,7 @@ button:focus-visible,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 22px 24px;
+  padding: 20px 24px;
   background: var(--bg-paper);
   border: 1px solid var(--border-line);
   border-radius: var(--radius-lg);
@@ -705,6 +810,7 @@ button:focus-visible,
 .card-back {
   transform: rotateY(180deg);
   background: var(--bg-surface);
+  overflow-y: auto;
 }
 
 .card-top-row {
@@ -743,8 +849,66 @@ button:focus-visible,
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 20px;
-  padding: 12px 6px;
+  gap: 14px;
+  padding: 8px 6px;
+}
+
+.card-scene-frame {
+  width: min(100%, 220px);
+  aspect-ratio: 240 / 132;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-line);
+  background: var(--bg-surface);
+  box-shadow: 0 2px 8px hsla(220, 20%, 20%, 0.06);
+  transition: width 180ms ease;
+}
+
+.flashcard.is-image-training .card-scene-frame {
+  width: min(100%, 268px);
+}
+
+.scene-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.card-scene-cue {
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--unit-accent-soft);
+  color: var(--unit-accent-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.card-back-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-scene-back-thumb {
+  width: 96px;
+  aspect-ratio: 240 / 132;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+}
+
+.card-back-titles {
+  min-width: 0;
+  flex: 1;
+}
+
+.card-scene-back-cue {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
 }
 
 .card-english {
@@ -1068,6 +1232,17 @@ button:focus-visible,
   background: var(--unit-accent-soft);
 }
 
+.list-scene-thumb {
+  width: 96px;
+  aspect-ratio: 240 / 132;
+  flex-shrink: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-line);
+  background: var(--bg-surface);
+  align-self: center;
+}
+
 .list-row-main {
   flex: 1;
   min-width: 0;
@@ -1356,6 +1531,24 @@ button:focus-visible,
 
 .quiz-prompt-text.is-english {
   font-family: var(--font-en);
+}
+
+.quiz-scene-frame {
+  width: min(100%, 248px);
+  aspect-ratio: 240 / 132;
+  margin: 4px auto 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+  box-shadow: 0 2px 6px hsla(220, 20%, 20%, 0.06);
+}
+
+.quiz-scene-cue {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
 }
 
 .quiz-options {
@@ -2070,6 +2263,26 @@ button:focus-visible,
     width: 100%;
   }
 
+  .level-switcher {
+    grid-template-columns: 1fr;
+  }
+
+  .toolbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .study-style-switch {
+    flex: 1;
+  }
+
+  .study-style-btn {
+    flex: 1;
+    padding: 4px 8px;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+
   .lesson-nav {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2096,11 +2309,23 @@ button:focus-visible,
   }
 
   .flashcard {
-    min-height: 390px;
+    min-height: 465px;
   }
 
   .card-face {
-    padding: 18px 16px;
+    padding: 16px 14px;
+  }
+
+  .card-scene-frame {
+    width: min(100%, 200px);
+  }
+
+  .flashcard.is-image-training .card-scene-frame {
+    width: min(100%, 228px);
+  }
+
+  .card-scene-back-thumb {
+    width: 82px;
   }
 
   .card-controls {
@@ -2119,6 +2344,11 @@ button:focus-visible,
 
   .list-row {
     flex-direction: column;
+  }
+
+  .list-scene-thumb {
+    width: 112px;
+    align-self: flex-start;
   }
 
   .list-row-actions {

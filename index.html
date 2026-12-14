@@ -26,7 +26,7 @@
     <header class="site-header">
       <div class="header-main">
         <div class="brand-block">
-          <p class="grade-caption">초등학교 5학년 1학기 · 핵심 6단원</p>
+          <p class="grade-caption" id="course-caption">초등학교 5학년 1학기 · 기본 6단원</p>
           <h1>영어 숙제 노트</h1>
         </div>
 
@@ -84,6 +84,29 @@
         현재 브라우저에서는 음성 합성(TTS)을 지원하지 않아 발음 재생이 제한됩니다.
       </div>
     </header>
+
+    <div class="level-switcher" id="level-switcher" role="group" aria-label="학습 과정 레벨 선택">
+      <button
+        type="button"
+        class="level-switch-btn is-active"
+        id="btn-level-1"
+        data-level="level-1"
+        aria-pressed="true"
+      >
+        <span class="level-switch-name">Level 1 · 기본</span>
+        <span class="level-switch-badge" id="badge-level-1">0 / 6 단원</span>
+      </button>
+      <button
+        type="button"
+        class="level-switch-btn"
+        id="btn-level-2"
+        data-level="level-2"
+        aria-pressed="false"
+      >
+        <span class="level-switch-name">Level 2 · 심화 (A1~A2)</span>
+        <span class="level-switch-badge" id="badge-level-2">0 / 6 단원</span>
+      </button>
+    </div>
 
     <nav class="lesson-nav" id="lesson-nav" aria-label="단원 선택"></nav>
 
@@ -198,7 +221,29 @@
             <button type="button" class="filter-pill" data-filter="word">핵심 단어</button>
             <button type="button" class="filter-pill" data-filter="review">복습할 카드</button>
           </div>
-          <button type="button" class="shuffle-btn" id="btn-shuffle">카드 섞기</button>
+          <div class="toolbar-actions">
+            <div class="study-style-switch" role="group" aria-label="카드 학습 방식">
+              <button
+                type="button"
+                class="study-style-btn is-active"
+                id="btn-card-mode-normal"
+                data-study-mode="normal"
+                aria-pressed="true"
+              >
+                일반 플래시카드
+              </button>
+              <button
+                type="button"
+                class="study-style-btn"
+                id="btn-card-mode-image"
+                data-study-mode="image"
+                aria-pressed="false"
+              >
+                이미지 트레이닝
+              </button>
+            </div>
+            <button type="button" class="shuffle-btn" id="btn-shuffle">카드 섞기</button>
+          </div>
         </div>
 
         <div id="flashcard-empty" class="empty-state" hidden>
@@ -221,7 +266,7 @@
               aria-pressed="false"
               aria-label="영어 플래시카드. 클릭하거나 스페이스 바를 눌러 뜻과 예문을 확인하세요."
             >
-              <!-- 앞면: 영어 & 발음 -->
+              <!-- 앞면: 그림 & 영어 & 발음 -->
               <div class="card-face card-front">
                 <div class="card-top-row">
                   <span class="item-type-label" id="card-type-front">핵심 표현</span>
@@ -229,6 +274,8 @@
                 </div>
 
                 <div class="card-center-front">
+                  <div class="card-scene-frame" id="card-scene-front"></div>
+                  <p class="card-scene-cue" id="card-scene-cue-front" hidden></p>
                   <p class="card-english" id="card-english-front">Where are you from?</p>
                   <button type="button" class="speak-pill-btn" id="btn-speak-front">
                     <svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -245,7 +292,7 @@
                   </button>
                 </div>
 
-                <p class="card-hint">카드를 눌러 뜻과 예문 보기</p>
+                <p class="card-hint" id="card-hint-front">카드를 눌러 뜻과 예문 보기</p>
               </div>
 
               <!-- 뒷면: 뜻, 예문 & 팁 -->
@@ -268,8 +315,14 @@
                 </div>
 
                 <div class="card-back-body">
-                  <p class="card-english-small" id="card-english-back">Where are you from?</p>
-                  <p class="card-korean" id="card-korean-back">어느 나라에서 왔니?</p>
+                  <div class="card-back-head">
+                    <div class="card-scene-back-thumb" id="card-scene-back-thumb"></div>
+                    <div class="card-back-titles">
+                      <p class="card-english-small" id="card-english-back">Where are you from?</p>
+                      <p class="card-korean" id="card-korean-back">어느 나라에서 왔니?</p>
+                      <p class="card-scene-back-cue" id="card-scene-back-cue"></p>
+                    </div>
+                  </div>
 
                   <div class="example-box">
                     <div class="example-head">

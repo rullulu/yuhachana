@@ -1,4 +1,5 @@
-import { LESSONS } from "./data.js";
+import { COURSES, LESSONS } from "./data.js";
+import { renderSceneSvg } from "./visuals.js";
 import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js";
 
 const STORAGE_KEY = "yuhachana_eng5_s1_v1";
@@ -18,7 +19,9 @@ const DEFAULT_PERSISTED = {
   syncUrl: "",
   rate: 1,
   repeatTwice: false,
-  activeLessonId: LESSONS[0].id
+  activeLevelId: COURSES[0].id,
+  activeLessonId: COURSES[0].lessons[0].id,
+  cardStudyMode: "normal"
 };
 
 function sanitizeHomeworkChecks(raw) {
@@ -149,9 +152,13 @@ function loadState() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_PERSISTED };
     const parsed = JSON.parse(raw);
-    const validLesson = LESSONS.some((l) => l.id === parsed.activeLessonId)
+    const activeCourse =
+      COURSES.find((c) => c.id === parsed.activeLevelId) ||
+      COURSES.find((c) => c.lessons.some((l) => l.id === parsed.activeLessonId)) ||
+      COURSES[0];
+    const validLesson = activeCourse.lessons.some((l) => l.id === parsed.activeLessonId)
       ? parsed.activeLessonId
-      : LESSONS[0].id;
+      : activeCourse.lessons[0].id;
     const normalizedSync =
       typeof parsed.syncUrl === "string" && isValidFirebaseDbUrl(parsed.syncUrl)
         ? normalizeFirebaseDbUrl(parsed.syncUrl)
@@ -166,7 +173,9 @@ function loadState() {
       syncUrl: normalizedSync,
       rate: parsed.rate === 0.75 ? 0.75 : 1,
       repeatTwice: Boolean(parsed.repeatTwice),
-      activeLessonId: validLesson
+      activeLevelId: activeCourse.id,
+      activeLessonId: validLesson,
+      cardStudyMode: parsed.cardStudyMode === "image" ? "image" : "normal"
     };
   } catch {
     return { ...DEFAULT_PERSISTED };
@@ -188,8 +197,10 @@ function emptyFirebaseTree() {
 }
 
 const state = {
+  activeLevelId: persisted.activeLevelId,
   activeLessonId: persisted.activeLessonId,
   activeMode: "flashcards", // "flashcards" | "list" | "quiz" | "exam"
+  cardStudyMode: persisted.cardStudyMode, // "normal" | "image"
   filter: "all", // "all" | "expression" | "word" | "review"
   cardOrderIds: [],
   cardIndex: 0,
@@ -231,7 +242,9 @@ function saveState() {
         syncUrl: state.syncUrl,
         rate: state.rate,
         repeatTwice: state.repeatTwice,
-        activeLessonId: state.activeLessonId
+        activeLevelId: state.activeLevelId,
+        activeLessonId: state.activeLessonId,
+        cardStudyMode: state.cardStudyMode
       })
     );
   } catch {
@@ -245,6 +258,11 @@ if (querySyncUrl) {
 
 // DOM References
 const els = {
+  courseCaption: document.getElementById("course-caption"),
+  btnLevel1: document.getElementById("btn-level-1"),
+  btnLevel2: document.getElementById("btn-level-2"),
+  badgeLevel1: document.getElementById("badge-level-1"),
+  badgeLevel2: document.getElementById("badge-level-2"),
   totalCheckedText: document.getElementById("total-checked-text"),
   totalQuizScoreText: document.getElementById("total-quiz-score-text"),
   totalMasteredText: document.getElementById("total-mastered-text"),
@@ -278,6 +296,8 @@ const els = {
   panelExam: document.getElementById("panel-exam"),
   examShell: document.getElementById("exam-shell"),
   filterPills: Array.from(document.querySelectorAll(".filter-pill")),
+  btnCardModeNormal: document.getElementById("btn-card-mode-normal"),
+  btnCardModeImage: document.getElementById("btn-card-mode-image"),
   btnShuffle: document.getElementById("btn-shuffle"),
   flashcardEmpty: document.getElementById("flashcard-empty"),
   emptyStateTitle: document.getElementById("empty-state-title"),
@@ -286,10 +306,15 @@ const els = {
   flashcard: document.getElementById("flashcard"),
   cardTypeFront: document.getElementById("card-type-front"),
   cardStatusFront: document.getElementById("card-status-front"),
+  cardSceneFront: document.getElementById("card-scene-front"),
+  cardSceneCueFront: document.getElementById("card-scene-cue-front"),
   cardEnglishFront: document.getElementById("card-english-front"),
   btnSpeakFront: document.getElementById("btn-speak-front"),
+  cardHintFront: document.getElementById("card-hint-front"),
   cardTypeBack: document.getElementById("card-type-back"),
   btnSpeakBackWord: document.getElementById("btn-speak-back-word"),
+  cardSceneBackThumb: document.getElementById("card-scene-back-thumb"),
+  cardSceneBackCue: document.getElementById("card-scene-back-cue"),
   cardEnglishBack: document.getElementById("card-english-back"),
   cardKoreanBack: document.getElementById("card-korean-back"),
   btnSpeakExample: document.getElementById("btn-speak-example"),
@@ -910,12 +935,33 @@ function updateAutoplayUI(customMessage = "") {
 }
 
 // Helpers
-function getActiveLesson() {
-  return LESSONS.find((l) => l.id === state.activeLessonId) || LESSONS[0];
+function getActiveCourse() {
+  return COURSES.find((c) => c.id === state.activeLevelId) || COURSES[0];
 }
 
-function getAllItemsCount() {
-  return LESSONS.reduce((sum, lesson) => sum + lesson.items.length, 0);
+function getActiveLessons(course = getActiveCourse()) {
+  return course.lessons;
+}
+
+function getActiveExamId(course = getActiveCourse()) {
+  return course.examId;
+}
+
+function getActiveLesson() {
+  const lessons = getActiveLessons();
+  return lessons.find((l) => l.id === state.activeLessonId) || lessons[0];
+}
+
+function getAllItemsCount(course = getActiveCourse()) {
+  return course.lessons.reduce((sum, lesson) => sum + lesson.items.length, 0);
+}
+
+function getActiveMasteredCount(course = getActiveCourse()) {
+  return course.lessons.reduce(
+    (sum, lesson) =>
+      sum + lesson.items.filter((item) => state.masteredSet.has(item.id)).length,
+    0
+  );
 }
 
 function isHomeworkChecked(lessonId) {
@@ -923,8 +969,8 @@ function isHomeworkChecked(lessonId) {
   return Boolean(entry && entry.checked);
 }
 
-function getCheckedLessonsCount() {
-  return LESSONS.filter((lesson) => isHomeworkChecked(lesson.id)).length;
+function getCheckedLessonsCount(course = getActiveCourse()) {
+  return course.lessons.filter((lesson) => isHomeworkChecked(lesson.id)).length;
 }
 
 function getFilteredBaseItems(lesson) {
@@ -973,17 +1019,35 @@ function applyUnitTheme(lesson) {
 
 // Rendering
 function renderHeaderAndNav() {
-  const totalItems = getAllItemsCount();
-  const totalMastered = state.masteredSet.size;
+  const activeCourse = getActiveCourse();
+  const courseLessons = activeCourse.lessons;
+  const totalItems = getAllItemsCount(activeCourse);
+  const totalMastered = getActiveMasteredCount(activeCourse);
   const totalPct = totalItems > 0 ? Math.round((totalMastered / totalItems) * 100) : 0;
-  const checkedCount = getCheckedLessonsCount();
-  const totalQuizMax = LESSONS.length * QUIZ_QUESTION_COUNT;
-  const totalBestQuizScore = LESSONS.reduce(
+  const checkedCount = getCheckedLessonsCount(activeCourse);
+  const totalQuizMax = courseLessons.length * QUIZ_QUESTION_COUNT;
+  const totalBestQuizScore = courseLessons.reduce(
     (sum, l) => sum + ((state.quizResults[l.id] && state.quizResults[l.id].bestScore) || 0),
     0
   );
 
-  els.totalCheckedText.textContent = `${checkedCount} / ${LESSONS.length} 단원`;
+  if (els.courseCaption) {
+    els.courseCaption.textContent = activeCourse.caption;
+  }
+
+  const isLv1 = activeCourse.id === "level-1";
+  els.btnLevel1?.classList.toggle("is-active", isLv1);
+  els.btnLevel1?.setAttribute("aria-pressed", String(isLv1));
+  els.btnLevel2?.classList.toggle("is-active", !isLv1);
+  els.btnLevel2?.setAttribute("aria-pressed", String(!isLv1));
+  if (els.badgeLevel1 && COURSES[0]) {
+    els.badgeLevel1.textContent = `${getCheckedLessonsCount(COURSES[0])} / ${COURSES[0].lessons.length} 단원`;
+  }
+  if (els.badgeLevel2 && COURSES[1]) {
+    els.badgeLevel2.textContent = `${getCheckedLessonsCount(COURSES[1])} / ${COURSES[1].lessons.length} 단원`;
+  }
+
+  els.totalCheckedText.textContent = `${checkedCount} / ${courseLessons.length} 단원`;
   els.totalQuizScoreText.textContent = `${totalBestQuizScore} / ${totalQuizMax} 문제`;
   els.totalMasteredText.textContent = `${totalMastered} / ${totalItems}`;
   els.totalProgressFill.style.width = `${totalPct}%`;
@@ -995,7 +1059,7 @@ function renderHeaderAndNav() {
   renderSyncBar();
 
   els.lessonNav.innerHTML = "";
-  LESSONS.forEach((lesson) => {
+  courseLessons.forEach((lesson) => {
     const masteredInLesson = lesson.items.filter((item) => state.masteredSet.has(item.id)).length;
     const isChecked = isHomeworkChecked(lesson.id);
     const quizRecord = state.quizResults[lesson.id];
@@ -1051,6 +1115,7 @@ function renderHeaderAndNav() {
 }
 
 function renderUnitBanner() {
+  const activeCourse = getActiveCourse();
   const lesson = getActiveLesson();
   applyUnitTheme(lesson);
 
@@ -1060,7 +1125,7 @@ function renderUnitBanner() {
   const isChecked = Boolean(checkEntry && checkEntry.checked);
   const quizRecord = state.quizResults[lesson.id];
 
-  els.unitNumberTag.textContent = `Lesson ${lesson.number}`;
+  els.unitNumberTag.textContent = `${activeCourse.id === "level-2" ? "Lv.2 · " : ""}Lesson ${lesson.number}`;
   els.unitStampBadge.hidden = !state.quizPassedSet.has(lesson.id);
 
   if (quizRecord) {
@@ -1078,7 +1143,7 @@ function renderUnitBanner() {
   }
 
   els.unitTitleEn.textContent = lesson.titleEn;
-  els.unitSubtitle.textContent = `${lesson.titleKo} · ${lesson.topic}`;
+  els.unitSubtitle.textContent = `${lesson.titleKo} · ${lesson.topic || lesson.subtitle || ""}`;
   els.unitProgressText.textContent = `${masteredInUnit} / ${lesson.items.length}`;
   els.unitProgressFill.style.width = `${pct}%`;
 
@@ -1100,12 +1165,12 @@ function renderUnitBanner() {
 }
 
 function isFinalExamUnlockedByLessons() {
-  return getCheckedLessonsCount() === LESSONS.length;
+  return getCheckedLessonsCount() === getActiveLessons().length;
 }
 
 function updateExamTabLabel() {
   if (!els.tabExam) return;
-  const examRecord = state.quizResults[FINAL_EXAM_ID];
+  const examRecord = state.quizResults[getActiveExamId()];
   const unlocked = isFinalExamUnlockedByLessons();
   if (!unlocked) {
     els.tabExam.textContent = examRecord
@@ -1136,6 +1201,12 @@ function renderModeTabs() {
 }
 
 function renderFlashcards() {
+  const isImageMode = state.cardStudyMode === "image";
+  els.btnCardModeNormal?.classList.toggle("is-active", !isImageMode);
+  els.btnCardModeNormal?.setAttribute("aria-pressed", String(!isImageMode));
+  els.btnCardModeImage?.classList.toggle("is-active", isImageMode);
+  els.btnCardModeImage?.setAttribute("aria-pressed", String(isImageMode));
+
   els.filterPills.forEach((pill) => {
     pill.classList.toggle("is-active", pill.dataset.filter === state.filter);
   });
@@ -1157,17 +1228,44 @@ function renderFlashcards() {
   if (state.cardIndex >= cards.length) {
     state.cardIndex = cards.length - 1;
   }
+  const lesson = getActiveLesson();
   const item = cards[state.cardIndex];
   const typeText = item.type === "expression" ? "핵심 표현" : "핵심 단어";
   const isMastered = state.masteredSet.has(item.id);
   const isReview = state.reviewSet.has(item.id);
 
   els.flashcard.classList.toggle("is-flipped", state.isFlipped);
+  els.flashcard.classList.toggle("is-image-training", isImageMode);
   els.flashcard.setAttribute("aria-pressed", String(state.isFlipped));
 
   els.cardTypeFront.textContent = typeText;
   els.cardTypeBack.textContent = typeText;
+  if (els.cardSceneFront) {
+    els.cardSceneFront.innerHTML = renderSceneSvg(item, lesson);
+  }
+  if (els.cardSceneBackThumb) {
+    els.cardSceneBackThumb.innerHTML = renderSceneSvg(item, lesson, { compact: true });
+  }
+  if (els.cardSceneBackCue) {
+    els.cardSceneBackCue.textContent = item.sceneHint || "";
+  }
+
   els.cardEnglishFront.textContent = item.en;
+  els.cardEnglishFront.hidden = isImageMode;
+  if (els.cardSceneCueFront) {
+    els.cardSceneCueFront.hidden = !isImageMode || !item.sceneHint;
+    els.cardSceneCueFront.textContent = item.sceneHint || "";
+  }
+  const frontSpeakSpan = els.btnSpeakFront?.querySelector("span");
+  if (frontSpeakSpan) {
+    frontSpeakSpan.textContent = isImageMode ? "발음 힌트 듣기" : "발음 듣기";
+  }
+  if (els.cardHintFront) {
+    els.cardHintFront.textContent = isImageMode
+      ? "그림을 보고 영어로 먼저 말해 본 뒤 카드를 눌러 정답을 확인하세요"
+      : "카드를 눌러 뜻과 예문 보기";
+  }
+
   els.cardEnglishBack.textContent = item.en;
   els.cardKoreanBack.textContent = item.ko;
   els.cardExampleEn.textContent = item.exampleEn;
@@ -1194,13 +1292,17 @@ function renderFlashcards() {
   els.btnMarkMastered.classList.toggle("is-active", isMastered);
 }
 
-function createListRow(item) {
+function createListRow(item, lesson) {
   const row = document.createElement("article");
   row.className = "list-row";
   row.dataset.rowId = item.id;
   if (`row-${item.id}` === state.speakingTargetId) {
     row.classList.add("is-speaking-row");
   }
+
+  const thumb = document.createElement("div");
+  thumb.className = "list-scene-thumb";
+  thumb.innerHTML = renderSceneSvg(item, lesson || getActiveLesson(), { compact: true });
 
   const main = document.createElement("div");
   main.className = "list-row-main";
@@ -1270,7 +1372,7 @@ function createListRow(item) {
   });
 
   actions.append(speakBtn, masterBtn);
-  row.append(main, actions);
+  row.append(thumb, main, actions);
   return row;
 }
 
@@ -1281,21 +1383,22 @@ function renderListPanel() {
 
   lesson.items
     .filter((item) => item.type === "expression")
-    .forEach((item) => els.listExpressions.append(createListRow(item)));
+    .forEach((item) => els.listExpressions.append(createListRow(item, lesson)));
 
   lesson.items
     .filter((item) => item.type === "word")
-    .forEach((item) => els.listWords.append(createListRow(item)));
+    .forEach((item) => els.listWords.append(createListRow(item, lesson)));
 
   updateAutoplayUI();
 }
 
 function renderHomeworkChecklistBoard() {
+  const courseLessons = getActiveLessons();
   const checkedCount = getCheckedLessonsCount();
-  els.checklistBoardSummary.textContent = `${checkedCount} / ${LESSONS.length} 완료`;
+  els.checklistBoardSummary.textContent = `${checkedCount} / ${courseLessons.length} 완료`;
 
   els.homeworkChecklistBoard.innerHTML = "";
-  LESSONS.forEach((lesson) => {
+  courseLessons.forEach((lesson) => {
     const isChecked = isHomeworkChecked(lesson.id);
     const quizRecord = state.quizResults[lesson.id];
 
@@ -1354,8 +1457,9 @@ function shuffleArray(arr) {
 
 function buildQuizForLesson(lesson) {
   const selected = shuffleArray(lesson.items).slice(0, QUIZ_QUESTION_COUNT);
+  const modes = ["en-to-ko", "ko-to-en", "image-to-en"];
   const questions = selected.map((target, idx) => {
-    const mode = idx % 2 === 0 ? "en-to-ko" : "ko-to-en";
+    const mode = modes[idx % modes.length];
     const sameTypeOthers = lesson.items.filter(
       (candidate) => candidate.id !== target.id && candidate.type === target.type
     );
@@ -1479,18 +1583,37 @@ function renderQuizPanel() {
 
   const kindLabel = document.createElement("p");
   kindLabel.className = "quiz-kind-label";
-  kindLabel.textContent =
-    q.mode === "en-to-ko"
-      ? "영어를 보고(또는 듣고) 알맞은 우리말 뜻을 고르세요"
-      : "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요";
-
-  const promptText = document.createElement("p");
-  promptText.className = "quiz-prompt-text";
   if (q.mode === "en-to-ko") {
-    promptText.classList.add("is-english");
-    promptText.textContent = q.target.en;
+    kindLabel.textContent = "영어를 보고(또는 듣고) 알맞은 우리말 뜻을 고르세요";
+  } else if (q.mode === "image-to-en") {
+    kindLabel.textContent = "장면을 보고 알맞은 영어 표현·단어를 고르세요";
   } else {
-    promptText.textContent = q.target.ko;
+    kindLabel.textContent = "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요";
+  }
+
+  promptCard.append(kindLabel);
+
+  if (q.mode === "image-to-en") {
+    const sceneBox = document.createElement("div");
+    sceneBox.className = "quiz-scene-frame";
+    sceneBox.innerHTML = renderSceneSvg(q.target, lesson);
+    promptCard.append(sceneBox);
+    if (q.target.sceneHint) {
+      const cue = document.createElement("p");
+      cue.className = "quiz-scene-cue";
+      cue.textContent = q.target.sceneHint;
+      promptCard.append(cue);
+    }
+  } else {
+    const promptText = document.createElement("p");
+    promptText.className = "quiz-prompt-text";
+    if (q.mode === "en-to-ko") {
+      promptText.classList.add("is-english");
+      promptText.textContent = q.target.en;
+    } else {
+      promptText.textContent = q.target.ko;
+    }
+    promptCard.append(promptText);
   }
 
   const speakPromptBtn = document.createElement("button");
@@ -1502,7 +1625,7 @@ function renderQuizPanel() {
     speakSingle(q.target.en, "quiz-prompt");
   });
 
-  promptCard.append(kindLabel, promptText, speakPromptBtn);
+  promptCard.append(speakPromptBtn);
 
   const optionsGrid = document.createElement("div");
   optionsGrid.className = "quiz-options";
@@ -1514,7 +1637,7 @@ function renderQuizPanel() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "quiz-option-btn";
-    if (q.mode === "ko-to-en") {
+    if (q.mode === "ko-to-en" || q.mode === "image-to-en") {
       btn.classList.add("is-english");
     }
     btn.textContent = opt.label;
@@ -1634,10 +1757,12 @@ function renderQuizPanel() {
 }
 
 function buildFinalExam() {
-  const allItems = LESSONS.flatMap((l) => l.items);
+  const activeCourse = getActiveCourse();
+  const courseLessons = activeCourse.lessons;
+  const allItems = courseLessons.flatMap((l) => l.items);
   const pickedQuestions = [];
 
-  LESSONS.forEach((lesson) => {
+  courseLessons.forEach((lesson) => {
     const expressions = shuffleArray(lesson.items.filter((i) => i.type === "expression"));
     const words = shuffleArray(lesson.items.filter((i) => i.type === "word"));
     const chosen = [
@@ -1656,7 +1781,7 @@ function buildFinalExam() {
   });
 
   const shuffled = shuffleArray(pickedQuestions);
-  const modes = ["en-to-ko", "ko-to-en", "listen-to-ko"];
+  const modes = ["en-to-ko", "ko-to-en", "listen-to-ko", "image-to-en"];
 
   const questions = shuffled.map((entry, idx) => {
     const mode = modes[idx % modes.length];
@@ -1670,7 +1795,7 @@ function buildFinalExam() {
     const distractors = shuffleArray(pool).slice(0, 3);
     const options = shuffleArray([entry.target, ...distractors]).map((opt) => ({
       id: opt.id,
-      label: mode === "ko-to-en" ? opt.en : opt.ko
+      label: mode === "ko-to-en" || mode === "image-to-en" ? opt.en : opt.ko
     }));
 
     return {
@@ -1684,6 +1809,7 @@ function buildFinalExam() {
   });
 
   return {
+    examId: activeCourse.examId,
     questions,
     index: 0,
     score: 0,
@@ -1705,7 +1831,7 @@ function getSyncedExamRecordText(record) {
 }
 
 function createSyncedExamRecordBanner() {
-  const record = state.quizResults[FINAL_EXAM_ID];
+  const record = state.quizResults[getActiveExamId()];
   if (!record) return null;
 
   const strip = document.createElement("div");
@@ -1732,7 +1858,9 @@ function renderExamPanel() {
   if (!els.examShell) return;
   els.examShell.innerHTML = "";
 
-  const totalExamQuestions = LESSONS.length * FINAL_EXAM_QUESTIONS_PER_UNIT;
+  const activeCourse = getActiveCourse();
+  const courseLessons = activeCourse.lessons;
+  const totalExamQuestions = courseLessons.length * FINAL_EXAM_QUESTIONS_PER_UNIT;
   const recordBanner = createSyncedExamRecordBanner();
   if (recordBanner) {
     els.examShell.append(recordBanner);
@@ -1744,14 +1872,14 @@ function renderExamPanel() {
   // 1. Locked until all 6 units are checked
   if (!isFinalExamUnlockedByLessons() && !state.exam) {
     const completedCount = getCheckedLessonsCount();
-    const remainingCount = LESSONS.length - completedCount;
+    const remainingCount = courseLessons.length - completedCount;
 
     const hero = document.createElement("div");
     hero.className = "exam-hero";
 
     const kicker = document.createElement("p");
     kicker.className = "exam-kicker";
-    kicker.textContent = "5학년 1학기 마무리 평가";
+    kicker.textContent = `${activeCourse.badge} 마무리 평가`;
 
     const title = document.createElement("h3");
     title.className = "exam-title";
@@ -1760,11 +1888,11 @@ function renderExamPanel() {
     const desc = document.createElement("p");
     desc.className = "exam-desc";
     desc.textContent =
-      "1단원부터 6단원까지 숙제 확인 체크를 모두 완료하면 시험을 볼 수 있어요.";
+      "이 레벨의 1단원부터 6단원까지 숙제 확인 체크를 모두 완료하면 시험을 볼 수 있어요.";
 
     const chips = document.createElement("div");
     chips.className = "exam-meta-chips";
-    ["총 18문제 (단원별 3문제)", "듣기 · 뜻 · 표현", "100점 환산 · 부모님 비밀번호"].forEach(
+    ["총 18문제 (단원별 3문제)", "듣기 · 뜻 · 그림 · 표현", "100점 환산 · 부모님 비밀번호"].forEach(
       (label) => {
         const chip = document.createElement("span");
         chip.className = "exam-meta-chip";
@@ -1778,7 +1906,7 @@ function renderExamPanel() {
     const grid = document.createElement("div");
     grid.className = "exam-status-grid";
 
-    LESSONS.forEach((lesson) => {
+    courseLessons.forEach((lesson) => {
       const done = isHomeworkChecked(lesson.id);
       const pill = document.createElement("button");
       pill.type = "button";
@@ -1826,11 +1954,11 @@ function renderExamPanel() {
 
     const kicker = document.createElement("p");
     kicker.className = "exam-kicker";
-    kicker.textContent = "6단원 모두 완료!";
+    kicker.textContent = `${activeCourse.badge} 6단원 모두 완료!`;
 
     const title = document.createElement("h3");
     title.className = "exam-title";
-    title.textContent = "1~6단원 종합 시험 준비 완료";
+    title.textContent = `${activeCourse.badge} 종합 시험 준비 완료`;
 
     const desc = document.createElement("p");
     desc.className = "exam-desc";
@@ -1839,7 +1967,7 @@ function renderExamPanel() {
 
     const chips = document.createElement("div");
     chips.className = "exam-meta-chips";
-    [`총 ${totalExamQuestions}문제`, "듣기 · 뜻 · 표현", "100점 환산"].forEach((label) => {
+    [`총 ${totalExamQuestions}문제`, "듣기 · 뜻 · 그림 · 표현", "100점 환산"].forEach((label) => {
       const chip = document.createElement("span");
       chip.className = "exam-meta-chip";
       chip.textContent = label;
@@ -1930,10 +2058,11 @@ function renderExamPanel() {
     scoreEl.className = "exam-report-score";
     scoreEl.textContent = `${exam.score} / ${total} (${pct}점)`;
 
+    const activeCourse = getActiveCourse();
     const subEl = document.createElement("p");
     subEl.className = "exam-report-sub";
     subEl.textContent = isPass
-      ? "5학년 1학기 핵심 표현과 단어를 멋지게 해냈어요! 점수가 실시간으로 기록되었어요."
+      ? `${activeCourse.badge} 핵심 표현과 단어를 멋지게 해냈어요! 점수가 실시간으로 기록되었어요.`
       : "틀린 표현을 한 번씩 더 들어 보고 다시 도전해 볼까요?";
 
     reportHead.append(badge, scoreEl, subEl);
@@ -1945,7 +2074,7 @@ function renderExamPanel() {
     const breakdownGrid = document.createElement("div");
     breakdownGrid.className = "exam-breakdown-grid";
 
-    LESSONS.forEach((lesson) => {
+    activeCourse.lessons.forEach((lesson) => {
       const unitAnswers = exam.answers.filter((a) => a.lessonId === lesson.id);
       const unitCorrect = unitAnswers.filter((a) => a.correct).length;
       const box = document.createElement("div");
@@ -2088,6 +2217,8 @@ function renderExamPanel() {
     kindLabel.textContent = "영어를 보고(또는 듣고) 알맞은 우리말 뜻을 고르세요";
   } else if (q.mode === "ko-to-en") {
     kindLabel.textContent = "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요";
+  } else if (q.mode === "image-to-en") {
+    kindLabel.textContent = "장면을 보고 알맞은 영어 표현·단어를 고르세요";
   } else {
     kindLabel.textContent = "원어민 발음을 듣고 알맞은 우리말 뜻을 고르세요";
   }
@@ -2112,6 +2243,21 @@ function renderExamPanel() {
     promptText.className = "quiz-prompt-text";
     promptText.textContent = q.target.ko;
     promptCard.append(promptText);
+  } else if (q.mode === "image-to-en") {
+    const courseLessons = getActiveLessons();
+    const targetLesson = courseLessons.find((l) => l.id === q.lessonId) || courseLessons[0];
+    const sceneBox = document.createElement("div");
+    sceneBox.className = "quiz-scene-frame";
+    sceneBox.innerHTML = renderSceneSvg(q.target, targetLesson);
+
+    const cue = document.createElement("p");
+    cue.className = "quiz-scene-cue";
+    cue.textContent = q.target.sceneHint || "";
+
+    promptCard.append(sceneBox);
+    if (q.target.sceneHint) {
+      promptCard.append(cue);
+    }
   } else {
     if (answered || !supportsTTS) {
       const revealedText = document.createElement("p");
@@ -2138,7 +2284,7 @@ function renderExamPanel() {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "quiz-option-btn";
-    if (q.mode === "ko-to-en") {
+    if (q.mode === "ko-to-en" || q.mode === "image-to-en") {
       btn.classList.add("is-english");
     }
     btn.textContent = opt.label;
@@ -2175,10 +2321,12 @@ function renderExamPanel() {
         correct
       });
 
+      const activeCourse = getActiveCourse();
+      const examId = exam.examId || activeCourse.examId;
       const answeredCount = exam.index + 1;
       const total = exam.questions.length;
       const isLastQuestion = answeredCount >= total;
-      const prev = state.quizResults[FINAL_EXAM_ID];
+      const prev = state.quizResults[examId];
       const prevBest = prev ? prev.bestScore : 0;
       const prevAttempts = prev ? prev.attempts : 0;
       const nowIso = new Date().toISOString();
@@ -2193,8 +2341,8 @@ function renderExamPanel() {
           answered: answeredCount,
           updatedAt: nowIso
         };
-        state.quizResults[FINAL_EXAM_ID] = nextRecord;
-        patch[`quizResults/${FINAL_EXAM_ID}`] = nextRecord;
+        state.quizResults[examId] = nextRecord;
+        patch[`quizResults/${examId}`] = nextRecord;
       } else if (!exam.finalized) {
         exam.finalized = true;
         const nextRecord = {
@@ -2206,13 +2354,14 @@ function renderExamPanel() {
           answered: total,
           updatedAt: nowIso
         };
-        state.quizResults[FINAL_EXAM_ID] = nextRecord;
-        patch[`quizResults/${FINAL_EXAM_ID}`] = nextRecord;
+        state.quizResults[examId] = nextRecord;
+        patch[`quizResults/${examId}`] = nextRecord;
 
         state.lastFinalExamDetail = {
+          examId,
           score: exam.score,
           total,
-          unitBreakdown: LESSONS.map((l) => {
+          unitBreakdown: activeCourse.lessons.map((l) => {
             const unitAns = exam.answers.filter((a) => a.lessonId === l.id);
             return {
               lessonId: l.id,
@@ -2287,7 +2436,7 @@ function renderAll() {
     const passwordInputFocused =
       document.activeElement && document.activeElement.id === "input-exam-password";
     if (passwordInputFocused) {
-      const record = state.quizResults[FINAL_EXAM_ID];
+      const record = state.quizResults[getActiveExamId()];
       const textEl = document.getElementById("exam-synced-record-text");
       const timeEl = document.getElementById("exam-synced-record-time");
       if (record && textEl) {
@@ -2303,6 +2452,30 @@ function renderAll() {
 }
 
 // Actions
+function selectLevel(levelId) {
+  const course = COURSES.find((c) => c.id === levelId);
+  if (!course || state.activeLevelId === course.id) return;
+  stopSpeech();
+  state.activeLevelId = course.id;
+  state.activeLessonId = course.lessons[0].id;
+  state.filter = "all";
+  state.quiz = null;
+  state.exam = null;
+  resetCardOrderForLesson(false);
+  saveState();
+  renderAll();
+}
+
+function setCardStudyMode(mode) {
+  const nextMode = mode === "image" ? "image" : "normal";
+  if (state.cardStudyMode === nextMode) return;
+  stopSpeech();
+  state.cardStudyMode = nextMode;
+  state.isFlipped = false;
+  saveState();
+  renderFlashcards();
+}
+
 function selectLesson(lessonId) {
   if (state.activeLessonId === lessonId) return;
   stopSpeech();
@@ -2618,6 +2791,12 @@ els.btnResetUnit.addEventListener("click", () => {
   renderAll();
   sendFirebasePatch(patch);
 });
+
+els.btnLevel1?.addEventListener("click", () => selectLevel("level-1"));
+els.btnLevel2?.addEventListener("click", () => selectLevel("level-2"));
+
+els.btnCardModeNormal?.addEventListener("click", () => setCardStudyMode("normal"));
+els.btnCardModeImage?.addEventListener("click", () => setCardStudyMode("image"));
 
 els.tabFlashcards.addEventListener("click", () => switchMode("flashcards"));
 els.tabList.addEventListener("click", () => switchMode("list"));
