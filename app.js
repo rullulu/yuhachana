@@ -112,6 +112,21 @@ function normalizeFirebaseDbUrl(rawUrl) {
   if (typeof rawUrl !== "string") return "";
   let trimmed = rawUrl.trim();
   if (!trimmed) return "";
+  try {
+    const maybeShare = new URL(trimmed);
+    const fbParam = maybeShare.searchParams.get("fb");
+    if (fbParam) {
+      trimmed = fbParam.trim();
+    }
+  } catch {
+    // Not a standalone URL; check if it's a config snippet containing databaseURL
+  }
+  const embeddedMatch = trimmed.match(
+    /https:\/\/[a-z0-9.-]+\.(?:firebasedatabase\.app|firebaseio\.com)(?:\/[^\s"'`]*)?/i
+  );
+  if (embeddedMatch) {
+    trimmed = embeddedMatch[0];
+  }
   trimmed = trimmed.replace(/\/+$/, "");
   trimmed = trimmed.replace(/\/eng5_s1\.json$/i, "");
   trimmed = trimmed.replace(/\.json$/i, "");
