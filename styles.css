@@ -574,8 +574,8 @@ button:focus-visible,
 /* Mode Tabs */
 .mode-tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
   padding: 5px;
   background: var(--bg-subtle);
   border-radius: var(--radius-md);
@@ -584,11 +584,11 @@ button:focus-visible,
 
 .mode-tab {
   min-height: 44px;
-  padding: 8px 6px;
+  padding: 8px 4px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   font-weight: 600;
   color: var(--ink-secondary);
   transition: background-color 160ms ease, color 160ms ease;
@@ -2406,6 +2406,237 @@ button:focus-visible,
   justify-content: center;
 }
 
+/* Exam & Learning Records Tab */
+.records-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.records-intro-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--unit-accent-soft);
+  border: 1px solid var(--border-line);
+}
+
+.records-intro-kicker {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--unit-accent-ink);
+}
+
+.records-intro-title {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.records-intro-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.records-course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.records-course-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+}
+
+.records-course-card.is-active-course {
+  border-color: var(--unit-accent);
+}
+
+.records-course-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.records-course-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--unit-accent-soft);
+  color: var(--unit-accent-ink);
+}
+
+.records-course-title {
+  margin: 4px 0 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.records-course-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.records-stat-box {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+}
+
+.records-stat-label {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+
+.records-stat-value {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.records-jump-btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-line);
+  background: var(--bg-surface);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--unit-accent-ink);
+  cursor: pointer;
+}
+
+.records-jump-btn:hover {
+  border-color: var(--unit-accent);
+  background: var(--unit-accent-soft);
+}
+
+.records-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.records-section-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.records-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.records-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.record-history-card {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.record-history-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.record-history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.record-history-date {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.record-history-score-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.record-history-score {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+}
+
+.record-unit-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.record-unit-chip {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  color: var(--ink-secondary);
+}
+
+.record-wrong-details {
+  border-top: 1px solid var(--border-line);
+  padding-top: 8px;
+}
+
+.record-wrong-details summary {
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.record-wrong-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .site-footer {
   margin-top: 20px;
   text-align: center;
@@ -2717,6 +2948,10 @@ button:focus-visible,
 
   .mode-tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #tab-records {
+    grid-column: span 2;
   }
 
   .sentence-action-row {

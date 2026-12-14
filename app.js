@@ -1,7 +1,7 @@
-import { COURSES, LESSONS } from "./data.js?v=8";
-import { GRAMMAR_BY_LESSON } from "./grammar-data.js?v=8";
-import { renderSceneSvg } from "./visuals.js?v=8";
-import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js?v=8";
+import { COURSES, LESSONS } from "./data.js?v=10";
+import { GRAMMAR_BY_LESSON } from "./grammar-data.js?v=10";
+import { renderSceneSvg } from "./visuals.js?v=10";
+import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js?v=10";
 
 const STORAGE_KEY = "yuhachana_eng5_s1_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -178,6 +178,51 @@ function consumeQuerySyncUrl() {
   }
 }
 
+function sanitizeExamHistory(raw) {
+  const result = {};
+  if (!raw || typeof raw !== "object") return result;
+  Object.keys(raw).forEach((recordId) => {
+    const entry = raw[recordId];
+    if (!entry || typeof entry !== "object") return;
+    const total = clampInt(entry.total, 1, 50, 18);
+    const score = clampInt(entry.score, 0, total, 0);
+    const pct = clampInt(entry.pct, 0, 100, Math.round((score / Math.max(1, total)) * 100));
+    result[recordId] = {
+      id: typeof entry.id === "string" ? entry.id : recordId,
+      courseId: typeof entry.courseId === "string" ? entry.courseId : "level-1",
+      courseBadge: typeof entry.courseBadge === "string" ? entry.courseBadge : "Level 1 · 기본",
+      courseTitle: typeof entry.courseTitle === "string" ? entry.courseTitle : "종합 시험",
+      examId: typeof entry.examId === "string" ? entry.examId : FINAL_EXAM_ID,
+      score,
+      total,
+      pct,
+      gradeText: typeof entry.gradeText === "string" ? entry.gradeText : "",
+      unitBreakdown: Array.isArray(entry.unitBreakdown)
+        ? entry.unitBreakdown
+            .filter((u) => u && typeof u === "object")
+            .map((u) => ({
+              lessonId: typeof u.lessonId === "string" ? u.lessonId : "",
+              lessonNumber: clampInt(u.lessonNumber, 1, 20, 1),
+              correct: clampInt(u.correct, 0, 20, 0),
+              total: clampInt(u.total, 1, 20, FINAL_EXAM_QUESTIONS_PER_UNIT)
+            }))
+        : [],
+      wrongItems: Array.isArray(entry.wrongItems)
+        ? entry.wrongItems
+            .filter((w) => w && typeof w.en === "string")
+            .map((w) => ({
+              id: typeof w.id === "string" ? w.id : "",
+              en: w.en,
+              ko: typeof w.ko === "string" ? w.ko : "",
+              lessonNumber: clampInt(w.lessonNumber, 0, 20, 0)
+            }))
+        : [],
+      finishedAt: typeof entry.finishedAt === "string" ? entry.finishedAt : null
+    };
+  });
+  return result;
+}
+
 function loadState() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -200,6 +245,7 @@ function loadState() {
       quizPassedUnits: Array.isArray(parsed.quizPassedUnits) ? parsed.quizPassedUnits : [],
       homeworkChecks: sanitizeHomeworkChecks(parsed.homeworkChecks),
       quizResults: sanitizeQuizResults(parsed.quizResults),
+      examHistory: sanitizeExamHistory(parsed.examHistory),
       lastFinalExamDetail: sanitizeFinalExamDetail(parsed.lastFinalExamDetail),
       syncUrl: normalizedSync,
       rate: parsed.rate === 0.75 ? 0.75 : 1,
@@ -223,6 +269,7 @@ function emptyFirebaseTree() {
     review: {},
     quizPassed: {},
     quizResults: {},
+    examHistory: {},
     updatedAt: null
   };
 }
@@ -230,8 +277,9 @@ function emptyFirebaseTree() {
 const state = {
   activeLevelId: persisted.activeLevelId,
   activeLessonId: persisted.activeLessonId,
-  activeMode: "flashcards", // "flashcards" | "list" | "quiz" | "exam"
+  activeMode: "flashcards", // "flashcards" | "list" | "sentences" | "grammar" | "quiz" | "exam" | "records"
   cardStudyMode: persisted.cardStudyMode, // "normal" | "image"
+  recordsFilter: "all",
   filter: "all", // "all" | "expression" | "word" | "review"
   cardOrderIds: [],
   cardIndex: 0,
@@ -241,6 +289,7 @@ const state = {
   quizPassedSet: new Set(persisted.quizPassedUnits),
   homeworkChecks: persisted.homeworkChecks,
   quizResults: persisted.quizResults,
+  examHistory: persisted.examHistory || {},
   lastFinalExamDetail: persisted.lastFinalExamDetail,
   syncUrl: querySyncUrl || persisted.syncUrl,
   syncStatus: "idle", // "idle" | "syncing" | "synced" | "error"
@@ -271,6 +320,7 @@ function saveState() {
         quizPassedUnits: Array.from(state.quizPassedSet),
         homeworkChecks: state.homeworkChecks,
         quizResults: state.quizResults,
+        examHistory: state.examHistory,
         lastFinalExamDetail: state.lastFinalExamDetail,
         syncUrl: state.syncUrl,
         rate: state.rate,
@@ -325,15 +375,18 @@ const els = {
   tabGrammar: document.getElementById("tab-grammar"),
   tabQuiz: document.getElementById("tab-quiz"),
   tabExam: document.getElementById("tab-exam"),
+  tabRecords: document.getElementById("tab-records"),
   panelFlashcards: document.getElementById("panel-flashcards"),
   panelList: document.getElementById("panel-list"),
   panelSentences: document.getElementById("panel-sentences"),
   panelGrammar: document.getElementById("panel-grammar"),
   panelQuiz: document.getElementById("panel-quiz"),
   panelExam: document.getElementById("panel-exam"),
+  panelRecords: document.getElementById("panel-records"),
   sentencesBox: document.getElementById("sentences-box"),
   grammarShell: document.getElementById("grammar-shell"),
   examShell: document.getElementById("exam-shell"),
+  recordsShell: document.getElementById("records-shell"),
   filterPills: Array.from(document.querySelectorAll(".filter-pill")),
   btnCardModeNormal: document.getElementById("btn-card-mode-normal"),
   btnCardModeImage: document.getElementById("btn-card-mode-image"),
@@ -412,9 +465,11 @@ function hasAnyLocalProgress() {
     (k) => state.homeworkChecks[k] && state.homeworkChecks[k].checked
   );
   const hasQuizResults = Object.keys(state.quizResults).length > 0;
+  const hasExamHistory = Object.keys(state.examHistory).length > 0;
   return (
     hasChecks ||
     hasQuizResults ||
+    hasExamHistory ||
     state.masteredSet.size > 0 ||
     state.reviewSet.size > 0 ||
     state.quizPassedSet.size > 0
@@ -427,6 +482,7 @@ function normalizeFirebaseTree(raw) {
 
   tree.homeworkChecks = sanitizeHomeworkChecks(raw.homeworkChecks);
   tree.quizResults = sanitizeQuizResults(raw.quizResults);
+  tree.examHistory = sanitizeExamHistory(raw.examHistory);
 
   if (raw.mastered && typeof raw.mastered === "object") {
     Object.keys(raw.mastered).forEach((itemId) => {
@@ -463,7 +519,8 @@ function isFirebaseTreeEmpty(tree) {
     Object.keys(tree.mastered || {}).length === 0 &&
     Object.keys(tree.review || {}).length === 0 &&
     Object.keys(tree.quizPassed || {}).length === 0 &&
-    Object.keys(tree.quizResults || {}).length === 0
+    Object.keys(tree.quizResults || {}).length === 0 &&
+    Object.keys(tree.examHistory || {}).length === 0
   );
 }
 
@@ -532,6 +589,7 @@ function applyFirebaseTreeToState(tree) {
   state.remoteTree = normalized;
   state.homeworkChecks = normalized.homeworkChecks;
   state.quizResults = normalized.quizResults;
+  state.examHistory = normalized.examHistory;
   state.masteredSet = new Set(Object.keys(normalized.mastered));
   state.reviewSet = new Set(Object.keys(normalized.review));
   state.quizPassedSet = new Set(Object.keys(normalized.quizPassed));
@@ -555,6 +613,12 @@ function buildFullMergePatch() {
     const entry = state.quizResults[lessonId];
     if (entry && typeof entry === "object") {
       patch[`quizResults/${lessonId}`] = entry;
+    }
+  });
+  Object.keys(state.examHistory).forEach((recordId) => {
+    const entry = state.examHistory[recordId];
+    if (entry && typeof entry === "object") {
+      patch[`examHistory/${recordId}`] = entry;
     }
   });
   state.masteredSet.forEach((itemId) => {
@@ -1233,15 +1297,23 @@ function updateExamTabLabel() {
   }
 }
 
+function updateRecordsTabLabel() {
+  if (!els.tabRecords) return;
+  const count = Object.keys(state.examHistory).length;
+  els.tabRecords.textContent = count > 0 ? `시험 기록 (${count})` : "시험 기록";
+}
+
 function renderModeTabs() {
   updateExamTabLabel();
+  updateRecordsTabLabel();
   const tabs = [
     { key: "flashcards", tab: els.tabFlashcards, panel: els.panelFlashcards },
     { key: "list", tab: els.tabList, panel: els.panelList },
     { key: "sentences", tab: els.tabSentences, panel: els.panelSentences },
     { key: "grammar", tab: els.tabGrammar, panel: els.panelGrammar },
     { key: "quiz", tab: els.tabQuiz, panel: els.panelQuiz },
-    { key: "exam", tab: els.tabExam, panel: els.panelExam }
+    { key: "exam", tab: els.tabExam, panel: els.panelExam },
+    { key: "records", tab: els.tabRecords, panel: els.panelRecords }
   ];
 
   tabs.forEach(({ key, tab, panel }) => {
@@ -3086,19 +3158,48 @@ function renderExamPanel() {
         state.quizResults[examId] = nextRecord;
         patch[`quizResults/${examId}`] = nextRecord;
 
+        const pct = Math.round((exam.score / Math.max(1, total)) * 100);
+        const unitBreakdown = activeCourse.lessons.map((l) => {
+          const unitAns = exam.answers.filter((a) => a.lessonId === l.id);
+          return {
+            lessonId: l.id,
+            lessonNumber: l.number,
+            correct: unitAns.filter((a) => a.correct).length,
+            total: unitAns.length || FINAL_EXAM_QUESTIONS_PER_UNIT
+          };
+        });
+        const wrongItems = exam.answers
+          .filter((a) => !a.correct)
+          .map((a) => ({
+            id: a.item.id,
+            en: a.item.en,
+            ko: a.item.ko,
+            lessonNumber: a.lessonNumber
+          }));
+        const historyId = `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const historyEntry = {
+          id: historyId,
+          courseId: activeCourse.id,
+          courseBadge: activeCourse.badge,
+          courseTitle: activeCourse.title,
+          examId,
+          score: exam.score,
+          total,
+          pct,
+          gradeText: getGradeLabelForPct(pct),
+          unitBreakdown,
+          wrongItems,
+          finishedAt: nowIso
+        };
+        state.examHistory[historyId] = historyEntry;
+        patch[`examHistory/${historyId}`] = historyEntry;
+
         state.lastFinalExamDetail = {
           examId,
           score: exam.score,
           total,
-          unitBreakdown: activeCourse.lessons.map((l) => {
-            const unitAns = exam.answers.filter((a) => a.lessonId === l.id);
-            return {
-              lessonId: l.id,
-              correct: unitAns.filter((a) => a.correct).length,
-              total: unitAns.length || FINAL_EXAM_QUESTIONS_PER_UNIT
-            };
-          }),
-          wrongItemIds: exam.answers.filter((a) => !a.correct).map((a) => a.item.id),
+          unitBreakdown,
+          wrongItemIds: wrongItems.map((w) => w.id),
           finishedAt: nowIso
         };
       }
@@ -3153,6 +3254,299 @@ function renderExamPanel() {
   }
 }
 
+function getGradeLabelForPct(pct) {
+  if (pct >= 90) return "최우수 🏅";
+  if (pct >= 80) return "우수 🌟";
+  if (pct >= 70) return "통과 👍";
+  return "복습 필요 💪";
+}
+
+function renderRecordsPanel() {
+  if (!els.recordsShell) return;
+  els.recordsShell.innerHTML = "";
+
+  const intro = document.createElement("div");
+  intro.className = "records-intro-card";
+
+  const kicker = document.createElement("p");
+  kicker.className = "records-intro-kicker";
+  kicker.textContent = "스스로 학습 & 부모님 확인 리포트";
+
+  const introTitle = document.createElement("h3");
+  introTitle.className = "records-intro-title";
+  introTitle.textContent = "전체 학년·레벨 시험 기록";
+
+  const introDesc = document.createElement("p");
+  introDesc.className = "records-intro-desc";
+  introDesc.textContent =
+    "종합 시험을 볼 때마다 점수와 단원별 결과, 틀린 표현이 누적 저장되어 아이와 부모님이 함께 확인할 수 있어요. (새 과정이 추가되어도 자동으로 함께 관리됩니다)";
+
+  intro.append(kicker, introTitle, introDesc);
+  els.recordsShell.append(intro);
+
+  const allHistory = Object.values(state.examHistory).sort((a, b) =>
+    String(b.finishedAt || "").localeCompare(String(a.finishedAt || ""))
+  );
+
+  // Course summary grid (dynamically scales for Level 1, Level 2, Level 3, 6th grade, etc.)
+  const courseGrid = document.createElement("div");
+  courseGrid.className = "records-course-grid";
+
+  COURSES.forEach((course) => {
+    const courseCard = document.createElement("article");
+    courseCard.className = "records-course-card";
+    if (course.id === state.activeLevelId) {
+      courseCard.classList.add("is-active-course");
+    }
+
+    const head = document.createElement("div");
+    head.className = "records-course-head";
+
+    const badge = document.createElement("span");
+    badge.className = "records-course-badge";
+    badge.textContent = course.badge;
+
+    const checkedCount = getCheckedLessonsCount(course);
+    const hwStatus = document.createElement("span");
+    hwStatus.className = "record-history-date";
+    hwStatus.textContent = `숙제 ${checkedCount}/${course.lessons.length}단원`;
+
+    head.append(badge, hwStatus);
+
+    const cTitle = document.createElement("h4");
+    cTitle.className = "records-course-title";
+    cTitle.textContent = course.title;
+
+    const courseHistory = allHistory.filter(
+      (h) => h.courseId === course.id || h.examId === course.examId
+    );
+    const examSummary = state.quizResults[course.examId];
+    const bestScore =
+      courseHistory.length > 0
+        ? Math.max(...courseHistory.map((h) => h.score))
+        : examSummary
+        ? examSummary.bestScore
+        : null;
+    const bestTotal =
+      courseHistory.length > 0
+        ? courseHistory[0].total
+        : examSummary
+        ? examSummary.total
+        : course.lessons.length * FINAL_EXAM_QUESTIONS_PER_UNIT;
+    const attemptsCount = Math.max(
+      courseHistory.length,
+      examSummary ? examSummary.attempts : 0
+    );
+
+    const quizTotalBest = course.lessons.reduce(
+      (sum, l) => sum + ((state.quizResults[l.id] && state.quizResults[l.id].bestScore) || 0),
+      0
+    );
+    const quizTotalMax = course.lessons.length * QUIZ_QUESTION_COUNT;
+
+    const grammarTotalBest = course.lessons.reduce(
+      (sum, l) =>
+        sum +
+        ((state.quizResults[`grammar-${l.id}`] && state.quizResults[`grammar-${l.id}`].bestScore) ||
+          0),
+      0
+    );
+    const grammarTotalMax = course.lessons.length * 5;
+
+    const stats = document.createElement("div");
+    stats.className = "records-course-stats";
+
+    const examStat = document.createElement("div");
+    examStat.className = "records-stat-box";
+    examStat.innerHTML = `<span class="records-stat-label">종합 시험 최고</span><span class="records-stat-value">${
+      bestScore !== null
+        ? `${bestScore}/${bestTotal} (${Math.round((bestScore / bestTotal) * 100)}점) · ${attemptsCount}회`
+        : "미응시"
+    }</span>`;
+
+    const quizStat = document.createElement("div");
+    quizStat.className = "records-stat-box";
+    quizStat.innerHTML = `<span class="records-stat-label">단원 퀴즈 / 문법</span><span class="records-stat-value">${quizTotalBest}/${quizTotalMax} · ${grammarTotalBest}/${grammarTotalMax}</span>`;
+
+    stats.append(examStat, quizStat);
+
+    const jumpBtn = document.createElement("button");
+    jumpBtn.type = "button";
+    jumpBtn.className = "records-jump-btn";
+    jumpBtn.textContent =
+      course.id === state.activeLevelId ? "현재 선택된 과정" : `${course.badge} 학습으로 이동`;
+    jumpBtn.disabled = course.id === state.activeLevelId;
+    jumpBtn.addEventListener("click", () => {
+      selectLevel(course.id);
+    });
+
+    courseCard.append(head, cTitle, stats, jumpBtn);
+    courseGrid.append(courseCard);
+  });
+
+  els.recordsShell.append(courseGrid);
+
+  // Filter + History Header
+  const sectionHead = document.createElement("div");
+  sectionHead.className = "records-section-head";
+
+  const secTitle = document.createElement("h4");
+  secTitle.className = "records-section-title";
+  secTitle.textContent = `누적 종합 시험 기록 (${allHistory.length}건)`;
+
+  const filterRow = document.createElement("div");
+  filterRow.className = "records-filter-row";
+
+  const filterOptions = [
+    { id: "all", label: `전체 (${allHistory.length})` },
+    ...COURSES.map((c) => {
+      const cnt = allHistory.filter((h) => h.courseId === c.id || h.examId === c.examId).length;
+      return { id: c.id, label: `${c.badge} (${cnt})` };
+    })
+  ];
+
+  filterOptions.forEach((opt) => {
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.className = "filter-pill";
+    pill.classList.toggle("is-active", state.recordsFilter === opt.id);
+    pill.textContent = opt.label;
+    pill.addEventListener("click", () => {
+      state.recordsFilter = opt.id;
+      renderRecordsPanel();
+    });
+    filterRow.append(pill);
+  });
+
+  sectionHead.append(secTitle, filterRow);
+  els.recordsShell.append(sectionHead);
+
+  const filtered =
+    state.recordsFilter === "all"
+      ? allHistory
+      : allHistory.filter((h) => {
+          const matchedCourse = COURSES.find((c) => c.id === state.recordsFilter);
+          return (
+            h.courseId === state.recordsFilter ||
+            (matchedCourse && h.examId === matchedCourse.examId)
+          );
+        });
+
+  if (filtered.length === 0) {
+    const emptyBox = document.createElement("div");
+    emptyBox.className = "empty-state";
+    const emptyTitle = document.createElement("p");
+    emptyTitle.className = "empty-title";
+    emptyTitle.textContent = "아직 완료된 종합 시험 기록이 없어요.";
+    const emptyDesc = document.createElement("p");
+    emptyDesc.className = "empty-desc";
+    emptyDesc.textContent =
+      "각 과정의 1~6단원 숙제 확인 체크를 마치고 종합 시험을 끝까지 풀면 이곳에 영구 기록으로 남아요.";
+    emptyBox.append(emptyTitle, emptyDesc);
+    els.recordsShell.append(emptyBox);
+    return;
+  }
+
+  const historyList = document.createElement("div");
+  historyList.className = "records-history-list";
+
+  filtered.forEach((entry) => {
+    const card = document.createElement("article");
+    card.className = "record-history-card";
+
+    const head = document.createElement("div");
+    head.className = "record-history-head";
+
+    const meta = document.createElement("div");
+    meta.className = "record-history-meta";
+
+    const cBadge = document.createElement("span");
+    cBadge.className = "records-course-badge";
+    cBadge.textContent = entry.courseBadge || entry.courseTitle || "종합 시험";
+
+    const dateEl = document.createElement("span");
+    dateEl.className = "record-history-date";
+    dateEl.textContent = formatShortTime(entry.finishedAt) || "방금 전";
+
+    meta.append(cBadge, dateEl);
+
+    const pct = Number.isFinite(entry.pct)
+      ? entry.pct
+      : Math.round((entry.score / Math.max(1, entry.total)) * 100);
+    const gradeBadge = document.createElement("span");
+    gradeBadge.className = "exam-grade-badge";
+    gradeBadge.classList.toggle("is-pass", pct >= 70);
+    gradeBadge.textContent = entry.gradeText || getGradeLabelForPct(pct);
+
+    head.append(meta, gradeBadge);
+
+    const scoreRow = document.createElement("div");
+    scoreRow.className = "record-history-score-row";
+
+    const scoreEl = document.createElement("p");
+    scoreEl.className = "record-history-score";
+    scoreEl.textContent = `${entry.score} / ${entry.total} (${pct}점)`;
+
+    scoreRow.append(scoreEl);
+    card.append(head, scoreRow);
+
+    if (Array.isArray(entry.unitBreakdown) && entry.unitBreakdown.length > 0) {
+      const chips = document.createElement("div");
+      chips.className = "record-unit-chips";
+      entry.unitBreakdown.forEach((u, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "record-unit-chip";
+        const num = u.lessonNumber || idx + 1;
+        chip.textContent = `${num}단원 ${u.correct}/${u.total}`;
+        chips.append(chip);
+      });
+      card.append(chips);
+    }
+
+    if (Array.isArray(entry.wrongItems) && entry.wrongItems.length > 0) {
+      const details = document.createElement("details");
+      details.className = "record-wrong-details";
+      const summary = document.createElement("summary");
+      summary.textContent = `틀렸던 문제 다시 보기 (${entry.wrongItems.length})`;
+      const wrongList = document.createElement("div");
+      wrongList.className = "record-wrong-list";
+
+      entry.wrongItems.forEach((w) => {
+        const row = document.createElement("div");
+        row.className = "exam-wrong-row";
+        const text = document.createElement("div");
+        text.className = "exam-wrong-text";
+        const en = document.createElement("span");
+        en.className = "exam-wrong-en";
+        en.textContent = w.en;
+        const ko = document.createElement("span");
+        ko.className = "exam-wrong-ko";
+        ko.textContent = w.lessonNumber ? `${w.lessonNumber}단원 · ${w.ko}` : w.ko;
+        text.append(en, ko);
+
+        const speakBtn = document.createElement("button");
+        speakBtn.type = "button";
+        speakBtn.className = "mini-speak-btn";
+        speakBtn.dataset.speakId = `rec-wrong-${entry.id}-${w.id}`;
+        speakBtn.textContent = "발음 듣기";
+        speakBtn.addEventListener("click", () => {
+          speakSingle(w.en, `rec-wrong-${entry.id}-${w.id}`);
+        });
+
+        row.append(text, speakBtn);
+        wrongList.append(row);
+      });
+
+      details.append(summary, wrongList);
+      card.append(details);
+    }
+
+    historyList.append(card);
+  });
+
+  els.recordsShell.append(historyList);
+}
+
 function renderAll() {
   renderHeaderAndNav();
   renderUnitBanner();
@@ -3181,6 +3575,8 @@ function renderAll() {
     } else {
       renderExamPanel();
     }
+  } else if (state.activeMode === "records") {
+    renderRecordsPanel();
   }
 }
 
@@ -3241,6 +3637,8 @@ function switchMode(mode) {
     renderQuizPanel();
   } else if (mode === "exam") {
     renderExamPanel();
+  } else if (mode === "records") {
+    renderRecordsPanel();
   }
 }
 
@@ -3586,6 +3984,7 @@ els.tabSentences?.addEventListener("click", () => switchMode("sentences"));
 els.tabGrammar?.addEventListener("click", () => switchMode("grammar"));
 els.tabQuiz.addEventListener("click", () => switchMode("quiz"));
 els.tabExam.addEventListener("click", () => switchMode("exam"));
+els.tabRecords?.addEventListener("click", () => switchMode("records"));
 
 els.filterPills.forEach((pill) => {
   pill.addEventListener("click", () => {

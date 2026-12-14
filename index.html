@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -224,6 +224,16 @@
           aria-controls="panel-exam"
         >
           🔒 종합 시험
+        </button>
+        <button
+          type="button"
+          class="mode-tab"
+          id="tab-records"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-records"
+        >
+          시험 기록
         </button>
       </div>
 
@@ -480,7 +490,7 @@
         <div class="quiz-box" id="quiz-box"></div>
       </section>
 
-      <!-- 4. 6단원 종합 시험 뷰 -->
+      <!-- 6. 6단원 종합 시험 뷰 -->
       <section
         id="panel-exam"
         class="mode-panel"
@@ -489,6 +499,17 @@
         hidden
       >
         <div class="exam-shell" id="exam-shell"></div>
+      </section>
+
+      <!-- 7. 전체 레벨 시험 기록 뷰 -->
+      <section
+        id="panel-records"
+        class="mode-panel"
+        role="tabpanel"
+        aria-labelledby="tab-records"
+        hidden
+      >
+        <div class="records-shell" id="records-shell"></div>
       </section>
     </main>
 
@@ -575,6 +596,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=9"></script>
+  <script type="module" src="./app.js?v=10"></script>
 </body>
 </html>
