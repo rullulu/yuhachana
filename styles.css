@@ -922,6 +922,23 @@ button:focus-visible,
   word-break: break-word;
 }
 
+.card-ipa {
+  margin: -6px 0 0;
+  font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--unit-accent-ink);
+  letter-spacing: 0.01em;
+}
+
+.card-ipa-back {
+  margin: 2px 0 2px;
+  font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--unit-accent-ink);
+}
+
 .speak-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -1261,6 +1278,16 @@ button:focus-visible,
   font-size: 1.08rem;
   font-weight: 700;
   color: var(--ink-primary);
+}
+
+.list-ipa {
+  font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--unit-accent-ink);
+  background: var(--unit-accent-soft);
+  padding: 1px 8px;
+  border-radius: 999px;
 }
 
 .list-ko {

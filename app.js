@@ -309,6 +309,7 @@ const els = {
   cardSceneFront: document.getElementById("card-scene-front"),
   cardSceneCueFront: document.getElementById("card-scene-cue-front"),
   cardEnglishFront: document.getElementById("card-english-front"),
+  cardIpaFront: document.getElementById("card-ipa-front"),
   btnSpeakFront: document.getElementById("btn-speak-front"),
   cardHintFront: document.getElementById("card-hint-front"),
   cardTypeBack: document.getElementById("card-type-back"),
@@ -316,6 +317,7 @@ const els = {
   cardSceneBackThumb: document.getElementById("card-scene-back-thumb"),
   cardSceneBackCue: document.getElementById("card-scene-back-cue"),
   cardEnglishBack: document.getElementById("card-english-back"),
+  cardIpaBack: document.getElementById("card-ipa-back"),
   cardKoreanBack: document.getElementById("card-korean-back"),
   btnSpeakExample: document.getElementById("btn-speak-example"),
   cardExampleEn: document.getElementById("card-example-en"),
@@ -1252,6 +1254,11 @@ function renderFlashcards() {
 
   els.cardEnglishFront.textContent = item.en;
   els.cardEnglishFront.hidden = isImageMode;
+  if (els.cardIpaFront) {
+    const showFrontIpa = Boolean(item.ipa) && !isImageMode;
+    els.cardIpaFront.hidden = !showFrontIpa;
+    els.cardIpaFront.textContent = item.ipa || "";
+  }
   if (els.cardSceneCueFront) {
     els.cardSceneCueFront.hidden = !isImageMode || !item.sceneHint;
     els.cardSceneCueFront.textContent = item.sceneHint || "";
@@ -1267,6 +1274,10 @@ function renderFlashcards() {
   }
 
   els.cardEnglishBack.textContent = item.en;
+  if (els.cardIpaBack) {
+    els.cardIpaBack.hidden = !item.ipa;
+    els.cardIpaBack.textContent = item.ipa || "";
+  }
   els.cardKoreanBack.textContent = item.ko;
   els.cardExampleEn.textContent = item.exampleEn;
   els.cardExampleKo.textContent = item.exampleKo;
@@ -1314,11 +1325,19 @@ function createListRow(item, lesson) {
   en.className = "list-en";
   en.textContent = item.en;
 
+  top.append(en);
+  if (item.ipa) {
+    const ipa = document.createElement("span");
+    ipa.className = "list-ipa";
+    ipa.textContent = item.ipa;
+    top.append(ipa);
+  }
+
   const ko = document.createElement("span");
   ko.className = "list-ko";
   ko.textContent = item.ko;
 
-  top.append(en, ko);
+  top.append(ko);
 
   const exWrap = document.createElement("div");
   exWrap.className = "list-example-wrap";
