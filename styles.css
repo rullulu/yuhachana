@@ -3124,12 +3124,28 @@ button:focus-visible,
 .student-landing-card {
   width: 100%;
   max-width: 720px;
-  padding: 34px 28px;
+  padding: 30px 28px 34px;
   background: var(--bg-surface);
   border: 1px solid var(--border-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
   text-align: center;
+}
+
+.student-landing-mascot {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.student-landing-photo {
+  width: 156px;
+  max-width: 44vw;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 20px;
+  border: 3px solid #ffffff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
 }
 
 .student-landing-kicker {
