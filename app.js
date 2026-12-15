@@ -4677,6 +4677,8 @@ function selectStudent(studentId) {
   state.homeworkChecks = loaded.homeworkChecks;
   state.quizResults = loaded.quizResults;
   state.examHistory = loaded.examHistory || {};
+  state.stepProgress = loaded.stepProgress || {};
+  state.lastExamItemIds = loaded.lastExamItemIds || {};
   state.lastFinalExamDetail = loaded.lastFinalExamDetail;
   state.syncUrl = loaded.syncUrl;
   state.rate = loaded.rate;
@@ -4688,6 +4690,7 @@ function selectStudent(studentId) {
   state.grammar = null;
   state.quiz = null;
   state.exam = null;
+  state.rawRemoteTree = {};
   state.remoteTree = emptyFirebaseTree();
   state.mutationSeq += 1;
   state.inFlightMutations = 0;
