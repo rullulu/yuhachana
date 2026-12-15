@@ -1,44 +1,81 @@
-import { COURSES, LESSONS } from "./data.js?v=10";
-import { GRAMMAR_BY_LESSON } from "./grammar-data.js?v=10";
-import { renderSceneSvg } from "./visuals.js?v=10";
-import { DEFAULT_FIREBASE_DB_URL } from "./sync-config.js?v=10";
+import { COURSES, LESSONS } from "./data.js?v=11";
+import { CHANA_COURSES } from "./chana-data.js?v=11";
+import { getGrammarPack } from "./grammar-data.js?v=11";
+import { renderSceneSvg } from "./visuals.js?v=11";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=11";
 
-const STORAGE_KEY = "yuhachana_eng5_s1_v1";
+const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
 const QUIZ_QUESTION_COUNT = 6;
 const FINAL_EXAM_ID = "final-exam";
 const FINAL_EXAM_PASSWORD = "1234";
 const FINAL_EXAM_QUESTIONS_PER_UNIT = 3;
 
-const FIREBASE_RULES_TEMPLATE = JSON.stringify(
-  {
-    rules: {
-      ".read": false,
-      ".write": false,
-      eng5_s1: {
-        ".read": true,
-        ".write": true
-      }
-    }
+const STUDENTS = {
+  yuha: {
+    id: "yuha",
+    name: "유하",
+    gradeLabel: "5학년",
+    appTitle: "유하 5학년 영어 숙제",
+    courseCaption: "천재교육(함) 초등 5학년 영어 · 1~6단원 · Level 1 & Level 2",
+    level2Label: "초5 심화",
+    storageKey: "yuhachana_eng5_s1_v1",
+    firebaseNamespace: "eng5_s1",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
+    courses: COURSES
   },
-  null,
-  2
-);
-
-const DEFAULT_PERSISTED = {
-  masteredIds: [],
-  reviewIds: [],
-  quizPassedUnits: [],
-  homeworkChecks: {},
-  quizResults: {},
-  lastFinalExamDetail: null,
-  syncUrl: "",
-  rate: 1,
-  repeatTwice: false,
-  activeLevelId: COURSES[0].id,
-  activeLessonId: COURSES[0].lessons[0].id,
-  cardStudyMode: "normal"
+  chana: {
+    id: "chana",
+    name: "찬하",
+    gradeLabel: "3학년",
+    appTitle: "찬하 3학년 영어 숙제",
+    courseCaption: "초등 3학년 영어 · 1~6단원 · Level 1 & Level 2",
+    level2Label: "초3 심화",
+    storageKey: "chana_eng3_s1_v1",
+    firebaseNamespace: "chana_eng3_s1",
+    schemaType: "chana3",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
+    courses: CHANA_COURSES
+  }
 };
+
+function getFirebaseRulesTemplate(student = getActiveStudent()) {
+  const ns = student && student.firebaseNamespace ? student.firebaseNamespace : "eng5_s1";
+  return JSON.stringify(
+    {
+      rules: {
+        ".read": false,
+        ".write": false,
+        [ns]: {
+          ".read": true,
+          ".write": true
+        }
+      }
+    },
+    null,
+    2
+  );
+}
+
+function createDefaultPersistedForStudent(student) {
+  const firstCourse = student.courses[0];
+  return {
+    masteredIds: [],
+    reviewIds: [],
+    quizPassedUnits: [],
+    homeworkChecks: {},
+    quizResults: {},
+    examHistory: {},
+    lastFinalExamDetail: null,
+    syncUrl: "",
+    rate: 1,
+    repeatTwice: false,
+    activeLevelId: firstCourse.id,
+    activeLessonId: firstCourse.lessons[0].id,
+    cardStudyMode: "normal"
+  };
+}
 
 function sanitizeHomeworkChecks(raw) {
   const result = {};
@@ -178,6 +215,44 @@ function consumeQuerySyncUrl() {
   }
 }
 
+function consumeQueryStudent() {
+  try {
+    const currentUrl = new URL(window.location.href);
+    const param = currentUrl.searchParams.get("student");
+    if (!param) return null;
+    const normalized = param.trim().toLowerCase();
+    if (normalized === "yuha" || normalized === "chana") {
+      return normalized;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function loadActiveStudentId() {
+  const queryStudent = consumeQueryStudent();
+  if (queryStudent && STUDENTS[queryStudent]) {
+    saveActiveStudentId(queryStudent);
+    return queryStudent;
+  }
+  try {
+    const saved = window.localStorage.getItem(ACTIVE_STUDENT_STORAGE_KEY);
+    if (saved && STUDENTS[saved]) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "yuha";
+}
+
+function saveActiveStudentId(studentId) {
+  try {
+    window.localStorage.setItem(ACTIVE_STUDENT_STORAGE_KEY, studentId);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function sanitizeExamHistory(raw) {
   const result = {};
   if (!raw || typeof raw !== "object") return result;
@@ -223,15 +298,17 @@ function sanitizeExamHistory(raw) {
   return result;
 }
 
-function loadState() {
+function loadStateForStudent(student) {
+  const fallback = createDefaultPersistedForStudent(student);
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_PERSISTED };
+    const raw = window.localStorage.getItem(student.storageKey);
+    if (!raw) return fallback;
     const parsed = JSON.parse(raw);
+    const courses = student.courses;
     const activeCourse =
-      COURSES.find((c) => c.id === parsed.activeLevelId) ||
-      COURSES.find((c) => c.lessons.some((l) => l.id === parsed.activeLessonId)) ||
-      COURSES[0];
+      courses.find((c) => c.id === parsed.activeLevelId) ||
+      courses.find((c) => c.lessons.some((l) => l.id === parsed.activeLessonId)) ||
+      courses[0];
     const validLesson = activeCourse.lessons.some((l) => l.id === parsed.activeLessonId)
       ? parsed.activeLessonId
       : activeCourse.lessons[0].id;
@@ -255,11 +332,13 @@ function loadState() {
       cardStudyMode: parsed.cardStudyMode === "image" ? "image" : "normal"
     };
   } catch {
-    return { ...DEFAULT_PERSISTED };
+    return fallback;
   }
 }
 
-const persisted = loadState();
+const initialStudentId = loadActiveStudentId();
+const initialStudent = STUDENTS[initialStudentId] || STUDENTS.yuha;
+const persisted = loadStateForStudent(initialStudent);
 const querySyncUrl = consumeQuerySyncUrl();
 
 function emptyFirebaseTree() {
@@ -275,6 +354,7 @@ function emptyFirebaseTree() {
 }
 
 const state = {
+  activeStudentId: initialStudent.id,
   activeLevelId: persisted.activeLevelId,
   activeLessonId: persisted.activeLessonId,
   activeMode: "flashcards", // "flashcards" | "list" | "sentences" | "grammar" | "quiz" | "exam" | "records"
@@ -296,6 +376,7 @@ const state = {
   syncMessage: "",
   lastSyncedAt: null,
   streamConnected: false,
+  rawRemoteTree: {},
   remoteTree: emptyFirebaseTree(),
   mutationSeq: 0,
   inFlightMutations: 0,
@@ -312,8 +393,9 @@ const state = {
 
 function saveState() {
   try {
+    const student = STUDENTS[state.activeStudentId] || STUDENTS.yuha;
     window.localStorage.setItem(
-      STORAGE_KEY,
+      student.storageKey,
       JSON.stringify({
         masteredIds: Array.from(state.masteredSet),
         reviewIds: Array.from(state.reviewSet),
@@ -341,11 +423,15 @@ if (querySyncUrl) {
 
 // DOM References
 const els = {
+  appTitle: document.getElementById("app-title"),
+  btnStudentYuha: document.getElementById("btn-student-yuha"),
+  btnStudentChana: document.getElementById("btn-student-chana"),
   courseCaption: document.getElementById("course-caption"),
   btnLevel1: document.getElementById("btn-level-1"),
   btnLevel2: document.getElementById("btn-level-2"),
   badgeLevel1: document.getElementById("badge-level-1"),
   badgeLevel2: document.getElementById("badge-level-2"),
+  level2Name: document.getElementById("level-2-name"),
   totalCheckedText: document.getElementById("total-checked-text"),
   totalQuizScoreText: document.getElementById("total-quiz-score-text"),
   totalMasteredText: document.getElementById("total-mastered-text"),
@@ -450,14 +536,16 @@ function getActiveSyncUrl() {
   if (state.syncUrl && isValidFirebaseDbUrl(state.syncUrl)) {
     return normalizeFirebaseDbUrl(state.syncUrl);
   }
-  if (DEFAULT_FIREBASE_DB_URL && isValidFirebaseDbUrl(DEFAULT_FIREBASE_DB_URL)) {
-    return normalizeFirebaseDbUrl(DEFAULT_FIREBASE_DB_URL);
+  const studentDefault = getActiveStudent().defaultSyncUrl;
+  if (studentDefault && isValidFirebaseDbUrl(studentDefault)) {
+    return normalizeFirebaseDbUrl(studentDefault);
   }
   return "";
 }
 
 function getFirebaseEndpoint(dbUrl) {
-  return `${normalizeFirebaseDbUrl(dbUrl)}/eng5_s1.json`;
+  const ns = getActiveStudent().firebaseNamespace || "eng5_s1";
+  return `${normalizeFirebaseDbUrl(dbUrl)}/${ns}.json`;
 }
 
 function hasAnyLocalProgress() {
@@ -476,7 +564,7 @@ function hasAnyLocalProgress() {
   );
 }
 
-function normalizeFirebaseTree(raw) {
+function normalizeFirebaseTree(raw, schemaType = getActiveStudent().schemaType) {
   const tree = emptyFirebaseTree();
   if (!raw || typeof raw !== "object") return tree;
 
@@ -506,6 +594,85 @@ function normalizeFirebaseTree(raw) {
         tree.quizPassed[lessonId] = true;
       }
     });
+  }
+
+  if (schemaType === "chana3") {
+    const ingestChanaHomeworkBucket = (bucket) => {
+      if (!bucket || typeof bucket !== "object") return;
+      Object.keys(bucket).forEach((lessonId) => {
+        const entry = bucket[lessonId];
+        if (!entry || typeof entry !== "object") return;
+        if (entry.checked && !tree.homeworkChecks[lessonId]) {
+          tree.homeworkChecks[lessonId] = {
+            checked: true,
+            checkedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : null,
+            by: typeof entry.source === "string" ? entry.source : "직접 체크"
+          };
+        }
+        const total = clampInt(entry.totalQuestions, 1, 20, QUIZ_QUESTION_COUNT);
+        if (
+          (entry.lastScore !== undefined || entry.bestScore !== undefined) &&
+          !tree.quizResults[lessonId]
+        ) {
+          const lastScore = clampInt(entry.lastScore, 0, total, 0);
+          const bestScore = clampInt(entry.bestScore, lastScore, total, lastScore);
+          tree.quizResults[lessonId] = {
+            lastScore,
+            total,
+            bestScore,
+            attempts: bestScore > 0 || lastScore > 0 ? 1 : 0,
+            inProgress: false,
+            answered: total,
+            updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : null
+          };
+        }
+        if (entry.passed || clampInt(entry.bestScore, 0, total, 0) >= 4) {
+          tree.quizPassed[lessonId] = true;
+        }
+      });
+    };
+
+    ingestChanaHomeworkBucket(raw.homework);
+    ingestChanaHomeworkBucket(raw.homework_l2);
+
+    const ingestChanaExam = (examObj, examId) => {
+      if (!examObj || typeof examObj !== "object") return;
+      if (
+        (examObj.lastScore !== undefined || examObj.bestScore !== undefined) &&
+        !tree.quizResults[examId]
+      ) {
+        const total = clampInt(examObj.totalQuestions, 1, 50, 18);
+        const lastScore = clampInt(examObj.lastScore, 0, total, 0);
+        const bestScore = clampInt(examObj.bestScore, lastScore, total, lastScore);
+        tree.quizResults[examId] = {
+          lastScore,
+          total,
+          bestScore,
+          attempts: bestScore > 0 || lastScore > 0 ? 1 : 0,
+          inProgress: false,
+          answered: total,
+          updatedAt: typeof examObj.updatedAt === "string" ? examObj.updatedAt : null
+        };
+      }
+      if (examObj.passed) {
+        tree.quizPassed[examId] = true;
+      }
+    };
+
+    ingestChanaExam(raw.exam, "final-exam");
+    ingestChanaExam(raw.exam_l2, "final-exam-l2");
+
+    if (raw.cards && typeof raw.cards === "object") {
+      Object.keys(raw.cards).forEach((itemId) => {
+        const status = raw.cards[itemId];
+        if (status === "mastered") {
+          tree.mastered[itemId] = true;
+          delete tree.review[itemId];
+        } else if (status === "review" && !tree.mastered[itemId]) {
+          tree.review[itemId] = true;
+        }
+      });
+    }
   }
 
   tree.updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt : null;
@@ -550,26 +717,26 @@ function setAtPath(obj, segments, value) {
   return obj;
 }
 
-function cloneTree(tree) {
-  return JSON.parse(JSON.stringify(normalizeFirebaseTree(tree)));
+function cloneRawObject(obj) {
+  return obj && typeof obj === "object" ? JSON.parse(JSON.stringify(obj)) : {};
 }
 
-function applyFirebaseStreamEvent(currentTree, eventType, path, data) {
+function applyRawStreamEvent(currentRaw, eventType, path, data) {
   const baseSegments = String(path || "/")
     .split("/")
     .filter(Boolean);
 
   if (eventType === "put") {
     if (baseSegments.length === 0) {
-      return normalizeFirebaseTree(data);
+      return data && typeof data === "object" ? cloneRawObject(data) : {};
     }
-    const next = cloneTree(currentTree);
+    const next = cloneRawObject(currentRaw);
     setAtPath(next, baseSegments, data);
-    return normalizeFirebaseTree(next);
+    return next;
   }
 
   if (eventType === "patch") {
-    const next = cloneTree(currentTree);
+    const next = cloneRawObject(currentRaw);
     if (data && typeof data === "object") {
       Object.entries(data).forEach(([key, val]) => {
         const keySegments = String(key)
@@ -578,10 +745,15 @@ function applyFirebaseStreamEvent(currentTree, eventType, path, data) {
         setAtPath(next, baseSegments.concat(keySegments), val);
       });
     }
-    return normalizeFirebaseTree(next);
+    return next;
   }
 
-  return normalizeFirebaseTree(currentTree);
+  return cloneRawObject(currentRaw);
+}
+
+function applyFirebaseStreamEvent(currentTree, eventType, path, data) {
+  const nextRaw = applyRawStreamEvent(currentTree, eventType, path, data);
+  return normalizeFirebaseTree(nextRaw);
 }
 
 function applyFirebaseTreeToState(tree) {
@@ -687,7 +859,80 @@ async function requestFirebaseGet(dbUrl) {
     throw new Error(`HTTP ${response.status}`);
   }
   const raw = await response.json();
-  return normalizeFirebaseTree(raw);
+  return {
+    raw: raw && typeof raw === "object" ? raw : {},
+    tree: normalizeFirebaseTree(raw)
+  };
+}
+
+function translatePatchForRemote(patchObj, schemaType = getActiveStudent().schemaType) {
+  if (!patchObj || typeof patchObj !== "object" || schemaType !== "chana3") {
+    return patchObj;
+  }
+  const nowIso = new Date().toISOString();
+  const remote = {};
+  Object.entries(patchObj).forEach(([key, val]) => {
+    if (key.startsWith("homeworkChecks/")) {
+      const lessonId = key.slice("homeworkChecks/".length);
+      const hwBucket = lessonId.startsWith("l2-") ? "homework_l2" : "homework";
+      if (val && typeof val === "object" && val.checked) {
+        remote[`${hwBucket}/${lessonId}/checked`] = true;
+        remote[`${hwBucket}/${lessonId}/source`] = val.by || "직접 체크";
+        remote[`${hwBucket}/${lessonId}/updatedAt`] = val.checkedAt || nowIso;
+      } else {
+        remote[`${hwBucket}/${lessonId}/checked`] = false;
+        remote[`${hwBucket}/${lessonId}/updatedAt`] = nowIso;
+      }
+      return;
+    }
+
+    if (key.startsWith("mastered/")) {
+      const itemId = key.slice("mastered/".length);
+      if (val === true) {
+        remote[`cards/${itemId}`] = "mastered";
+      } else if (val === null && !state.reviewSet.has(itemId)) {
+        remote[`cards/${itemId}`] = null;
+      }
+      return;
+    }
+
+    if (key.startsWith("review/")) {
+      const itemId = key.slice("review/".length);
+      if (val === true) {
+        remote[`cards/${itemId}`] = "review";
+      } else if (val === null && !state.masteredSet.has(itemId)) {
+        remote[`cards/${itemId}`] = null;
+      }
+      return;
+    }
+
+    if (key.startsWith("quizResults/")) {
+      const targetId = key.slice("quizResults/".length);
+      remote[key] = val;
+      if (val && typeof val === "object") {
+        if (targetId === "final-exam" || targetId === "final-exam-l2") {
+          const examKey = targetId === "final-exam-l2" ? "exam_l2" : "exam";
+          remote[examKey] = {
+            lastScore: val.lastScore,
+            bestScore: val.bestScore,
+            totalQuestions: val.total,
+            passed: val.bestScore >= Math.ceil(val.total * 0.7),
+            updatedAt: val.updatedAt || nowIso
+          };
+        } else if (!targetId.startsWith("grammar-")) {
+          const hwBucket = targetId.startsWith("l2-") ? "homework_l2" : "homework";
+          remote[`${hwBucket}/${targetId}/lastScore`] = val.lastScore;
+          remote[`${hwBucket}/${targetId}/bestScore`] = val.bestScore;
+          remote[`${hwBucket}/${targetId}/totalQuestions`] = val.total;
+          remote[`${hwBucket}/${targetId}/updatedAt`] = val.updatedAt || nowIso;
+        }
+      }
+      return;
+    }
+
+    remote[key] = val;
+  });
+  return remote;
 }
 
 async function requestFirebasePatch(dbUrl, patchObj) {
@@ -725,16 +970,18 @@ function sendFirebasePatch(patchObj) {
     ...patchObj,
     updatedAt: new Date().toISOString()
   };
+  const remotePatch = translatePatchForRemote(fullPatch);
 
   writeQueue = writeQueue
     .catch(() => {})
     .then(async () => {
       try {
-        await requestFirebasePatch(dbUrl, fullPatch);
+        await requestFirebasePatch(dbUrl, remotePatch);
         if (els.syncRulesNotice) {
           els.syncRulesNotice.hidden = true;
         }
-        state.remoteTree = applyFirebaseStreamEvent(state.remoteTree, "patch", "/", fullPatch);
+        state.rawRemoteTree = applyRawStreamEvent(state.rawRemoteTree, "patch", "/", remotePatch);
+        state.remoteTree = normalizeFirebaseTree(state.rawRemoteTree);
         state.inFlightMutations = Math.max(0, state.inFlightMutations - 1);
         state.syncStatus = "synced";
         state.syncMessage = "";
@@ -769,22 +1016,24 @@ async function fetchRemoteSnapshot({ mergeIfRemoteEmpty = false, silent = true }
   }
 
   try {
-    let tree = await requestFirebaseGet(dbUrl);
+    let { raw, tree } = await requestFirebaseGet(dbUrl);
 
     if (seqBefore !== state.mutationSeq || state.inFlightMutations > 0) {
       return false;
     }
 
     if (mergeIfRemoteEmpty && isFirebaseTreeEmpty(tree) && hasAnyLocalProgress()) {
-      const mergePatch = buildFullMergePatch();
+      const mergePatch = translatePatchForRemote(buildFullMergePatch());
       await requestFirebasePatch(dbUrl, mergePatch);
-      tree = applyFirebaseStreamEvent(tree, "patch", "/", mergePatch);
+      raw = applyRawStreamEvent(raw, "patch", "/", mergePatch);
+      tree = normalizeFirebaseTree(raw);
     }
 
     if (seqBefore !== state.mutationSeq || state.inFlightMutations > 0) {
       return false;
     }
 
+    state.rawRemoteTree = raw;
     state.syncStatus = "synced";
     state.syncMessage = "";
     state.lastSyncedAt = new Date();
@@ -834,7 +1083,8 @@ function connectRealtimeStream({ mergeIfRemoteEmpty = false } = {}) {
       const path = parsed && typeof parsed.path === "string" ? parsed.path : "/";
       const data = parsed ? parsed.data : null;
 
-      state.remoteTree = applyFirebaseStreamEvent(state.remoteTree, eventType, path, data);
+      state.rawRemoteTree = applyRawStreamEvent(state.rawRemoteTree, eventType, path, data);
+      state.remoteTree = normalizeFirebaseTree(state.rawRemoteTree);
       state.streamConnected = true;
       state.syncStatus = "synced";
       state.syncMessage = "";
@@ -1049,8 +1299,17 @@ function updateAutoplayUI(customMessage = "") {
 }
 
 // Helpers
+function getActiveStudent() {
+  return STUDENTS[state.activeStudentId] || STUDENTS.yuha;
+}
+
+function getActiveCourses() {
+  return getActiveStudent().courses;
+}
+
 function getActiveCourse() {
-  return COURSES.find((c) => c.id === state.activeLevelId) || COURSES[0];
+  const courses = getActiveCourses();
+  return courses.find((c) => c.id === state.activeLevelId) || courses[0];
 }
 
 function getActiveLessons(course = getActiveCourse()) {
@@ -1133,6 +1392,8 @@ function applyUnitTheme(lesson) {
 
 // Rendering
 function renderHeaderAndNav() {
+  const activeStudent = getActiveStudent();
+  const activeCourses = getActiveCourses();
   const activeCourse = getActiveCourse();
   const courseLessons = activeCourse.lessons;
   const totalItems = getAllItemsCount(activeCourse);
@@ -1145,20 +1406,32 @@ function renderHeaderAndNav() {
     0
   );
 
+  if (els.appTitle) {
+    els.appTitle.textContent = activeStudent.appTitle;
+  }
   if (els.courseCaption) {
     els.courseCaption.textContent = activeCourse.caption;
   }
+
+  const isYuha = activeStudent.id === "yuha";
+  els.btnStudentYuha?.classList.toggle("is-active", isYuha);
+  els.btnStudentYuha?.setAttribute("aria-pressed", String(isYuha));
+  els.btnStudentChana?.classList.toggle("is-active", !isYuha);
+  els.btnStudentChana?.setAttribute("aria-pressed", String(!isYuha));
 
   const isLv1 = activeCourse.id === "level-1";
   els.btnLevel1?.classList.toggle("is-active", isLv1);
   els.btnLevel1?.setAttribute("aria-pressed", String(isLv1));
   els.btnLevel2?.classList.toggle("is-active", !isLv1);
   els.btnLevel2?.setAttribute("aria-pressed", String(!isLv1));
-  if (els.badgeLevel1 && COURSES[0]) {
-    els.badgeLevel1.textContent = `${getCheckedLessonsCount(COURSES[0])} / ${COURSES[0].lessons.length} 단원`;
+  if (els.level2Name && activeCourses[1]) {
+    els.level2Name.textContent = activeCourses[1].badge;
   }
-  if (els.badgeLevel2 && COURSES[1]) {
-    els.badgeLevel2.textContent = `${getCheckedLessonsCount(COURSES[1])} / ${COURSES[1].lessons.length} 단원`;
+  if (els.badgeLevel1 && activeCourses[0]) {
+    els.badgeLevel1.textContent = `${getCheckedLessonsCount(activeCourses[0])} / ${activeCourses[0].lessons.length} 단원`;
+  }
+  if (els.badgeLevel2 && activeCourses[1]) {
+    els.badgeLevel2.textContent = `${getCheckedLessonsCount(activeCourses[1])} / ${activeCourses[1].lessons.length} 단원`;
   }
 
   els.totalCheckedText.textContent = `${checkedCount} / ${courseLessons.length} 단원`;
@@ -2013,7 +2286,7 @@ function renderSentencesPanel() {
 
 // Grammar Fill-in-the-Blank Quiz Builder & Renderer
 function buildGrammarQuizForLesson(lesson) {
-  const pack = GRAMMAR_BY_LESSON[lesson.id];
+  const pack = getGrammarPack(state.activeStudentId, lesson.id);
   const rawQuestions = pack ? pack.questions : [];
   const questions = rawQuestions.map((q) => ({
     ...q,
@@ -3272,9 +3545,12 @@ function renderRecordsPanel() {
   kicker.className = "records-intro-kicker";
   kicker.textContent = "스스로 학습 & 부모님 확인 리포트";
 
+  const activeStudent = getActiveStudent();
+  const activeCourses = getActiveCourses();
+
   const introTitle = document.createElement("h3");
   introTitle.className = "records-intro-title";
-  introTitle.textContent = "전체 학년·레벨 시험 기록";
+  introTitle.textContent = `${activeStudent.name}(${activeStudent.gradeLabel}) 전체 레벨 시험 기록`;
 
   const introDesc = document.createElement("p");
   introDesc.className = "records-intro-desc";
@@ -3288,11 +3564,11 @@ function renderRecordsPanel() {
     String(b.finishedAt || "").localeCompare(String(a.finishedAt || ""))
   );
 
-  // Course summary grid (dynamically scales for Level 1, Level 2, Level 3, 6th grade, etc.)
+  // Course summary grid (dynamically scales for Level 1, Level 2, Level 3, etc.)
   const courseGrid = document.createElement("div");
   courseGrid.className = "records-course-grid";
 
-  COURSES.forEach((course) => {
+  activeCourses.forEach((course) => {
     const courseCard = document.createElement("article");
     courseCard.className = "records-course-card";
     if (course.id === state.activeLevelId) {
@@ -3399,7 +3675,7 @@ function renderRecordsPanel() {
 
   const filterOptions = [
     { id: "all", label: `전체 (${allHistory.length})` },
-    ...COURSES.map((c) => {
+    ...activeCourses.map((c) => {
       const cnt = allHistory.filter((h) => h.courseId === c.id || h.examId === c.examId).length;
       return { id: c.id, label: `${c.badge} (${cnt})` };
     })
@@ -3425,7 +3701,7 @@ function renderRecordsPanel() {
     state.recordsFilter === "all"
       ? allHistory
       : allHistory.filter((h) => {
-          const matchedCourse = COURSES.find((c) => c.id === state.recordsFilter);
+          const matchedCourse = activeCourses.find((c) => c.id === state.recordsFilter);
           return (
             h.courseId === state.recordsFilter ||
             (matchedCourse && h.examId === matchedCourse.examId)
@@ -3581,8 +3857,58 @@ function renderAll() {
 }
 
 // Actions
+function selectStudent(studentId) {
+  const nextStudent = STUDENTS[studentId];
+  if (!nextStudent || state.activeStudentId === nextStudent.id) return;
+  stopSpeech();
+  closeRealtimeStream();
+
+  state.activeStudentId = nextStudent.id;
+  saveActiveStudentId(nextStudent.id);
+
+  const loaded = loadStateForStudent(nextStudent);
+  state.activeLevelId = loaded.activeLevelId;
+  state.activeLessonId = loaded.activeLessonId;
+  state.cardStudyMode = loaded.cardStudyMode;
+  state.masteredSet = new Set(loaded.masteredIds);
+  state.reviewSet = new Set(loaded.reviewIds);
+  state.quizPassedSet = new Set(loaded.quizPassedUnits);
+  state.homeworkChecks = loaded.homeworkChecks;
+  state.quizResults = loaded.quizResults;
+  state.examHistory = loaded.examHistory || {};
+  state.lastFinalExamDetail = loaded.lastFinalExamDetail;
+  state.syncUrl = loaded.syncUrl;
+  state.rate = loaded.rate;
+  state.repeatTwice = loaded.repeatTwice;
+
+  state.filter = "all";
+  state.recordsFilter = "all";
+  state.sentences = null;
+  state.grammar = null;
+  state.quiz = null;
+  state.exam = null;
+  state.remoteTree = emptyFirebaseTree();
+  state.mutationSeq += 1;
+  state.inFlightMutations = 0;
+  state.syncStatus = "idle";
+  state.syncMessage = "";
+  state.lastSyncedAt = null;
+  if (els.syncRulesNotice) {
+    els.syncRulesNotice.hidden = true;
+  }
+
+  resetCardOrderForLesson(false);
+  renderAll();
+
+  if (getActiveSyncUrl()) {
+    fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {
+      connectRealtimeStream({ mergeIfRemoteEmpty: false });
+    });
+  }
+}
+
 function selectLevel(levelId) {
-  const course = COURSES.find((c) => c.id === levelId);
+  const course = getActiveCourses().find((c) => c.id === levelId);
   if (!course || state.activeLevelId === course.id) return;
   stopSpeech();
   state.activeLevelId = course.id;
@@ -3831,6 +4157,7 @@ async function handleCopySyncLink() {
   const syncUrl = getActiveSyncUrl();
   if (!syncUrl) return;
   const shareUrl = new URL(window.location.href);
+  shareUrl.searchParams.set("student", state.activeStudentId);
   shareUrl.searchParams.set("fb", syncUrl);
   const textToCopy = shareUrl.toString();
 
@@ -3884,10 +4211,11 @@ els.btnSyncNow.addEventListener("click", async () => {
 });
 
 async function copyFirebaseRulesToClipboard() {
+  const rulesText = getFirebaseRulesTemplate();
   let copied = false;
   const clipPromise =
     navigator.clipboard && typeof navigator.clipboard.writeText === "function"
-      ? navigator.clipboard.writeText(FIREBASE_RULES_TEMPLATE).then(
+      ? navigator.clipboard.writeText(rulesText).then(
           () => true,
           () => false
         )
@@ -3897,7 +4225,7 @@ async function copyFirebaseRulesToClipboard() {
   }
   if (!copied) {
     const ta = document.createElement("textarea");
-    ta.value = FIREBASE_RULES_TEMPLATE;
+    ta.value = rulesText;
     ta.setAttribute("readonly", "");
     ta.style.position = "fixed";
     ta.style.opacity = "0";
@@ -3916,7 +4244,7 @@ async function copyFirebaseRulesToClipboard() {
       "success"
     );
   } else {
-    window.prompt("아래 Firebase 규칙을 복사해 콘솔 규칙 탭에 붙여 넣으세요:", FIREBASE_RULES_TEMPLATE);
+    window.prompt("아래 Firebase 규칙을 복사해 콘솔 규칙 탭에 붙여 넣으세요:", rulesText);
   }
 }
 
@@ -3971,6 +4299,9 @@ els.btnResetUnit.addEventListener("click", () => {
   renderAll();
   sendFirebasePatch(patch);
 });
+
+els.btnStudentYuha?.addEventListener("click", () => selectStudent("yuha"));
+els.btnStudentChana?.addEventListener("click", () => selectStudent("chana"));
 
 els.btnLevel1?.addEventListener("click", () => selectLevel("level-1"));
 els.btnLevel2?.addEventListener("click", () => selectLevel("level-2"));

@@ -1550,12 +1550,25 @@ function renderSceneBody(key, palette) {
   }
 }
 
+function renderEmojiSceneBody(emoji, palette) {
+  const { accent, soft } = palette;
+  return `
+    ${backdrop(soft)}
+    <circle cx="120" cy="66" r="38" fill="#ffffff" stroke="${accent}" stroke-width="2.4" stroke-opacity="0.32"/>
+    <circle cx="120" cy="66" r="31" fill="${soft}" opacity="0.65"/>
+    <text x="120" y="71" text-anchor="middle" dominant-baseline="middle" font-size="40">${esc(emoji)}</text>
+  `;
+}
+
 export function renderSceneSvg(item, lesson, options = {}) {
   const palette = getPalette(lesson);
   const key = (item && item.sceneKey) || "";
   const labelText = (item && (item.sceneHint || item.ko)) || "학습 장면 일러스트";
   const compactClass = options.compact ? " is-compact" : "";
-  const body = renderSceneBody(key, palette);
+  const body =
+    !key && item && item.emoji
+      ? renderEmojiSceneBody(item.emoji, palette)
+      : renderSceneBody(key, palette);
 
   return `<svg class="scene-svg${compactClass}" viewBox="0 0 240 132" role="img" aria-label="${esc(
     labelText

@@ -557,3 +557,568 @@ export const GRAMMAR_BY_LESSON = {
     ]
   }
 };
+
+export const CHANA_GRAMMAR_BY_LESSON = {
+  // ================= 3학년 LEVEL 1 =================
+  "lesson-1": {
+    pointTitle: "인사하고 자기소개하기 (I'm / Nice to meet you)",
+    oneLineTip: "'나는 ~야'는 I'm ~, 처음 만났을 때는 Nice to meet you!라고 말해요.",
+    questions: [
+      {
+        sentence: "Hello, ___ Chanha.",
+        ko: "안녕, 나는 찬하야.",
+        options: ["I'm", "you", "he"],
+        answer: "I'm",
+        fullSentence: "Hello, I'm Chanha.",
+        explain: "자기 이름을 소개할 때는 I am의 줄임말인 I'm을 써요."
+      },
+      {
+        sentence: "Nice to ___ you!",
+        ko: "만나서 반가워!",
+        options: ["meet", "meets", "hello"],
+        answer: "meet",
+        fullSentence: "Nice to meet you!",
+        explain: "'만나서 반가워'는 Nice to meet you!라고 해요."
+      },
+      {
+        sentence: "___ you, Mom!",
+        ko: "고마워요, 엄마!",
+        options: ["Thank", "Please", "Bye"],
+        answer: "Thank",
+        fullSentence: "Thank you, Mom!",
+        explain: "고마움을 전할 때는 Thank you라고 말해요."
+      },
+      {
+        sentence: "Goodbye, ___ you tomorrow!",
+        ko: "안녕, 내일 또 만나!",
+        options: ["see", "meet", "look"],
+        answer: "see",
+        fullSentence: "Goodbye, see you tomorrow!",
+        explain: "헤어질 때 '또 만나'는 see you라고 해요."
+      },
+      {
+        sentence: "My ___ is Chanha.",
+        ko: "내 이름은 찬하예요.",
+        options: ["name", "friend", "grade"],
+        answer: "name",
+        fullSentence: "My name is Chanha.",
+        explain: "'내 이름'은 My name이에요."
+      }
+    ]
+  },
+  "lesson-2": {
+    pointTitle: "이것·저것 묻고 답하기 (What's this / a · an)",
+    oneLineTip: "물건 하나 앞에는 a를 쓰지만, a·e·i·o·u 모음 소리로 시작하는 말(eraser, apple) 앞에는 an을 써요!",
+    questions: [
+      {
+        sentence: "___ this?",
+        ko: "이것은 무엇인가요?",
+        options: ["What's", "Who's", "How's"],
+        answer: "What's",
+        fullSentence: "What's this?",
+        explain: "무엇인지 물을 때는 What is의 줄임말 What's를 써요."
+      },
+      {
+        sentence: "It's ___ pencil.",
+        ko: "그것은 연필이에요.",
+        options: ["a", "an", "two"],
+        answer: "a",
+        fullSentence: "It's a pencil.",
+        explain: "pencil은 자음 소리로 시작하므로 앞에 a를 써요."
+      },
+      {
+        sentence: "It's ___ eraser.",
+        ko: "그것은 지우개예요.",
+        options: ["an", "a", "is"],
+        answer: "an",
+        fullSentence: "It's an eraser.",
+        explain: "eraser처럼 모음 소리로 시작하는 단어 하나 앞에는 an을 써요!"
+      },
+      {
+        sentence: "What's ___ over there?",
+        ko: "저기 있는 저것은 무엇인가요?",
+        options: ["that", "this", "it"],
+        answer: "that",
+        fullSentence: "What's that over there?",
+        explain: "멀리 있는 것을 가리킬 때는 this 대신 that을 써요."
+      },
+      {
+        sentence: "It's ___ book.",
+        ko: "그것은 책이에요.",
+        options: ["a", "an", "are"],
+        answer: "a",
+        fullSentence: "It's a book.",
+        explain: "책 한 권은 a book이라고 말해요."
+      }
+    ]
+  },
+  "lesson-3": {
+    pointTitle: "정중하게 부탁·지시하기 (동사 + please)",
+    oneLineTip: "부탁할 때는 동사 원래 모양으로 시작하고, 뒤에 please를 붙이면 더 공손해져요!",
+    questions: [
+      {
+        sentence: "___ up, please.",
+        ko: "일어나 주세요.",
+        options: ["Stand", "Sit", "Open"],
+        answer: "Stand",
+        fullSentence: "Stand up, please.",
+        explain: "'일어나다'는 Stand up이에요."
+      },
+      {
+        sentence: "Sit ___, please.",
+        ko: "앉아 주세요.",
+        options: ["down", "up", "in"],
+        answer: "down",
+        fullSentence: "Sit down, please.",
+        explain: "'자리에 앉다'는 Sit down이라고 해요."
+      },
+      {
+        sentence: "___ the door, please.",
+        ko: "문을 열어 주세요.",
+        options: ["Open", "Opens", "Opening"],
+        answer: "Open",
+        fullSentence: "Open the door, please.",
+        explain: "부탁·명령문은 항상 동사 원래 모양(Open)으로 시작해요."
+      },
+      {
+        sentence: "Close ___ book, please.",
+        ko: "책을 덮어 주세요.",
+        options: ["your", "you", "yours"],
+        answer: "your",
+        fullSentence: "Close your book, please.",
+        explain: "명사(book) 앞에서 '너의'를 뜻할 때는 your를 써요."
+      },
+      {
+        sentence: "Open the window, ___.",
+        ko: "창문을 열어 주세요.",
+        options: ["please", "thank", "yes"],
+        answer: "please",
+        fullSentence: "Open the window, please.",
+        explain: "문장 끝에 please를 붙이면 정중한 부탁이 돼요."
+      }
+    ]
+  },
+  "lesson-4": {
+    pointTitle: "좋아하는 것 묻고 답하기 (Do you like ~?)",
+    oneLineTip: "Do you like ~? 로 묻고, 좋아하면 Yes, I do. / 아니면 No, I don't.로 답해요!",
+    questions: [
+      {
+        sentence: "___ you like apples?",
+        ko: "사과를 좋아하나요?",
+        options: ["Do", "Are", "Is"],
+        answer: "Do",
+        fullSentence: "Do you like apples?",
+        explain: "like(좋아하다) 같은 일반동사로 물을 때는 Do로 시작해요."
+      },
+      {
+        sentence: "Yes, I ___.",
+        ko: "네, 좋아해요.",
+        options: ["do", "am", "like"],
+        answer: "do",
+        fullSentence: "Yes, I do.",
+        explain: "Do you ~? 질문에는 Yes, I do.로 대답해요."
+      },
+      {
+        sentence: "No, I ___.",
+        ko: "아니요, 좋아하지 않아요.",
+        options: ["don't", "not", "isn't"],
+        answer: "don't",
+        fullSentence: "No, I don't.",
+        explain: "아니라고 답할 때는 do not의 줄임말 don't를 써요."
+      },
+      {
+        sentence: "I ___ bananas.",
+        ko: "나는 바나나를 좋아해요.",
+        options: ["like", "likes", "liking"],
+        answer: "like",
+        fullSentence: "I like bananas.",
+        explain: "주어가 I일 때는 like를 원래 모양 그대로 써요."
+      },
+      {
+        sentence: "Do you like ___?",
+        ko: "오렌지를 좋아하나요?",
+        options: ["oranges", "a orange", "orange is"],
+        answer: "oranges",
+        fullSentence: "Do you like oranges?",
+        explain: "좋아하는 과일이나 음식을 말할 때는 보통 복수형(-s)을 써요."
+      }
+    ]
+  },
+  "lesson-5": {
+    pointTitle: "개수 세어 말하기 (How many + 복수명사)",
+    oneLineTip: "개수를 물을 때는 'How many + 여러 개(-s)?'로 묻고, 2개 이상이면 단어 뒤에 -s를 붙여요!",
+    questions: [
+      {
+        sentence: "How ___ dogs?",
+        ko: "강아지가 몇 마리인가요?",
+        options: ["many", "much", "old"],
+        answer: "many",
+        fullSentence: "How many dogs?",
+        explain: "셀 수 있는 것의 개수를 물을 때는 How many를 써요."
+      },
+      {
+        sentence: "Three ___.",
+        ko: "강아지 세 마리예요.",
+        options: ["dogs", "dog", "a dog"],
+        answer: "dogs",
+        fullSentence: "Three dogs.",
+        explain: "2개 이상(three)일 때는 단어 끝에 -s를 붙여 복수형으로 써요."
+      },
+      {
+        sentence: "___ count together.",
+        ko: "함께 세어 보자.",
+        options: ["Let's", "Let", "We're"],
+        answer: "Let's",
+        fullSentence: "Let's count together.",
+        explain: "'함께 ~하자'라고 제안할 때는 'Let's + 동사원형'을 써요."
+      },
+      {
+        sentence: "___ you are.",
+        ko: "여기 있어요.",
+        options: ["Here", "There", "Where"],
+        answer: "Here",
+        fullSentence: "Here you are.",
+        explain: "물건을 건네줄 때 쓰는 표현은 Here you are.예요."
+      },
+      {
+        sentence: "I have ___ cats.",
+        ko: "나는 고양이 다섯 마리가 있어요.",
+        options: ["five", "one", "a"],
+        answer: "five",
+        fullSentence: "I have five cats.",
+        explain: "뒤에 cats(-s)가 있으므로 2 이상의 숫자(five)가 어울려요."
+      }
+    ]
+  },
+  "lesson-6": {
+    pointTitle: "색깔과 크기 말하기 (What color / a + 색깔 + 물건)",
+    oneLineTip: "'빨간 공'처럼 색깔·크기 말은 물건 이름 앞에 놓여요: a red ball!",
+    questions: [
+      {
+        sentence: "What ___ is it?",
+        ko: "그것은 무슨 색인가요?",
+        options: ["color", "name", "time"],
+        answer: "color",
+        fullSentence: "What color is it?",
+        explain: "색깔을 물을 때는 What color is it?이라고 해요."
+      },
+      {
+        sentence: "It's ___.",
+        ko: "그것은 파란색이에요.",
+        options: ["blue", "a blue", "blues"],
+        answer: "blue",
+        fullSentence: "It's blue.",
+        explain: "색깔만 말할 때는 앞에 a를 붙이지 않고 It's blue.라고 해요."
+      },
+      {
+        sentence: "It's a ___ ball.",
+        ko: "그것은 빨간 공이에요.",
+        options: ["red", "ball red", "reds"],
+        answer: "red",
+        fullSentence: "It's a red ball.",
+        explain: "색깔을 나타내는 말(red)은 꾸며 주는 명사(ball) 앞에 써요."
+      },
+      {
+        sentence: "It's ___.",
+        ko: "그것은 커요.",
+        options: ["big", "a big", "bigs"],
+        answer: "big",
+        fullSentence: "It's big.",
+        explain: "크기나 모양을 말할 때도 'It's + 형용사'로 말해요."
+      },
+      {
+        sentence: "Is it a ___ cap?",
+        ko: "그것은 노란 모자인가요?",
+        options: ["yellow", "cap", "many"],
+        answer: "yellow",
+        fullSentence: "Is it a yellow cap?",
+        explain: "a와 cap 사이에 색깔 말(yellow)을 넣어요."
+      }
+    ]
+  },
+
+  // ================= 3학년 LEVEL 2 =================
+  "l2-lesson-1": {
+    pointTitle: "시간 묻고 일과 말하기 (What time is it / at + 시각)",
+    oneLineTip: "시간은 What time is it?으로 묻고, 몇 시에 무엇을 할 때는 숫자 앞에 at을 써요!",
+    questions: [
+      {
+        sentence: "What ___ is it now?",
+        ko: "지금 몇 시인가요?",
+        options: ["time", "color", "day"],
+        answer: "time",
+        fullSentence: "What time is it now?",
+        explain: "시각을 물을 때는 What time is it?을 써요."
+      },
+      {
+        sentence: "It's ___ thirty.",
+        ko: "7시 30분이에요.",
+        options: ["seven", "at seven", "seventh"],
+        answer: "seven",
+        fullSentence: "It's seven thirty.",
+        explain: "지금 시각을 말할 때는 It's 뒤에 바로 숫자를 말해요."
+      },
+      {
+        sentence: "It's time ___ school.",
+        ko: "학교 갈 시간이에요.",
+        options: ["for", "to", "at"],
+        answer: "for",
+        fullSentence: "It's time for school.",
+        explain: "'~할 시간이다'는 'It's time for + 명사'로 표현해요."
+      },
+      {
+        sentence: "I wake up ___ seven.",
+        ko: "나는 7시에 일어나요.",
+        options: ["at", "on", "in"],
+        answer: "at",
+        fullSentence: "I wake up at seven.",
+        explain: "정확한 시각(7시) 앞에는 전치사 at을 써요."
+      },
+      {
+        sentence: "I go to ___ at nine.",
+        ko: "나는 9시에 자러 가요.",
+        options: ["bed", "sleep", "beds"],
+        answer: "bed",
+        fullSentence: "I go to bed at nine.",
+        explain: "'자러 가다 / 잠자리에 들다'는 go to bed예요."
+      }
+    ]
+  },
+  "l2-lesson-2": {
+    pointTitle: "날씨 묻고 제안하기 (How's the weather / Let's)",
+    oneLineTip: "날씨는 How's the weather?로 묻고, 대답은 'It's + 날씨 말(sunny, rainy)'로 해요!",
+    questions: [
+      {
+        sentence: "___ the weather today?",
+        ko: "오늘 날씨가 어떤가요?",
+        options: ["How's", "What's", "Where's"],
+        answer: "How's",
+        fullSentence: "How's the weather today?",
+        explain: "날씨를 물을 때는 How's the weather?라고 해요."
+      },
+      {
+        sentence: "It's ___ and warm.",
+        ko: "맑고 따뜻해요.",
+        options: ["sunny", "sun", "suns"],
+        answer: "sunny",
+        fullSentence: "It's sunny and warm.",
+        explain: "'화창한/맑은'은 sun에 -ny를 붙인 sunny예요."
+      },
+      {
+        sentence: "Put ___ your coat.",
+        ko: "코트를 입으세요.",
+        options: ["on", "in", "at"],
+        answer: "on",
+        fullSentence: "Put on your coat.",
+        explain: "옷이나 모자를 '입다/쓰다'는 put on이라고 해요."
+      },
+      {
+        sentence: "Let's ___ outside.",
+        ko: "밖에 나가서 놀자.",
+        options: ["play", "plays", "playing"],
+        answer: "play",
+        fullSentence: "Let's play outside.",
+        explain: "Let's 뒤에는 동사 원래 모양(play)이 와요."
+      },
+      {
+        sentence: "It's ___ today. Take an umbrella.",
+        ko: "오늘 비가 와요. 우산을 챙기세요.",
+        options: ["rainy", "rain", "snow"],
+        answer: "rainy",
+        fullSentence: "It's rainy today. Take an umbrella.",
+        explain: "It's 뒤에는 '비 오는'을 뜻하는 rainy를 써요."
+      }
+    ]
+  },
+  "l2-lesson-3": {
+    pointTitle: "지금 하고 있는 일 말하기 (be동사 + 동사-ing)",
+    oneLineTip: "'지금 ~하고 있는 중'은 am / are / is 뒤에 동사-ing를 붙여요!",
+    questions: [
+      {
+        sentence: "What ___ you doing?",
+        ko: "지금 무엇을 하고 있나요?",
+        options: ["are", "is", "do"],
+        answer: "are",
+        fullSentence: "What are you doing?",
+        explain: "you와 짝꿍인 be동사는 are예요."
+      },
+      {
+        sentence: "I'm ___ a book.",
+        ko: "나는 책을 읽고 있어요.",
+        options: ["reading", "read", "reads"],
+        answer: "reading",
+        fullSentence: "I'm reading a book.",
+        explain: "'지금 읽는 중'이므로 am 뒤에 -ing를 붙인 reading을 써요."
+      },
+      {
+        sentence: "She ___ drawing a picture.",
+        ko: "그녀는 그림을 그리고 있어요.",
+        options: ["is", "are", "am"],
+        answer: "is",
+        fullSentence: "She is drawing a picture.",
+        explain: "주어가 She일 때는 짝꿍 be동사 is를 써요."
+      },
+      {
+        sentence: "We ___ studying English.",
+        ko: "우리는 영어를 공부하고 있어요.",
+        options: ["are", "is", "am"],
+        answer: "are",
+        fullSentence: "We are studying English.",
+        explain: "여러 명인 We(우리) 뒤에는 are를 써요."
+      },
+      {
+        sentence: "He is ___ to music.",
+        ko: "그는 음악을 듣고 있어요.",
+        options: ["listening", "listen", "listens"],
+        answer: "listening",
+        fullSentence: "He is listening to music.",
+        explain: "is 뒤에 동사-ing(listening)가 와서 '듣는 중'이 돼요."
+      }
+    ]
+  },
+  "l2-lesson-4": {
+    pointTitle: "장소와 층수 말하기 (Where is / next to / on the ~ floor)",
+    oneLineTip: "위치는 Where is ~?로 묻고, 건물 층수를 말할 때는 'on the + 서수(second) + floor'를 써요!",
+    questions: [
+      {
+        sentence: "___ is the library?",
+        ko: "도서관은 어디에 있나요?",
+        options: ["Where", "What", "Who"],
+        answer: "Where",
+        fullSentence: "Where is the library?",
+        explain: "장소나 위치를 물을 때는 Where를 써요."
+      },
+      {
+        sentence: "It's ___ to the gym.",
+        ko: "그것은 체육관 바로 옆에 있어요.",
+        options: ["next", "near", "in"],
+        answer: "next",
+        fullSentence: "It's next to the gym.",
+        explain: "'~의 바로 옆에'는 next to예요."
+      },
+      {
+        sentence: "Go straight and ___ left.",
+        ko: "직진해서 왼쪽으로 도세요.",
+        options: ["turn", "turns", "turning"],
+        answer: "turn",
+        fullSentence: "Go straight and turn left.",
+        explain: "방향을 안내할 때는 동사원형(turn)으로 말해요."
+      },
+      {
+        sentence: "It's ___ the second floor.",
+        ko: "그것은 2층에 있어요.",
+        options: ["on", "in", "at"],
+        answer: "on",
+        fullSentence: "It's on the second floor.",
+        explain: "건물의 몇 층에 있다고 할 때는 전치사 on을 써요."
+      },
+      {
+        sentence: "The art room is on the ___ floor.",
+        ko: "미술실은 1층에 있어요.",
+        options: ["first", "one", "two"],
+        answer: "first",
+        fullSentence: "The art room is on the first floor.",
+        explain: "1층은 one이 아니라 first(첫 번째)를 써서 first floor라고 해요."
+      }
+    ]
+  },
+  "l2-lesson-5": {
+    pointTitle: "할 수 있는 것 묻고 답하기 (Can / can't)",
+    oneLineTip: "Can I / Can you / I can / I can't 뒤에는 언제나 동사 원래 모양이 와요!",
+    questions: [
+      {
+        sentence: "___ you swim well?",
+        ko: "수영을 잘할 수 있나요?",
+        options: ["Can", "Do", "Are"],
+        answer: "Can",
+        fullSentence: "Can you swim well?",
+        explain: "'~할 수 있나요?'라고 능력을 물을 때는 Can으로 시작해요."
+      },
+      {
+        sentence: "Yes, I ___ swim fast.",
+        ko: "네, 빠르게 수영할 수 있어요.",
+        options: ["can", "can't", "am"],
+        answer: "can",
+        fullSentence: "Yes, I can swim fast.",
+        explain: "할 수 있다는 뜻은 can이에요."
+      },
+      {
+        sentence: "Can I ___ your pencil?",
+        ko: "네 연필을 빌릴 수 있을까?",
+        options: ["borrow", "borrows", "borrowed"],
+        answer: "borrow",
+        fullSentence: "Can I borrow your pencil?",
+        explain: "Can 뒤에는 동사 원래 모양(borrow)이 와요."
+      },
+      {
+        sentence: "Sorry, I ___ skate yet.",
+        ko: "미안하지만 아직 스케이트를 못 타요.",
+        options: ["can't", "can", "don't"],
+        answer: "can't",
+        fullSentence: "Sorry, I can't skate yet.",
+        explain: "'할 수 없다'는 cannot의 줄임말 can't예요."
+      },
+      {
+        sentence: "He can ___ the piano.",
+        ko: "그는 피아노를 칠 수 있어요.",
+        options: ["play", "plays", "playing"],
+        answer: "play",
+        fullSentence: "He can play the piano.",
+        explain: "주어가 He여도 앞에 can이 있으면 뒤에는 동사원형(play)을 써요!"
+      }
+    ]
+  },
+  "l2-lesson-6": {
+    pointTitle: "기분 묻고 이유 말하기 (How do you feel / Why · Because)",
+    oneLineTip: "기분은 How do you feel?, 이유는 Why ~?로 묻고 Because ~로 대답해요!",
+    questions: [
+      {
+        sentence: "How do you ___ today?",
+        ko: "오늘 기분이 어때요?",
+        options: ["feel", "feels", "feeling"],
+        answer: "feel",
+        fullSentence: "How do you feel today?",
+        explain: "do가 앞에 있으므로 뒤에는 동사원형 feel이 와요."
+      },
+      {
+        sentence: "I'm ___ and happy.",
+        ko: "나는 신나고 행복해요.",
+        options: ["excited", "exciting", "excite"],
+        answer: "excited",
+        fullSentence: "I'm excited and happy.",
+        explain: "사람의 기분이 '신난'일 때는 excited라고 해요."
+      },
+      {
+        sentence: "___ are you so tired?",
+        ko: "왜 그렇게 피곤하니?",
+        options: ["Why", "What", "Where"],
+        answer: "Why",
+        fullSentence: "Why are you so tired?",
+        explain: "이유를 물을 때는 Why(왜)로 시작해요."
+      },
+      {
+        sentence: "___ I ran a lot.",
+        ko: "많이 달렸기 때문이에요.",
+        options: ["Because", "Why", "So"],
+        answer: "Because",
+        fullSentence: "Because I ran a lot.",
+        explain: "Why로 물은 질문에 이유를 답할 때는 Because로 시작해요."
+      },
+      {
+        sentence: "Are you ___? Drink some water.",
+        ko: "목마르니? 물을 좀 마셔.",
+        options: ["thirsty", "hungry", "sleepy"],
+        answer: "thirsty",
+        fullSentence: "Are you thirsty? Drink some water.",
+        explain: "물을 마시라고 권하는 걸 보니 '목마른(thirsty)' 상태예요."
+      }
+    ]
+  }
+};
+
+export function getGrammarPack(studentId, lessonId) {
+  if (studentId === "chana") {
+    return CHANA_GRAMMAR_BY_LESSON[lessonId] || null;
+  }
+  return GRAMMAR_BY_LESSON[lessonId] || null;
+}
