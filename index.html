@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>5학년 1학기 영어 숙제 | 발음 듣기 &amp; 플래시카드</title>
+  <title>유하 · 찬하 영어 숙제 | 학생 선택</title>
   <meta
     name="description"
-    content="초등학교 5학년 1학기 영어 핵심 6단원(출신·일과·허락·소유·음식 주문·과거)을 원어민 발음 듣기와 플래시카드로 복습하는 숙제 웹앱입니다."
+    content="유하(5학년)와 찬하(3학년)의 영어 핵심 단원을 원어민 발음 듣기, 플래시카드, 기초 문법, 숙제 확인, 종합 시험으로 학습하는 웹앱입니다."
   />
   <link
     rel="icon"
@@ -19,10 +19,33 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
+    <section id="student-landing" class="student-landing" aria-label="학생 선택 화면">
+      <div class="student-landing-card">
+        <p class="student-landing-kicker">우리 집 영어 숙제 노트</p>
+        <h1 class="student-landing-title">누가 공부할까요?</h1>
+        <p class="student-landing-desc">학생 버튼을 누르면 해당 학년 과정과 개인 학습 기록으로 바로 들어갑니다.</p>
+        <div class="student-landing-grid">
+          <button type="button" class="student-entry-btn is-yuha" id="btn-enter-yuha" data-student="yuha">
+            <span class="student-entry-badge">초등 5학년</span>
+            <strong class="student-entry-name">유하</strong>
+            <span class="student-entry-meta">5학년 1학기 + Level 2 심화 · 12단원</span>
+            <span class="student-entry-cta">유하 학습 들어가기 →</span>
+          </button>
+          <button type="button" class="student-entry-btn is-chana" id="btn-enter-chana" data-student="chana">
+            <span class="student-entry-badge">초등 3학년</span>
+            <strong class="student-entry-name">찬하</strong>
+            <span class="student-entry-meta">3학년 기본 + Level 2 심화 · 12단원</span>
+            <span class="student-entry-cta">찬하 학습 들어가기 →</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div id="app-workspace" class="app-workspace" hidden>
     <header class="site-header">
       <div class="header-main">
         <div class="brand-block">
@@ -71,6 +94,9 @@
           <span class="sync-status-text" id="sync-status-text">기기 내 저장 중 · Firebase를 연결하면 아이·부모님 화면이 실시간으로 동기화돼요</span>
         </div>
         <div class="sync-bar-actions">
+          <button type="button" class="sync-action-btn" id="btn-back-to-landing">
+            학생 선택
+          </button>
           <button type="button" class="sync-action-btn" id="btn-sync-now" hidden>
             지금 새로고침
           </button>
@@ -539,6 +565,7 @@
     <footer class="site-footer">
       <p id="footer-sync-note">학습 기록은 브라우저에 자동 저장되며, Firebase Realtime Database를 연결하면 모든 기기에서 실시간으로 공유됩니다.</p>
     </footer>
+    </div>
   </div>
 
   <!-- Firebase 실시간 동기화 설정 모달 -->
@@ -619,6 +646,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=11"></script>
+  <script type="module" src="./app.js?v=12"></script>
 </body>
 </html>

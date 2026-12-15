@@ -3111,3 +3111,136 @@ button:focus-visible,
     animation: none;
   }
 }
+
+/* Initial Student Landing Screen */
+.student-landing {
+  min-height: calc(100vh - 96px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 4px;
+}
+
+.student-landing-card {
+  width: 100%;
+  max-width: 720px;
+  padding: 34px 28px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+}
+
+.student-landing-kicker {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--unit-accent);
+  letter-spacing: 0.02em;
+}
+
+.student-landing-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.65rem, 3.2vw, 2.2rem);
+  font-weight: 700;
+  color: var(--ink-primary);
+  letter-spacing: -0.02em;
+}
+
+.student-landing-desc {
+  margin: 0 0 26px;
+  font-size: 0.96rem;
+  color: var(--ink-secondary);
+}
+
+.student-landing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.student-entry-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 22px 20px;
+  border: 2px solid var(--border-line);
+  border-radius: 18px;
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.student-entry-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.student-entry-btn.is-yuha:hover,
+.student-entry-btn.is-yuha:focus-visible {
+  border-color: #1b6fb8;
+  background: #f0f7ff;
+}
+
+.student-entry-btn.is-chana:hover,
+.student-entry-btn.is-chana:focus-visible {
+  border-color: #0f766e;
+  background: #f0fdfa;
+}
+
+.student-entry-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(27, 111, 184, 0.12);
+  color: #1b6fb8;
+}
+
+.student-entry-btn.is-chana .student-entry-badge {
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+}
+
+.student-entry-name {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.student-entry-meta {
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.student-entry-cta {
+  margin-top: 6px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1b6fb8;
+}
+
+.student-entry-btn.is-chana .student-entry-cta {
+  color: #0f766e;
+}
+
+@media (max-width: 640px) {
+  .student-landing {
+    min-height: calc(100vh - 64px);
+  }
+
+  .student-landing-card {
+    padding: 24px 18px;
+  }
+
+  .student-landing-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

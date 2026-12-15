@@ -336,7 +336,8 @@ function loadStateForStudent(student) {
   }
 }
 
-const initialStudentId = loadActiveStudentId();
+const initialQueryStudent = consumeQueryStudent();
+const initialStudentId = initialQueryStudent || loadActiveStudentId();
 const initialStudent = STUDENTS[initialStudentId] || STUDENTS.yuha;
 const persisted = loadStateForStudent(initialStudent);
 const querySyncUrl = consumeQuerySyncUrl();
@@ -354,6 +355,7 @@ function emptyFirebaseTree() {
 }
 
 const state = {
+  showLanding: !initialQueryStudent,
   activeStudentId: initialStudent.id,
   activeLevelId: persisted.activeLevelId,
   activeLessonId: persisted.activeLessonId,
@@ -423,6 +425,11 @@ if (querySyncUrl) {
 
 // DOM References
 const els = {
+  studentLanding: document.getElementById("student-landing"),
+  appWorkspace: document.getElementById("app-workspace"),
+  btnEnterYuha: document.getElementById("btn-enter-yuha"),
+  btnEnterChana: document.getElementById("btn-enter-chana"),
+  btnBackToLanding: document.getElementById("btn-back-to-landing"),
   appTitle: document.getElementById("app-title"),
   btnStudentYuha: document.getElementById("btn-student-yuha"),
   btnStudentChana: document.getElementById("btn-student-chana"),
@@ -4437,13 +4444,71 @@ window.addEventListener("focus", () => {
   }
 });
 
-// Initialize
-resetCardOrderForLesson(false);
-renderAll();
-
-if (getActiveSyncUrl()) {
-  fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {
-    connectRealtimeStream({ mergeIfRemoteEmpty: false });
-  });
-  startFallbackPollLoop();
+function syncLandingVisibility() {
+  if (els.studentLanding) {
+    els.studentLanding.hidden = !state.showLanding;
+  }
+  if (els.appWorkspace) {
+    els.appWorkspace.hidden = state.showLanding;
+  }
+  if (state.showLanding) {
+    document.title = "유하 · 찬하 영어 숙제 | 학생 선택";
+  } else {
+    const student = getActiveStudent();
+    document.title = `${student.appTitle} | 발음 듣기 & 플래시카드`;
+  }
 }
+
+function enterStudentWorkspace(studentId) {
+  const nextStudent = STUDENTS[studentId] || STUDENTS.yuha;
+  const switching = state.activeStudentId !== nextStudent.id;
+  state.showLanding = false;
+  syncLandingVisibility();
+
+  if (switching) {
+    selectStudent(nextStudent.id);
+    startFallbackPollLoop();
+    return;
+  }
+
+  saveActiveStudentId(nextStudent.id);
+  resetCardOrderForLesson(false);
+  renderAll();
+  if (getActiveSyncUrl()) {
+    fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {
+      connectRealtimeStream({ mergeIfRemoteEmpty: false });
+    });
+    startFallbackPollLoop();
+  }
+}
+
+function showStudentLanding() {
+  stopSpeech();
+  closeRealtimeStream();
+  state.showLanding = true;
+  syncLandingVisibility();
+}
+
+if (els.btnEnterYuha) {
+  els.btnEnterYuha.addEventListener("click", () => enterStudentWorkspace("yuha"));
+}
+if (els.btnEnterChana) {
+  els.btnEnterChana.addEventListener("click", () => enterStudentWorkspace("chana"));
+}
+if (els.btnBackToLanding) {
+  els.btnBackToLanding.addEventListener("click", () => showStudentLanding());
+}
+
+// Initialize
+syncLandingVisibility();
+if (!state.showLanding) {
+  resetCardOrderForLesson(false);
+  renderAll();
+  if (getActiveSyncUrl()) {
+    fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {
+      connectRealtimeStream({ mergeIfRemoteEmpty: false });
+    });
+    startFallbackPollLoop();
+  }
+}
+
