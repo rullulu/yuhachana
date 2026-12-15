@@ -3360,4 +3360,75 @@ button:focus-visible,
   gap: 10px;
 }
 
+/* Sequential Lesson & Tab Locks, List Step Bar, Exam Fail Badge */
+.lock-notice-banner {
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1.5px solid #f59e0b;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.lesson-btn.is-locked {
+  opacity: 0.62;
+  background: var(--bg-paper);
+  cursor: not-allowed;
+}
+
+.lesson-btn-lock {
+  font-size: 0.9rem;
+}
+
+.mode-tab.is-locked {
+  opacity: 0.62;
+}
+
+.list-step-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+}
+
+.list-step-status {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.list-step-complete-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--unit-accent);
+  background: var(--unit-accent);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.list-step-complete-btn.is-done,
+.list-step-complete-btn:disabled {
+  background: #16a34a;
+  border-color: #16a34a;
+  opacity: 0.9;
+  cursor: default;
+}
+
+.exam-grade-badge.is-fail {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+
 

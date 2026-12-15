@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
 </head>
 <body>
   <div class="app-shell">
@@ -135,6 +135,7 @@
     </div>
 
     <nav class="lesson-nav" id="lesson-nav" aria-label="단원 선택"></nav>
+    <div id="lock-notice-banner" class="lock-notice-banner" role="alert" hidden></div>
 
     <main class="study-workspace">
       <section class="unit-banner" aria-labelledby="unit-title-en">
@@ -459,6 +460,13 @@
           <p class="autoplay-status" id="autoplay-status" aria-live="polite"></p>
         </div>
 
+        <div class="list-step-bar" id="list-step-bar">
+          <span class="list-step-status" id="list-step-status">듣기 진행: 0 / 12</span>
+          <button type="button" class="list-step-complete-btn" id="btn-complete-list">
+            모두 들었어요 (완료 체크)
+          </button>
+        </div>
+
         <div class="list-sections">
           <div class="list-group">
             <h3 class="list-group-title">핵심 표현 (4)</h3>
@@ -505,10 +513,10 @@
         <section class="checklist-board-section" aria-labelledby="checklist-board-heading">
           <div class="checklist-board-head">
             <div>
-              <h3 id="checklist-board-heading">전체 단원 숙제 체크표</h3>
-              <p class="checklist-board-desc">단원 버튼을 눌러 숙제 확인 체크를 켜거나 끌 수 있어요. (5문제 이상 통과 시 자동 체크)</p>
+              <h3 id="checklist-board-heading">현재 단원 숙제 확인</h3>
+              <p class="checklist-board-desc" id="checklist-board-desc">이 단원 숙제 10문제 중 8문제 이상 맞히면 자동으로 완료 체크돼요.</p>
             </div>
-            <strong id="checklist-board-summary" class="checklist-board-summary">0 / 6 완료</strong>
+            <strong id="checklist-board-summary" class="checklist-board-summary">미완료</strong>
           </div>
           <div id="homework-checklist-board" class="checklist-board"></div>
         </section>
@@ -623,6 +631,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=16"></script>
 </body>
 </html>
