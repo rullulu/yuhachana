@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./styles.css?v=20" />
 </head>
 <body>
   <div class="app-shell">
@@ -51,9 +51,26 @@
     <div id="app-workspace" class="app-workspace" hidden>
     <header class="site-header">
       <div class="header-main">
-        <div class="brand-block">
-          <p class="grade-caption" id="course-caption">초등학교 5학년 1학기 · 기본 6단원</p>
-          <h1 id="app-title">유하 영어 숙제 노트</h1>
+        <div class="header-top-row">
+          <div class="brand-block">
+            <p class="grade-caption" id="course-caption">초등학교 5학년 1학기 · 기본 6단원</p>
+            <h1 id="app-title">유하 영어 숙제 노트</h1>
+          </div>
+
+          <div class="sync-bar" aria-live="polite">
+            <div class="sync-status-wrap">
+              <span class="sync-status-dot" id="sync-status-dot" aria-hidden="true"></span>
+              <span class="sync-status-text" id="sync-status-text">기기 내 저장 중 · Firebase를 연결하면 아이·부모님 화면이 실시간으로 동기화돼요</span>
+            </div>
+            <div class="sync-bar-actions">
+              <button type="button" class="sync-action-btn" id="btn-sync-now" hidden>
+                지금 새로고침
+              </button>
+              <button type="button" class="sync-action-btn is-primary" id="btn-sync-settings">
+                Firebase 연결
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="header-controls">
@@ -88,21 +105,6 @@
               </button>
             </div>
           </div>
-        </div>
-      </div>
-
-      <div class="sync-bar" aria-live="polite">
-        <div class="sync-status-wrap">
-          <span class="sync-status-dot" id="sync-status-dot" aria-hidden="true"></span>
-          <span class="sync-status-text" id="sync-status-text">기기 내 저장 중 · Firebase를 연결하면 아이·부모님 화면이 실시간으로 동기화돼요</span>
-        </div>
-        <div class="sync-bar-actions">
-          <button type="button" class="sync-action-btn" id="btn-sync-now" hidden>
-            지금 새로고침
-          </button>
-          <button type="button" class="sync-action-btn is-primary" id="btn-sync-settings">
-            Firebase 연결
-          </button>
         </div>
       </div>
 
