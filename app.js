@@ -309,6 +309,21 @@ function sanitizeExamHistory(raw) {
               total: clampInt(u.total, 1, 20, FINAL_EXAM_QUESTIONS_PER_UNIT)
             }))
         : [],
+      skillBreakdown: Array.isArray(entry.skillBreakdown)
+        ? entry.skillBreakdown
+            .filter((s) => s && typeof s === "object" && typeof s.key === "string")
+            .map((s) => {
+              const sTotal = clampInt(s.total, 1, 50, 1);
+              const sCorrect = clampInt(s.correct, 0, sTotal, 0);
+              return {
+                key: s.key,
+                label: typeof s.label === "string" ? s.label : s.key,
+                correct: sCorrect,
+                total: sTotal,
+                pct: clampInt(s.pct, 0, 100, Math.round((sCorrect / Math.max(1, sTotal)) * 100))
+              };
+            })
+        : [],
       wrongItems: Array.isArray(entry.wrongItems)
         ? entry.wrongItems
             .filter((w) => w && typeof w.en === "string")
@@ -3574,6 +3589,278 @@ function createSyncedExamRecordBanner() {
   return strip;
 }
 
+const EXAM_SKILL_META = {
+  vocab: {
+    label: "어휘·뜻 (영↔한)",
+    practiceLabel: "플래시카드 복습 →"
+  },
+  listening: {
+    label: "듣기 이해",
+    practiceLabel: "발음·목록 듣기 →"
+  },
+  image: {
+    label: "이미지 연상",
+    practiceLabel: "이미지 트레이닝 →"
+  },
+  spelling: {
+    label: "스펠링 쓰기 (주관식)",
+    practiceLabel: "단어 스펠링 연습 →"
+  },
+  sentence: {
+    label: "문장 어순 (주관식)",
+    practiceLabel: "문장 만들기 연습 →"
+  }
+};
+
+function mapExamModeToSkillKey(mode) {
+  if (mode === "listen-to-ko") return "listening";
+  if (mode === "image-to-en") return "image";
+  if (mode === "spell-type") return "spelling";
+  if (mode === "sentence-order") return "sentence";
+  return "vocab";
+}
+
+function computeExamSkillStats(answers) {
+  const buckets = new Map();
+  Object.keys(EXAM_SKILL_META).forEach((key) => {
+    buckets.set(key, { key, label: EXAM_SKILL_META[key].label, correct: 0, total: 0 });
+  });
+
+  (answers || []).forEach((ans) => {
+    const key = mapExamModeToSkillKey(ans.mode);
+    const bucket = buckets.get(key);
+    if (!bucket) return;
+    bucket.total += 1;
+    if (ans.correct) bucket.correct += 1;
+  });
+
+  return Array.from(buckets.values())
+    .filter((b) => b.total > 0)
+    .map((b) => ({
+      ...b,
+      pct: Math.round((b.correct / Math.max(1, b.total)) * 100)
+    }));
+}
+
+function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
+  stopSpeech();
+  if (courseId && state.activeLevelId !== courseId) {
+    selectLevel(courseId);
+  }
+  const activeCourse = getActiveCourse();
+  if (lessonId) {
+    const targetLesson = activeCourse.lessons.find((l) => l.id === lessonId);
+    if (targetLesson && isLessonUnlocked(targetLesson, activeCourse)) {
+      selectLesson(lessonId);
+    }
+  }
+
+  const lesson = getActiveLesson();
+  if (skillKey === "image") {
+    state.cardStudyMode = "image";
+    state.filter = "all";
+    saveState();
+    switchMode("flashcards");
+  } else if (skillKey === "listening") {
+    if (isTabUnlockedForLesson("list", lesson.id)) {
+      switchMode("list");
+    } else {
+      state.cardStudyMode = "normal";
+      state.filter = "all";
+      saveState();
+      switchMode("flashcards");
+    }
+  } else if (skillKey === "sentence") {
+    if (isTabUnlockedForLesson("sentences", lesson.id)) {
+      switchMode("sentences");
+    } else {
+      state.cardStudyMode = "normal";
+      state.filter = "expression";
+      saveState();
+      switchMode("flashcards");
+    }
+  } else if (skillKey === "spelling") {
+    if (isTabUnlockedForLesson("quiz", lesson.id)) {
+      switchMode("quiz");
+    } else {
+      state.cardStudyMode = "normal";
+      state.filter = "word";
+      saveState();
+      switchMode("flashcards");
+    }
+  } else {
+    state.cardStudyMode = "normal";
+    state.filter = state.reviewSet.size > 0 ? "review" : "all";
+    saveState();
+    switchMode("flashcards");
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function buildExamDiagnosticSection({ courseId, unitBreakdown, skillBreakdown, lessons, compact = false }) {
+  const wrap = document.createElement("div");
+  wrap.className = compact ? "exam-diag-card is-compact" : "exam-diag-card";
+
+  const head = document.createElement("div");
+  head.className = "exam-diag-head";
+
+  const title = document.createElement("h4");
+  title.className = "exam-section-title";
+  title.textContent = "영역별 통계 진단 & 맞춤 추가 연습";
+  head.append(title);
+
+  const skills = Array.isArray(skillBreakdown) ? [...skillBreakdown] : [];
+  const units = Array.isArray(unitBreakdown) ? [...unitBreakdown] : [];
+
+  const weakSkills = skills
+    .filter((s) => s.pct < 80)
+    .sort((a, b) => a.pct - b.pct);
+  const weakUnits = units
+    .map((u, idx) => ({
+      ...u,
+      lessonNumber: u.lessonNumber || idx + 1,
+      pct: Math.round((u.correct / Math.max(1, u.total)) * 100)
+    }))
+    .filter((u) => u.pct < 80)
+    .sort((a, b) => a.pct - b.pct);
+
+  const summaryEl = document.createElement("p");
+  summaryEl.className = "exam-diag-summary";
+  const parts = [];
+  if (weakSkills.length > 0) {
+    const topWeakSkills = weakSkills
+      .slice(0, 2)
+      .map((s) => `${s.label}(${s.pct}%)`)
+      .join(", ");
+    parts.push(`${topWeakSkills} 영역`);
+  }
+  if (weakUnits.length > 0) {
+    const topWeakUnit = weakUnits[0];
+    parts.push(`${topWeakUnit.lessonNumber}단원(${topWeakUnit.pct}%)`);
+  }
+
+  if (parts.length > 0) {
+    summaryEl.textContent = `📊 진단: ${parts.join("과 ")}의 정답률이 낮아 추가 연습이 필요해요. 아래 버튼을 누르면 바로 연습으로 이동해요.`;
+    summaryEl.classList.add("is-needs-work");
+  } else if (skills.every((s) => s.pct === 100) && units.every((u) => u.correct === u.total)) {
+    summaryEl.textContent = "🏆 진단: 모든 영역과 단원에서 100% 완벽하게 맞혔어요!";
+    summaryEl.classList.add("is-perfect");
+  } else {
+    summaryEl.textContent = "👍 진단: 전반적으로 고르게 잘 풀었어요! 틀린 표현만 한 번 더 복습해 보세요.";
+  }
+
+  wrap.append(head, summaryEl);
+
+  if (skills.length > 0) {
+    const skillList = document.createElement("div");
+    skillList.className = "exam-skill-list";
+
+    const sortedSkills = [...skills].sort((a, b) => a.pct - b.pct);
+    sortedSkills.forEach((s) => {
+      const row = document.createElement("div");
+      row.className = "exam-skill-row";
+
+      const meta = EXAM_SKILL_META[s.key] || {
+        label: s.label,
+        practiceLabel: "추가 연습 →"
+      };
+      const tier = s.pct < 60 ? "low" : s.pct < 80 ? "mid" : "high";
+
+      const topRow = document.createElement("div");
+      topRow.className = "exam-skill-top";
+
+      const labelWrap = document.createElement("div");
+      labelWrap.className = "exam-skill-label-wrap";
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "exam-skill-name";
+      nameEl.textContent = meta.label;
+
+      const statusTag = document.createElement("span");
+      statusTag.className = `exam-skill-tag is-${tier}`;
+      statusTag.textContent = tier === "low" ? "부족" : tier === "mid" ? "보통" : "우수";
+
+      labelWrap.append(nameEl, statusTag);
+
+      const scoreText = document.createElement("span");
+      scoreText.className = "exam-skill-score";
+      scoreText.textContent = `${s.correct}/${s.total} (${s.pct}%)`;
+
+      topRow.append(labelWrap, scoreText);
+
+      const barRow = document.createElement("div");
+      barRow.className = "exam-skill-bar-row";
+
+      const track = document.createElement("div");
+      track.className = "exam-skill-bar-track";
+      const fill = document.createElement("div");
+      fill.className = `exam-skill-bar-fill is-${tier}`;
+      fill.style.width = `${s.pct}%`;
+      track.append(fill);
+
+      const linkBtn = document.createElement("button");
+      linkBtn.type = "button";
+      linkBtn.className = "exam-practice-link-btn";
+      if (tier !== "high") {
+        linkBtn.classList.add("is-recommended");
+      }
+      linkBtn.dataset.skillKey = s.key;
+      linkBtn.textContent = meta.practiceLabel;
+      linkBtn.addEventListener("click", () => {
+        jumpToTargetedPractice({
+          courseId,
+          lessonId: weakUnits[0] ? weakUnits[0].lessonId : undefined,
+          skillKey: s.key
+        });
+      });
+
+      barRow.append(track, linkBtn);
+      row.append(topRow, barRow);
+      skillList.append(row);
+    });
+
+    wrap.append(skillList);
+  }
+
+  if (weakUnits.length > 0) {
+    const unitWrap = document.createElement("div");
+    unitWrap.className = "exam-weak-units-wrap";
+
+    const unitLabel = document.createElement("span");
+    unitLabel.className = "exam-weak-units-label";
+    unitLabel.textContent = "부족한 단원 바로 복습:";
+
+    const unitRow = document.createElement("div");
+    unitRow.className = "exam-weak-units-row";
+
+    weakUnits.slice(0, 3).forEach((u) => {
+      const matchedLesson = Array.isArray(lessons)
+        ? lessons.find((l) => l.id === u.lessonId || l.number === u.lessonNumber)
+        : null;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "exam-weak-unit-btn";
+      btn.textContent = `${u.lessonNumber}단원${
+        matchedLesson ? ` (${matchedLesson.titleKo})` : ""
+      } · ${u.correct}/${u.total} (${u.pct}%) 복습 →`;
+      btn.addEventListener("click", () => {
+        jumpToTargetedPractice({
+          courseId,
+          lessonId: u.lessonId || (matchedLesson && matchedLesson.id),
+          skillKey: weakSkills[0] ? weakSkills[0].key : "vocab"
+        });
+      });
+      unitRow.append(btn);
+    });
+
+    unitWrap.append(unitLabel, unitRow);
+    wrap.append(unitWrap);
+  }
+
+  return wrap;
+}
+
 function renderExamPanel() {
   if (!els.examShell) return;
   els.examShell.innerHTML = "";
@@ -3813,6 +4100,25 @@ function renderExamPanel() {
 
     card.append(reportHead, breakdownTitle, breakdownGrid);
 
+    const examUnitBreakdown = activeCourse.lessons.map((lesson) => {
+      const unitAnswers = exam.answers.filter((a) => a.lessonId === lesson.id);
+      return {
+        lessonId: lesson.id,
+        lessonNumber: lesson.number,
+        correct: unitAnswers.filter((a) => a.correct).length,
+        total: unitAnswers.length || FINAL_EXAM_QUESTIONS_PER_UNIT
+      };
+    });
+    const examSkillBreakdown = computeExamSkillStats(exam.answers);
+    card.append(
+      buildExamDiagnosticSection({
+        courseId: activeCourse.id,
+        unitBreakdown: examUnitBreakdown,
+        skillBreakdown: examSkillBreakdown,
+        lessons: activeCourse.lessons
+      })
+    );
+
     const wrongAnswers = exam.answers.filter((a) => !a.correct);
     if (wrongAnswers.length === 0) {
       const perfect = document.createElement("p");
@@ -3909,6 +4215,7 @@ function renderExamPanel() {
       lessonId: q.lessonId,
       lessonNumber: q.lessonNumber,
       lessonTitleKo: q.lessonTitleKo,
+      mode: q.mode,
       item: q.target,
       correct: Boolean(correct)
     });
@@ -3959,6 +4266,7 @@ function renderExamPanel() {
           total: unitAns.length || FINAL_EXAM_QUESTIONS_PER_UNIT
         };
       });
+      const skillBreakdown = computeExamSkillStats(exam.answers);
       const wrongItems = exam.answers
         .filter((a) => !a.correct)
         .map((a) => ({
@@ -3979,6 +4287,7 @@ function renderExamPanel() {
         pct,
         gradeText: getGradeLabelForPct(pct),
         unitBreakdown,
+        skillBreakdown,
         wrongItems,
         finishedAt: nowIso
       };
@@ -4578,6 +4887,22 @@ function renderRecordsPanel() {
         chips.append(chip);
       });
       card.append(chips);
+    }
+
+    if (
+      (Array.isArray(entry.skillBreakdown) && entry.skillBreakdown.length > 0) ||
+      (Array.isArray(entry.unitBreakdown) && entry.unitBreakdown.length > 0)
+    ) {
+      const matchedCourse = activeCourses.find((c) => c.id === entry.courseId) || activeCourses[0];
+      card.append(
+        buildExamDiagnosticSection({
+          courseId: entry.courseId,
+          unitBreakdown: entry.unitBreakdown || [],
+          skillBreakdown: entry.skillBreakdown || [],
+          lessons: matchedCourse ? matchedCourse.lessons : [],
+          compact: true
+        })
+      );
     }
 
     if (Array.isArray(entry.wrongItems) && entry.wrongItems.length > 0) {
