@@ -4880,6 +4880,175 @@ function renderRecordsPanel() {
     return;
   }
 
+  function buildCumulativeExamStatsCard(entries, courses) {
+    const box = document.createElement("section");
+    box.className = "exam-diag-card cumulative-stats-card";
+
+    const totalExams = entries.length;
+    const totalCorrect = entries.reduce((sum, e) => sum + (e.score || 0), 0);
+    const totalQuestions = entries.reduce((sum, e) => sum + (e.total || 0), 0);
+    const totalWrong = Math.max(0, totalQuestions - totalCorrect);
+    const avgPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+
+    const head = document.createElement("div");
+    head.className = "exam-diag-head";
+    const hTitle = document.createElement("h4");
+    hTitle.className = "exam-section-title";
+    hTitle.textContent = `전체 시험 누적 통계 (${totalExams}회 합산)`;
+    head.append(hTitle);
+
+    const summary = document.createElement("p");
+    summary.className = "exam-diag-summary";
+    if (totalWrong > 0) {
+      summary.classList.add("is-needs-work");
+    } else {
+      summary.classList.add("is-perfect");
+    }
+    summary.textContent = `📊 ${totalExams}번의 시험에서 총 ${totalQuestions}문제 중 ${totalCorrect}문제 맞히고 ${totalWrong}문제 틀렸어요 (평균 ${avgPct}점).`;
+
+    box.append(head, summary);
+
+    // Aggregate unit accuracy across all entries
+    const unitMap = new Map();
+    entries.forEach((e) => {
+      (e.unitBreakdown || []).forEach((u, idx) => {
+        const num = u.lessonNumber || idx + 1;
+        const prev = unitMap.get(num) || {
+          lessonNumber: num,
+          lessonId: u.lessonId || "",
+          courseId: e.courseId,
+          correct: 0,
+          total: 0
+        };
+        prev.correct += u.correct || 0;
+        prev.total += u.total || 0;
+        if (!prev.lessonId && u.lessonId) prev.lessonId = u.lessonId;
+        unitMap.set(num, prev);
+      });
+    });
+
+    const unitStats = Array.from(unitMap.values()).sort((a, b) => a.lessonNumber - b.lessonNumber);
+    if (unitStats.length > 0) {
+      const unitList = document.createElement("div");
+      unitList.className = "exam-skill-list";
+      const allLessons = courses.flatMap((c) => c.lessons || []);
+
+      unitStats.forEach((u) => {
+        const pctVal = u.total > 0 ? Math.round((u.correct / u.total) * 100) : 0;
+        const tier = pctVal < 60 ? "low" : pctVal < 80 ? "mid" : "high";
+        const matched = allLessons.find((l) => l.id === u.lessonId || l.number === u.lessonNumber);
+
+        const row = document.createElement("div");
+        row.className = "exam-skill-row";
+
+        const topRow = document.createElement("div");
+        topRow.className = "exam-skill-top";
+
+        const labelWrap = document.createElement("div");
+        labelWrap.className = "exam-skill-label-wrap";
+        const nameEl = document.createElement("span");
+        nameEl.className = "exam-skill-name";
+        nameEl.textContent = `${u.lessonNumber}단원${matched ? ` · ${matched.titleKo}` : ""}`;
+        const tag = document.createElement("span");
+        tag.className = `exam-skill-tag is-${tier}`;
+        tag.textContent = tier === "low" ? "부족" : tier === "mid" ? "보통" : "우수";
+        labelWrap.append(nameEl, tag);
+
+        const scoreEl = document.createElement("span");
+        scoreEl.className = "exam-skill-score";
+        scoreEl.textContent = `${u.correct}/${u.total} (${pctVal}%) · 오답 ${Math.max(0, u.total - u.correct)}개`;
+        topRow.append(labelWrap, scoreEl);
+
+        const barRow = document.createElement("div");
+        barRow.className = "exam-skill-bar-row";
+        const track = document.createElement("div");
+        track.className = "exam-skill-bar-track";
+        const fill = document.createElement("div");
+        fill.className = `exam-skill-bar-fill is-${tier}`;
+        fill.style.width = `${pctVal}%`;
+        track.append(fill);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "exam-practice-link-btn";
+        if (tier !== "high") btn.classList.add("is-recommended");
+        btn.textContent = `${u.lessonNumber}단원 복습 →`;
+        btn.addEventListener("click", () => {
+          jumpToTargetedPractice({
+            courseId: u.courseId,
+            lessonId: u.lessonId || (matched && matched.id),
+            skillKey: "vocab"
+          });
+        });
+
+        barRow.append(track, btn);
+        row.append(topRow, barRow);
+        unitList.append(row);
+      });
+
+      box.append(unitList);
+    }
+
+    // Aggregate wrong items by Word vs Expression across all entries
+    const allItemsById = new Map();
+    courses.forEach((c) => {
+      (c.lessons || []).forEach((l) => {
+        (l.items || []).forEach((it) => allItemsById.set(it.id, it));
+      });
+    });
+
+    let wrongWords = 0;
+    let wrongExprs = 0;
+    entries.forEach((e) => {
+      (e.wrongItems || []).forEach((w) => {
+        const found = allItemsById.get(w.id);
+        if (found && found.type === "expression") {
+          wrongExprs += 1;
+        } else {
+          wrongWords += 1;
+        }
+      });
+    });
+
+    if (wrongWords > 0 || wrongExprs > 0) {
+      const weakWrap = document.createElement("div");
+      weakWrap.className = "exam-weak-units-wrap";
+      const lbl = document.createElement("span");
+      lbl.className = "exam-weak-units-label";
+      lbl.textContent = `누적 오답 유형 (총 ${wrongWords + wrongExprs}개): 단어 ${wrongWords}개 · 문장/표현 ${wrongExprs}개`;
+      const row = document.createElement("div");
+      row.className = "exam-weak-units-row";
+
+      if (wrongWords > 0) {
+        const wBtn = document.createElement("button");
+        wBtn.type = "button";
+        wBtn.className = "exam-weak-unit-btn";
+        wBtn.textContent = `단어 오답 ${wrongWords}개 복습하기 →`;
+        wBtn.addEventListener("click", () => {
+          jumpToTargetedPractice({ courseId: entries[0]?.courseId, skillKey: "spelling" });
+        });
+        row.append(wBtn);
+      }
+      if (wrongExprs > 0) {
+        const eBtn = document.createElement("button");
+        eBtn.type = "button";
+        eBtn.className = "exam-weak-unit-btn";
+        eBtn.textContent = `문장·표현 오답 ${wrongExprs}개 연습하기 →`;
+        eBtn.addEventListener("click", () => {
+          jumpToTargetedPractice({ courseId: entries[0]?.courseId, skillKey: "sentence" });
+        });
+        row.append(eBtn);
+      }
+
+      weakWrap.append(lbl, row);
+      box.append(weakWrap);
+    }
+
+    return box;
+  }
+
+  els.recordsShell.append(buildCumulativeExamStatsCard(filtered, activeCourses));
+
   const historyList = document.createElement("div");
   historyList.className = "records-history-list";
 
@@ -4908,7 +5077,8 @@ function renderRecordsPanel() {
       : Math.round((entry.score / Math.max(1, entry.total)) * 100);
     const gradeBadge = document.createElement("span");
     gradeBadge.className = "exam-grade-badge";
-    gradeBadge.classList.toggle("is-pass", pct >= 70);
+    gradeBadge.classList.toggle("is-pass", pct >= FINAL_EXAM_PASS_PCT);
+    gradeBadge.classList.toggle("is-fail", pct < FINAL_EXAM_PASS_PCT);
     gradeBadge.textContent = entry.gradeText || getGradeLabelForPct(pct);
 
     head.append(meta, gradeBadge);
