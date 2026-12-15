@@ -429,10 +429,7 @@ const els = {
   appWorkspace: document.getElementById("app-workspace"),
   btnEnterYuha: document.getElementById("btn-enter-yuha"),
   btnEnterChana: document.getElementById("btn-enter-chana"),
-  btnBackToLanding: document.getElementById("btn-back-to-landing"),
   appTitle: document.getElementById("app-title"),
-  btnStudentYuha: document.getElementById("btn-student-yuha"),
-  btnStudentChana: document.getElementById("btn-student-chana"),
   courseCaption: document.getElementById("course-caption"),
   btnLevel1: document.getElementById("btn-level-1"),
   btnLevel2: document.getElementById("btn-level-2"),
@@ -1419,12 +1416,6 @@ function renderHeaderAndNav() {
   if (els.courseCaption) {
     els.courseCaption.textContent = activeCourse.caption;
   }
-
-  const isYuha = activeStudent.id === "yuha";
-  els.btnStudentYuha?.classList.toggle("is-active", isYuha);
-  els.btnStudentYuha?.setAttribute("aria-pressed", String(isYuha));
-  els.btnStudentChana?.classList.toggle("is-active", !isYuha);
-  els.btnStudentChana?.setAttribute("aria-pressed", String(!isYuha));
 
   const isLv1 = activeCourse.id === "level-1";
   els.btnLevel1?.classList.toggle("is-active", isLv1);
@@ -4307,9 +4298,6 @@ els.btnResetUnit.addEventListener("click", () => {
   sendFirebasePatch(patch);
 });
 
-els.btnStudentYuha?.addEventListener("click", () => selectStudent("yuha"));
-els.btnStudentChana?.addEventListener("click", () => selectStudent("chana"));
-
 els.btnLevel1?.addEventListener("click", () => selectLevel("level-1"));
 els.btnLevel2?.addEventListener("click", () => selectLevel("level-2"));
 
@@ -4482,21 +4470,11 @@ function enterStudentWorkspace(studentId) {
   }
 }
 
-function showStudentLanding() {
-  stopSpeech();
-  closeRealtimeStream();
-  state.showLanding = true;
-  syncLandingVisibility();
-}
-
 if (els.btnEnterYuha) {
   els.btnEnterYuha.addEventListener("click", () => enterStudentWorkspace("yuha"));
 }
 if (els.btnEnterChana) {
   els.btnEnterChana.addEventListener("click", () => enterStudentWorkspace("chana"));
-}
-if (els.btnBackToLanding) {
-  els.btnBackToLanding.addEventListener("click", () => showStudentLanding());
 }
 
 // Initialize

@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -94,9 +94,6 @@
           <span class="sync-status-text" id="sync-status-text">기기 내 저장 중 · Firebase를 연결하면 아이·부모님 화면이 실시간으로 동기화돼요</span>
         </div>
         <div class="sync-bar-actions">
-          <button type="button" class="sync-action-btn" id="btn-back-to-landing">
-            학생 선택
-          </button>
           <button type="button" class="sync-action-btn" id="btn-sync-now" hidden>
             지금 새로고침
           </button>
@@ -110,29 +107,6 @@
         현재 브라우저에서는 음성 합성(TTS)을 지원하지 않아 발음 재생이 제한됩니다.
       </div>
     </header>
-
-    <div class="student-switcher" id="student-switcher" role="group" aria-label="학생 및 학년 선택">
-      <button
-        type="button"
-        class="student-switch-btn is-active"
-        id="btn-student-yuha"
-        data-student="yuha"
-        aria-pressed="true"
-      >
-        <span class="student-switch-name">유하 · 5학년</span>
-        <span class="student-switch-sub">5학년 1학기 + 심화</span>
-      </button>
-      <button
-        type="button"
-        class="student-switch-btn"
-        id="btn-student-chana"
-        data-student="chana"
-        aria-pressed="false"
-      >
-        <span class="student-switch-name">찬하 · 3학년</span>
-        <span class="student-switch-sub">3학년 기본 + 심화</span>
-      </button>
-    </div>
 
     <div class="level-switcher" id="level-switcher" role="group" aria-label="학습 과정 레벨 선택">
       <button
@@ -646,6 +620,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=12"></script>
+  <script type="module" src="./app.js?v=13"></script>
 </body>
 </html>
