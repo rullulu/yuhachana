@@ -3624,6 +3624,17 @@ button:focus-visible,
   background: #fef3c7;
 }
 
+.row-master-btn.is-locked,
+.row-master-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  border-color: var(--border-line);
+  font-size: 0.78rem;
+}
+
+
 
 
 

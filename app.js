@@ -422,6 +422,7 @@ const state = {
   examHistory: persisted.examHistory || {},
   stepProgress: persisted.stepProgress || {},
   lastExamItemIds: persisted.lastExamItemIds || {},
+  listHearCounts: {},
   lastFinalExamDetail: persisted.lastFinalExamDetail,
   syncUrl: querySyncUrl || persisted.syncUrl,
   syncStatus: "idle", // "idle" | "syncing" | "synced" | "error"
@@ -1968,6 +1969,18 @@ function renderFlashcards() {
   markFlashcardSeen(lesson, item.id);
 }
 
+function getListHearCounts(itemId) {
+  if (!state.listHearCounts[itemId] || typeof state.listHearCounts[itemId] !== "object") {
+    state.listHearCounts[itemId] = { word: 0, example: 0 };
+  }
+  return state.listHearCounts[itemId];
+}
+
+function isListMasterUnlocked(itemId) {
+  const counts = getListHearCounts(itemId);
+  return counts.word >= 2 && counts.example >= 2;
+}
+
 function createListRow(item, lesson) {
   const row = document.createElement("article");
   row.className = "list-row";
@@ -2004,6 +2017,8 @@ function createListRow(item, lesson) {
 
   top.append(ko);
 
+  const counts = getListHearCounts(item.id);
+
   const exWrap = document.createElement("div");
   exWrap.className = "list-example-wrap";
 
@@ -2018,8 +2033,39 @@ function createListRow(item, lesson) {
   exSpeakBtn.type = "button";
   exSpeakBtn.className = "mini-speak-btn";
   exSpeakBtn.dataset.speakId = `ex-${item.id}`;
-  exSpeakBtn.textContent = "예문 듣기";
+
+  const updateAudioButtonsAndMaster = () => {
+    const isMastered = state.masteredSet.has(item.id);
+    const unlocked = isListMasterUnlocked(item.id);
+    exSpeakBtn.textContent =
+      counts.example >= 2
+        ? "예문 듣기 ✓"
+        : counts.example > 0
+        ? `예문 듣기 (${counts.example}/2)`
+        : "예문 듣기";
+
+    masterBtn.classList.toggle("is-mastered", isMastered);
+    if (isMastered) {
+      masterBtn.disabled = false;
+      masterBtn.classList.remove("is-locked");
+      masterBtn.textContent = "외움 ✓";
+      masterBtn.title = "누르면 외움 해제";
+    } else if (unlocked) {
+      masterBtn.disabled = false;
+      masterBtn.classList.remove("is-locked");
+      masterBtn.textContent = "외웠어요";
+      masterBtn.title = "외운 카드로 표시";
+    } else {
+      masterBtn.disabled = true;
+      masterBtn.classList.add("is-locked");
+      masterBtn.textContent = `외웠어요 (${Math.min(2, counts.word)}/2 · 예문 ${Math.min(2, counts.example)}/2)`;
+      masterBtn.title = "단어 발음 2번 + 예문 듣기 2번을 눌러야 활성화돼요";
+    }
+  };
+
   exSpeakBtn.addEventListener("click", () => {
+    counts.example += 1;
+    updateAudioButtonsAndMaster();
     speakSingle(item.exampleEn, `ex-${item.id}`);
   });
 
@@ -2042,6 +2088,8 @@ function createListRow(item, lesson) {
   speakBtn.innerHTML =
     '<svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zm4.5 2.5a6.5 6.5 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   speakBtn.addEventListener("click", () => {
+    counts.word += 1;
+    updateAudioButtonsAndMaster();
     speakSingle(item.en, `row-${item.id}`);
     markListItemHeard(lesson || getActiveLesson(), item.id);
   });
@@ -2049,12 +2097,11 @@ function createListRow(item, lesson) {
   const masterBtn = document.createElement("button");
   masterBtn.type = "button";
   masterBtn.className = "row-master-btn";
-  const isMastered = state.masteredSet.has(item.id);
-  masterBtn.classList.toggle("is-mastered", isMastered);
-  masterBtn.textContent = isMastered ? "외움 ✓" : "외웠어요";
   masterBtn.addEventListener("click", () => {
     toggleMasteredFromList(item.id);
   });
+
+  updateAudioButtonsAndMaster();
 
   actions.append(speakBtn, masterBtn);
   row.append(thumb, main, actions);
@@ -5213,6 +5260,9 @@ function markCurrentCard(status) {
 }
 
 function toggleMasteredFromList(itemId) {
+  if (!state.masteredSet.has(itemId) && !isListMasterUnlocked(itemId)) {
+    return;
+  }
   const patch = {};
   if (state.masteredSet.has(itemId)) {
     state.masteredSet.delete(itemId);
