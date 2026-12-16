@@ -3698,6 +3698,47 @@ button:focus-visible,
   font-size: 0.78rem;
 }
 
+/* Compact Speed Toggle next to Study Tabs */
+.study-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.study-tabs-bar .mode-tabs {
+  margin-bottom: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.rate-toggle-pill {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.rate-toggle-pill:hover {
+  border-color: var(--border-strong);
+}
+
+.rate-toggle-pill.is-slow {
+  background: var(--unit-accent-soft);
+  border-color: var(--unit-accent);
+  color: var(--unit-accent-ink);
+}
+
+
 
 
 

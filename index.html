@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=21" />
+  <link rel="stylesheet" href="./styles.css?v=22" />
 </head>
 <body>
   <div class="app-shell">
@@ -91,18 +91,6 @@
             </div>
             <div class="progress-track" aria-hidden="true">
               <div class="progress-fill" id="total-progress-fill"></div>
-            </div>
-          </div>
-
-          <div class="speed-control" role="group" aria-label="발음 듣기 속도">
-            <span class="speed-label">발음 속도</span>
-            <div class="speed-buttons">
-              <button type="button" class="speed-btn" id="btn-rate-slow" data-rate="0.75">
-                천천히 0.75x
-              </button>
-              <button type="button" class="speed-btn is-active" id="btn-rate-normal" data-rate="1">
-                보통 1.0x
-              </button>
             </div>
           </div>
         </div>
@@ -193,6 +181,7 @@
         </div>
       </section>
 
+      <div class="study-tabs-bar">
       <div class="mode-tabs" role="tablist" aria-label="학습 모드">
         <button
           type="button"
@@ -264,6 +253,16 @@
         >
           시험 기록
         </button>
+      </div>
+      <button
+        type="button"
+        class="rate-toggle-pill"
+        id="btn-rate-toggle"
+        aria-pressed="false"
+        title="누르면 발음 속도가 보통(1.0x) ↔ 천천히(0.75x)로 바뀌어요"
+      >
+        🔊 1.0x
+      </button>
       </div>
 
       <!-- 1. 플래시카드 뷰 -->
@@ -633,6 +632,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=19"></script>
+  <script type="module" src="./app.js?v=22"></script>
 </body>
 </html>

@@ -493,8 +493,7 @@ const els = {
   totalQuizScoreText: document.getElementById("total-quiz-score-text"),
   totalMasteredText: document.getElementById("total-mastered-text"),
   totalProgressFill: document.getElementById("total-progress-fill"),
-  btnRateSlow: document.getElementById("btn-rate-slow"),
-  btnRateNormal: document.getElementById("btn-rate-normal"),
+  btnRateToggle: document.getElementById("btn-rate-toggle"),
   syncStatusDot: document.getElementById("sync-status-dot"),
   syncStatusText: document.getElementById("sync-status-text"),
   btnSyncNow: document.getElementById("btn-sync-now"),
@@ -1642,8 +1641,12 @@ function renderHeaderAndNav() {
   els.totalMasteredText.textContent = `${totalMastered} / ${totalItems}`;
   els.totalProgressFill.style.width = `${totalPct}%`;
 
-  els.btnRateSlow.classList.toggle("is-active", state.rate === 0.75);
-  els.btnRateNormal.classList.toggle("is-active", state.rate === 1);
+  if (els.btnRateToggle) {
+    const isSlow = state.rate === 0.75;
+    els.btnRateToggle.classList.toggle("is-slow", isSlow);
+    els.btnRateToggle.setAttribute("aria-pressed", String(isSlow));
+    els.btnRateToggle.textContent = isSlow ? "🐢 0.75x" : "🔊 1.0x";
+  }
   els.toggleRepeat.checked = state.repeatTwice;
 
   renderSyncBar();
@@ -5566,14 +5569,8 @@ function handleClearSync() {
 }
 
 // Event Listeners
-els.btnRateSlow.addEventListener("click", () => {
-  state.rate = 0.75;
-  saveState();
-  renderHeaderAndNav();
-});
-
-els.btnRateNormal.addEventListener("click", () => {
-  state.rate = 1;
+els.btnRateToggle?.addEventListener("click", () => {
+  state.rate = state.rate === 0.75 ? 1 : 0.75;
   saveState();
   renderHeaderAndNav();
 });
