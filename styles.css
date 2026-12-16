@@ -2094,6 +2094,72 @@ button:focus-visible,
   margin: 0 auto;
 }
 
+.exam-range-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.exam-range-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--bg-paper);
+  border: 1.5px solid var(--border-line);
+  border-radius: var(--radius-md);
+  color: var(--ink-primary);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.exam-range-btn:hover {
+  border-color: var(--unit-accent);
+}
+
+.exam-range-btn.is-active {
+  border-color: var(--unit-accent);
+  background: var(--unit-tint, rgba(59, 130, 246, 0.08));
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.exam-range-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.exam-range-status {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.exam-range-btn.is-passed .exam-range-status {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.exam-range-btn.is-active:not(.is-locked):not(.is-passed) .exam-range-status {
+  background: var(--unit-accent);
+  color: #ffffff;
+}
+
+@media (max-width: 520px) {
+  .exam-range-btn {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 12px;
+    gap: 5px;
+  }
+}
+
 .exam-card {
   padding: 22px 20px;
   background: var(--bg-paper);
