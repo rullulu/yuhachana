@@ -1,4 +1,7 @@
-// Approachable fill-in-the-blank basic grammar quizzes for Level 1 & Level 2 (5 questions per unit = 60 total)
+import { YUHA_EXTRA_GRAMMAR } from "./yuha-extra-courses.js?v=23";
+import { CHANA_EXTRA_GRAMMAR } from "./chana-extra-courses.js?v=23";
+
+// Approachable fill-in-the-blank basic grammar quizzes (5 questions per unit)
 
 export const GRAMMAR_BY_LESSON = {
   // ================= LEVEL 1 =================
@@ -1117,8 +1120,17 @@ export const CHANA_GRAMMAR_BY_LESSON = {
 };
 
 export function getGrammarPack(studentId, lessonId) {
+  const wrapExtra = (arr) =>
+    Array.isArray(arr) && arr.length > 0
+      ? {
+          pointTitle: "핵심 문법 빈칸 연습",
+          oneLineTip: "문장의 흐름과 핵심 단어를 떠올리며 빈칸을 채워 보세요!",
+          questions: arr
+        }
+      : null;
+
   if (studentId === "chana") {
-    return CHANA_GRAMMAR_BY_LESSON[lessonId] || null;
+    return CHANA_GRAMMAR_BY_LESSON[lessonId] || wrapExtra(CHANA_EXTRA_GRAMMAR[lessonId]);
   }
-  return GRAMMAR_BY_LESSON[lessonId] || null;
+  return GRAMMAR_BY_LESSON[lessonId] || wrapExtra(YUHA_EXTRA_GRAMMAR[lessonId]);
 }

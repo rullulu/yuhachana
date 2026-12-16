@@ -1,8 +1,8 @@
-import { COURSES, LESSONS } from "./data.js?v=11";
-import { CHANA_COURSES } from "./chana-data.js?v=11";
-import { getGrammarPack } from "./grammar-data.js?v=11";
-import { renderSceneSvg } from "./visuals.js?v=11";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=11";
+import { COURSES, LESSONS } from "./data.js?v=23";
+import { CHANA_COURSES } from "./chana-data.js?v=23";
+import { getGrammarPack } from "./grammar-data.js?v=23";
+import { renderSceneSvg } from "./visuals.js?v=23";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=23";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -484,11 +484,7 @@ const els = {
   btnEnterChana: document.getElementById("btn-enter-chana"),
   appTitle: document.getElementById("app-title"),
   courseCaption: document.getElementById("course-caption"),
-  btnLevel1: document.getElementById("btn-level-1"),
-  btnLevel2: document.getElementById("btn-level-2"),
-  badgeLevel1: document.getElementById("badge-level-1"),
-  badgeLevel2: document.getElementById("badge-level-2"),
-  level2Name: document.getElementById("level-2-name"),
+  levelSwitcher: document.getElementById("level-switcher"),
   totalCheckedText: document.getElementById("total-checked-text"),
   totalQuizScoreText: document.getElementById("total-quiz-score-text"),
   totalMasteredText: document.getElementById("total-mastered-text"),
@@ -954,6 +950,35 @@ function isLessonUnlocked(lesson, course = getActiveCourse()) {
   if (idx <= 0) return true;
   const prevLesson = course.lessons[idx - 1];
   return isHomeworkChecked(prevLesson.id);
+}
+
+function isCoursePassed(course) {
+  if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return false;
+  const allLessonsChecked = getCheckedLessonsCount(course) === course.lessons.length;
+  if (!allLessonsChecked) return false;
+
+  const examSummary = state.quizResults[course.examId];
+  if (examSummary && examSummary.total > 0) {
+    const pct = Math.round((examSummary.bestScore / examSummary.total) * 100);
+    if (pct >= FINAL_EXAM_PASS_PCT) return true;
+  }
+
+  const historyMatches = Object.values(state.examHistory || {}).filter(
+    (h) => h && (h.courseId === course.id || h.examId === course.examId)
+  );
+  return historyMatches.some((h) => {
+    const pct = Number.isFinite(h.pct)
+      ? h.pct
+      : Math.round(((h.score || 0) / Math.max(1, h.total || 20)) * 100);
+    return pct >= FINAL_EXAM_PASS_PCT;
+  });
+}
+
+function isCourseUnlocked(course, courses = getActiveCourses()) {
+  if (!course || !Array.isArray(courses)) return true;
+  const idx = courses.findIndex((c) => c.id === course.id);
+  if (idx <= 0) return true;
+  return isCoursePassed(courses[idx - 1]);
 }
 
 let lockNoticeTimer = null;
@@ -1621,19 +1646,47 @@ function renderHeaderAndNav() {
     els.courseCaption.textContent = activeCourse.caption;
   }
 
-  const isLv1 = activeCourse.id === "level-1";
-  els.btnLevel1?.classList.toggle("is-active", isLv1);
-  els.btnLevel1?.setAttribute("aria-pressed", String(isLv1));
-  els.btnLevel2?.classList.toggle("is-active", !isLv1);
-  els.btnLevel2?.setAttribute("aria-pressed", String(!isLv1));
-  if (els.level2Name && activeCourses[1]) {
-    els.level2Name.textContent = activeCourses[1].badge;
-  }
-  if (els.badgeLevel1 && activeCourses[0]) {
-    els.badgeLevel1.textContent = `${getCheckedLessonsCount(activeCourses[0])} / ${activeCourses[0].lessons.length} 단원`;
-  }
-  if (els.badgeLevel2 && activeCourses[1]) {
-    els.badgeLevel2.textContent = `${getCheckedLessonsCount(activeCourses[1])} / ${activeCourses[1].lessons.length} 단원`;
+  if (els.levelSwitcher) {
+    els.levelSwitcher.innerHTML = "";
+    activeCourses.forEach((course, cIdx) => {
+      const unlocked = isCourseUnlocked(course, activeCourses);
+      const passed = isCoursePassed(course);
+      const isCurrent = course.id === activeCourse.id;
+      const doneUnits = getCheckedLessonsCount(course);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-switch-btn";
+      btn.classList.toggle("is-active", isCurrent);
+      btn.classList.toggle("is-locked", !unlocked);
+      btn.dataset.level = course.id;
+      btn.setAttribute("aria-pressed", String(isCurrent));
+      if (!unlocked) {
+        btn.setAttribute("aria-disabled", "true");
+      }
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "level-switch-name";
+      nameSpan.textContent = unlocked ? (passed ? `✓ ${course.badge}` : course.badge) : `🔒 ${course.badge}`;
+
+      const badgeSpan = document.createElement("span");
+      badgeSpan.className = "level-switch-badge";
+      badgeSpan.textContent = unlocked ? `${doneUnits} / ${course.lessons.length} 단원` : "잠김";
+
+      btn.append(nameSpan, badgeSpan);
+      btn.addEventListener("click", () => {
+        if (!unlocked) {
+          const prevCourse = activeCourses[cIdx - 1];
+          showLockNotice(
+            `🔒 ${prevCourse.badge}의 모든 단원 숙제와 종합 시험(90점 이상)을 통과해야 ${course.badge}이 열려요!`
+          );
+          return;
+        }
+        hideLockNotice();
+        selectLevel(course.id);
+      });
+      els.levelSwitcher.append(btn);
+    });
   }
 
   els.totalCheckedText.textContent = `${checkedCount} / ${courseLessons.length} 단원`;
@@ -3429,22 +3482,26 @@ function buildFinalExam() {
   const pickedQuestions = [];
   const usedIds = new Set();
 
-  // 3 questions per unit (18) + 2 extra questions from 2 shuffled units = 20 questions
+  // Distribute 20 questions across all units (6 units -> 3~4 each, 12 units -> 1~2 each)
+  const perLesson = Math.max(1, Math.floor(FINAL_EXAM_TOTAL_QUESTIONS / courseLessons.length));
+  const extraCount = Math.max(0, FINAL_EXAM_TOTAL_QUESTIONS - perLesson * courseLessons.length);
   const bonusLessonIds = new Set(
     shuffleArray(courseLessons)
-      .slice(0, Math.max(0, FINAL_EXAM_TOTAL_QUESTIONS - courseLessons.length * FINAL_EXAM_QUESTIONS_PER_UNIT))
+      .slice(0, extraCount)
       .map((l) => l.id)
   );
 
   courseLessons.forEach((lesson) => {
     const freshItems = lesson.items.filter((i) => !prevExamIds.has(i.id));
-    const sourceItems = freshItems.length >= 4 ? freshItems : lesson.items;
+    const sourceItems = freshItems.length >= 2 ? freshItems : lesson.items;
 
     const expressions = shuffleArray(sourceItems.filter((i) => i.type === "expression"));
     const words = shuffleArray(sourceItems.filter((i) => i.type === "word"));
-    const desiredCount =
-      FINAL_EXAM_QUESTIONS_PER_UNIT + (bonusLessonIds.has(lesson.id) ? 1 : 0);
-    const chosen = [...expressions.slice(0, 1), ...words.slice(0, desiredCount - 1)];
+    const desiredCount = perLesson + (bonusLessonIds.has(lesson.id) ? 1 : 0);
+    const chosen = [...expressions.slice(0, 1), ...words.slice(0, Math.max(0, desiredCount - 1))].slice(
+      0,
+      desiredCount
+    );
 
     if (chosen.length < desiredCount) {
       const remainingFresh = shuffleArray(freshItems).filter(
@@ -5257,8 +5314,10 @@ function selectStudent(studentId) {
 }
 
 function selectLevel(levelId) {
-  const course = getActiveCourses().find((c) => c.id === levelId);
+  const courses = getActiveCourses();
+  const course = courses.find((c) => c.id === levelId);
   if (!course || state.activeLevelId === course.id) return;
+  if (!isCourseUnlocked(course, courses)) return;
   stopSpeech();
   state.activeLevelId = course.id;
   state.activeLessonId = course.lessons[0].id;
@@ -5267,6 +5326,9 @@ function selectLevel(levelId) {
   state.grammar = null;
   state.quiz = null;
   state.exam = null;
+  if (!isTabUnlockedForLesson(state.activeMode, state.activeLessonId)) {
+    state.activeMode = "flashcards";
+  }
   resetCardOrderForLesson(false);
   saveState();
   renderAll();
@@ -5671,9 +5733,6 @@ els.btnResetUnit.addEventListener("click", () => {
   renderAll();
   sendFirebasePatch(patch);
 });
-
-els.btnLevel1?.addEventListener("click", () => selectLevel("level-1"));
-els.btnLevel2?.addEventListener("click", () => selectLevel("level-2"));
 
 els.btnCardModeNormal?.addEventListener("click", () => setCardStudyMode("normal"));
 els.btnCardModeImage?.addEventListener("click", () => setCardStudyMode("image"));

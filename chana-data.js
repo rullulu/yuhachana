@@ -1,4 +1,6 @@
-// 3rd-grade Chana curriculum (Level 1 + Level 2, 12 units, 144 items)
+import { CHANA_LEVEL2_EXTRA_LESSONS, CHANA_EXTRA_COURSES } from "./chana-extra-courses.js?v=23";
+
+// 3rd-grade Chana curriculum (Level 1 + Level 2-6)
 export const CHANA_COURSES = [
   {
     "id": "level-1",
@@ -1000,7 +1002,7 @@ export const CHANA_COURSES = [
     "id": "level-2",
     "badge": "Level 2 · 심화",
     "title": "3학년 심화 과정 (확장 표현)",
-    "caption": "초등학교 3학년 심화 · 확장 6단원",
+    "caption": "초등학교 3학년 심화 · 확장 12단원",
     "description": "시간, 날씨, 위치, 스포츠, 감정 표현까지 확장해 배워요.",
     "examId": "final-exam-lv2",
     "lessons": [
@@ -2039,3 +2041,6 @@ export const CHANA_COURSES = [
     ]
   }
 ];
+
+CHANA_COURSES[1].lessons.push(...CHANA_LEVEL2_EXTRA_LESSONS);
+CHANA_COURSES.push(...CHANA_EXTRA_COURSES);

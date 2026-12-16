@@ -672,7 +672,7 @@ button:focus-visible,
 /* Level Switcher Bar */
 .level-switcher {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   max-width: var(--max-width, 960px);
   margin: 0 auto 12px;
@@ -686,17 +686,22 @@ button:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 14px;
+  gap: 6px;
+  min-height: 42px;
+  padding: 7px 12px;
   border-radius: calc(var(--radius-lg) - 4px);
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.level-switch-btn.is-locked {
+  opacity: 0.58;
+  cursor: not-allowed;
 }
 
 .level-switch-btn:hover {
@@ -3042,7 +3047,7 @@ button:focus-visible,
   }
 
   .level-switcher {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .toolbar-actions {

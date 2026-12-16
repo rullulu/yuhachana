@@ -1,3 +1,5 @@
+import { YUHA_LEVEL2_EXTRA_LESSONS, YUHA_EXTRA_COURSES } from "./yuha-extra-courses.js?v=23";
+
 export const LESSONS = [
   {
     id: "lesson-1",
@@ -1841,9 +1843,10 @@ export const COURSES = [
     id: "level-2",
     badge: "Level 2 · 심화",
     title: "5학년 심화 과정 (A1~A2)",
-    caption: "초등학교 5학년 심화 · 확장 6단원 (A1~A2)",
-    description: "길 안내, 빈도, 아픈 증상, 비교, 미래 계획까지 확장 표현을 배워요.",
+    caption: "초등학교 5학년 심화 · 확장 12단원 (A1~A2)",
+    description: "길 안내, 빈도, 아픈 증상, 비교, 미래 계획, 방학·규칙·새해 표현까지 12단원을 배워요.",
     examId: "final-exam-lv2",
-    lessons: LESSONS_L2
-  }
+    lessons: [...LESSONS_L2, ...YUHA_LEVEL2_EXTRA_LESSONS]
+  },
+  ...YUHA_EXTRA_COURSES
 ];
