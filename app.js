@@ -1,8 +1,8 @@
-import { COURSES, LESSONS } from "./data.js?v=24";
-import { CHANA_COURSES } from "./chana-data.js?v=24";
-import { getGrammarPack } from "./grammar-data.js?v=24";
-import { renderSceneSvg } from "./visuals.js?v=24";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=24";
+import { COURSES, LESSONS } from "./data.js?v=25";
+import { CHANA_COURSES } from "./chana-data.js?v=25";
+import { getGrammarPack } from "./grammar-data.js?v=25";
+import { renderSceneSvg } from "./visuals.js?v=25";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=25";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -93,6 +93,10 @@ function sanitizeStepProgress(raw) {
       listDone: Boolean(entry.listDone),
       sentencesDone: Boolean(entry.sentencesDone),
       grammarDone: Boolean(entry.grammarDone),
+      flashcardsDoneAt: typeof entry.flashcardsDoneAt === "string" ? entry.flashcardsDoneAt : null,
+      listDoneAt: typeof entry.listDoneAt === "string" ? entry.listDoneAt : null,
+      sentencesDoneAt: typeof entry.sentencesDoneAt === "string" ? entry.sentencesDoneAt : null,
+      grammarDoneAt: typeof entry.grammarDoneAt === "string" ? entry.grammarDoneAt : null,
       seenCardIds: Array.isArray(entry.seenCardIds)
         ? entry.seenCardIds.filter((id) => typeof id === "string")
         : [],
@@ -833,14 +837,22 @@ function applyFirebaseTreeToState(tree) {
 function getLessonStepState(lessonId) {
   const raw = state.stepProgress[lessonId] || {};
   const hwDone = Boolean(state.homeworkChecks[lessonId] && state.homeworkChecks[lessonId].checked);
-  const grammarDoneByResult = Boolean(
-    state.quizResults[`grammar-${lessonId}`] && !state.quizResults[`grammar-${lessonId}`].inProgress
-  );
+  const grammarResult = state.quizResults[`grammar-${lessonId}`];
+  const grammarDoneByResult = Boolean(grammarResult && !grammarResult.inProgress);
   return {
     flashcardsDone: hwDone || Boolean(raw.flashcardsDone),
     listDone: hwDone || Boolean(raw.listDone),
     sentencesDone: hwDone || Boolean(raw.sentencesDone),
     grammarDone: hwDone || Boolean(raw.grammarDone) || grammarDoneByResult,
+    flashcardsDoneAt: typeof raw.flashcardsDoneAt === "string" ? raw.flashcardsDoneAt : null,
+    listDoneAt: typeof raw.listDoneAt === "string" ? raw.listDoneAt : null,
+    sentencesDoneAt: typeof raw.sentencesDoneAt === "string" ? raw.sentencesDoneAt : null,
+    grammarDoneAt:
+      typeof raw.grammarDoneAt === "string"
+        ? raw.grammarDoneAt
+        : grammarDoneByResult && typeof grammarResult.updatedAt === "string"
+        ? grammarResult.updatedAt
+        : null,
     seenCardIds: Array.isArray(raw.seenCardIds) ? raw.seenCardIds : [],
     heardItemIds: Array.isArray(raw.heardItemIds) ? raw.heardItemIds : []
   };
@@ -853,6 +865,10 @@ function ensureStepEntry(lessonId) {
       listDone: false,
       sentencesDone: false,
       grammarDone: false,
+      flashcardsDoneAt: null,
+      listDoneAt: null,
+      sentencesDoneAt: null,
+      grammarDoneAt: null,
       seenCardIds: [],
       heardItemIds: []
     };
@@ -870,6 +886,7 @@ function markFlashcardSeen(lesson, itemId) {
   }
   if (!entry.flashcardsDone && entry.seenCardIds.length >= lesson.items.length) {
     entry.flashcardsDone = true;
+    entry.flashcardsDoneAt = new Date().toISOString();
     changed = true;
   }
   if (changed) {
@@ -889,6 +906,7 @@ function markListItemHeard(lesson, itemId) {
   }
   if (!entry.listDone && entry.heardItemIds.length >= lesson.items.length) {
     entry.listDone = true;
+    entry.listDoneAt = new Date().toISOString();
     changed = true;
   }
   if (changed) {
@@ -903,6 +921,9 @@ function markListStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
   entry.listDone = true;
+  if (!entry.listDoneAt) {
+    entry.listDoneAt = new Date().toISOString();
+  }
   entry.heardItemIds = lesson.items.map((i) => i.id);
   saveState();
   updateListStepUI();
@@ -913,8 +934,11 @@ function markListStepComplete(lesson) {
 function markSentencesStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
-  if (entry.sentencesDone) return;
+  if (entry.sentencesDone && entry.sentencesDoneAt) return;
   entry.sentencesDone = true;
+  if (!entry.sentencesDoneAt) {
+    entry.sentencesDoneAt = new Date().toISOString();
+  }
   saveState();
   renderModeTabs();
   sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
@@ -923,8 +947,11 @@ function markSentencesStepComplete(lesson) {
 function markGrammarStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
-  if (entry.grammarDone) return;
+  if (entry.grammarDone && entry.grammarDoneAt) return;
   entry.grammarDone = true;
+  if (!entry.grammarDoneAt) {
+    entry.grammarDoneAt = new Date().toISOString();
+  }
   saveState();
   renderModeTabs();
   sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
@@ -1013,6 +1040,12 @@ function buildFullMergePatch() {
     const entry = state.examHistory[recordId];
     if (entry && typeof entry === "object") {
       patch[`examHistory/${recordId}`] = entry;
+    }
+  });
+  Object.keys(state.stepProgress || {}).forEach((lessonId) => {
+    const entry = state.stepProgress[lessonId];
+    if (entry && typeof entry === "object") {
+      patch[`stepProgress/${lessonId}`] = entry;
     }
   });
   state.masteredSet.forEach((itemId) => {
@@ -1863,6 +1896,17 @@ function renderHeaderAndNav() {
       btn.append(scoreCaption);
     }
 
+    const hwCheckEntry = state.homeworkChecks[lesson.id];
+    if (isChecked && hwCheckEntry && hwCheckEntry.checkedAt) {
+      const doneTimeStr = formatShortTime(hwCheckEntry.checkedAt);
+      if (doneTimeStr) {
+        const timeCaption = document.createElement("span");
+        timeCaption.className = "lesson-btn-time";
+        timeCaption.textContent = `완료 ${doneTimeStr}`;
+        btn.append(timeCaption);
+      }
+    }
+
     btn.addEventListener("click", () => {
       if (!unlocked) {
         const prevLesson = courseLessons[lessonIdx - 1];
@@ -1971,6 +2015,22 @@ function updateRecordsTabLabel() {
   els.tabRecords.textContent = count > 0 ? `시험 기록 (${count})` : "시험 기록";
 }
 
+function setModeTabContent(tabEl, labelText, completedAtIso = null) {
+  if (!tabEl) return;
+  const timeStr = completedAtIso ? formatShortTime(completedAtIso) : "";
+  tabEl.innerHTML = "";
+  const labelSpan = document.createElement("span");
+  labelSpan.className = "mode-tab-label";
+  labelSpan.textContent = labelText;
+  tabEl.append(labelSpan);
+  if (timeStr) {
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "mode-tab-time";
+    timeSpan.textContent = timeStr;
+    tabEl.append(timeSpan);
+  }
+}
+
 function renderModeTabs() {
   updateExamTabLabel();
   updateRecordsTabLabel();
@@ -1978,43 +2038,48 @@ function renderModeTabs() {
   const steps = getLessonStepState(lesson.id);
 
   if (els.tabFlashcards) {
-    els.tabFlashcards.textContent = steps.flashcardsDone ? "✓ 플래시카드" : "플래시카드";
+    setModeTabContent(
+      els.tabFlashcards,
+      steps.flashcardsDone ? "✓ 플래시카드" : "플래시카드",
+      steps.flashcardsDone ? steps.flashcardsDoneAt : null
+    );
   }
   if (els.tabList) {
     const unlocked = isTabUnlockedForLesson("list", lesson.id);
-    els.tabList.textContent = !unlocked
-      ? "🔒 발음·목록 듣기"
-      : steps.listDone
-      ? "✓ 발음·목록 듣기"
-      : "발음·목록 듣기";
+    setModeTabContent(
+      els.tabList,
+      !unlocked ? "🔒 발음·목록 듣기" : steps.listDone ? "✓ 발음·목록 듣기" : "발음·목록 듣기",
+      unlocked && steps.listDone ? steps.listDoneAt : null
+    );
     els.tabList.classList.toggle("is-locked", !unlocked);
   }
   if (els.tabSentences) {
     const unlocked = isTabUnlockedForLesson("sentences", lesson.id);
-    els.tabSentences.textContent = !unlocked
-      ? "🔒 문장 만들기"
-      : steps.sentencesDone
-      ? "✓ 문장 만들기"
-      : "문장 만들기";
+    setModeTabContent(
+      els.tabSentences,
+      !unlocked ? "🔒 문장 만들기" : steps.sentencesDone ? "✓ 문장 만들기" : "문장 만들기",
+      unlocked && steps.sentencesDone ? steps.sentencesDoneAt : null
+    );
     els.tabSentences.classList.toggle("is-locked", !unlocked);
   }
   if (els.tabGrammar) {
     const unlocked = isTabUnlockedForLesson("grammar", lesson.id);
-    els.tabGrammar.textContent = !unlocked
-      ? "🔒 기초 문법"
-      : steps.grammarDone
-      ? "✓ 기초 문법"
-      : "기초 문법";
+    setModeTabContent(
+      els.tabGrammar,
+      !unlocked ? "🔒 기초 문법" : steps.grammarDone ? "✓ 기초 문법" : "기초 문법",
+      unlocked && steps.grammarDone ? steps.grammarDoneAt : null
+    );
     els.tabGrammar.classList.toggle("is-locked", !unlocked);
   }
   if (els.tabQuiz) {
     const unlocked = isTabUnlockedForLesson("quiz", lesson.id);
-    const hwDone = isHomeworkChecked(lesson.id);
-    els.tabQuiz.textContent = !unlocked
-      ? "🔒 숙제 확인"
-      : hwDone
-      ? "✓ 숙제 확인"
-      : "숙제 확인";
+    const hwEntry = state.homeworkChecks[lesson.id];
+    const hwDone = Boolean(hwEntry && hwEntry.checked);
+    setModeTabContent(
+      els.tabQuiz,
+      !unlocked ? "🔒 숙제 확인" : hwDone ? "✓ 숙제 확인" : "숙제 확인",
+      unlocked && hwDone ? hwEntry.checkedAt : null
+    );
     els.tabQuiz.classList.toggle("is-locked", !unlocked);
   }
 
@@ -3286,6 +3351,7 @@ function renderQuizPanel() {
     saveState();
     renderHeaderAndNav();
     renderUnitBanner();
+    renderModeTabs();
     speakSingle(q.target.en, "quiz-prompt");
     renderQuizPanel();
     sendFirebasePatch(patch);
@@ -5636,7 +5702,7 @@ function toggleHomeworkCheck(lessonId, source = "직접 체크") {
   saveState();
   renderHeaderAndNav();
   renderUnitBanner();
-  updateExamTabLabel();
+  renderModeTabs();
   if (state.activeMode === "quiz") {
     renderHomeworkChecklistBoard();
   } else if (state.activeMode === "exam") {

@@ -382,6 +382,21 @@ button:focus-visible,
   line-height: 1.2;
 }
 
+.lesson-btn-time {
+  font-family: var(--font-en);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.lesson-btn.is-active .lesson-btn-time {
+  color: var(--unit-accent-ink);
+  opacity: 0.85;
+}
+
 .lesson-btn-check {
   display: inline-flex;
   align-items: center;
@@ -593,15 +608,37 @@ button:focus-visible,
 }
 
 .mode-tab {
-  min-height: 44px;
-  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 46px;
+  padding: 6px 4px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink-secondary);
+  line-height: 1.2;
   transition: background-color 160ms ease, color 160ms ease;
+}
+
+.mode-tab-label {
+  display: block;
+  line-height: 1.2;
+}
+
+.mode-tab-time {
+  display: block;
+  font-family: var(--font-en);
+  font-size: 0.64rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .mode-tab:hover {
@@ -612,6 +649,11 @@ button:focus-visible,
   background: var(--bg-surface);
   color: var(--ink-primary);
   box-shadow: 0 1px 4px hsla(220, 25%, 15%, 0.1);
+}
+
+.mode-tab.is-active .mode-tab-time {
+  color: var(--unit-accent-ink);
+  opacity: 0.88;
 }
 
 /* Student Switcher Bar */
