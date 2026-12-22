@@ -1,9 +1,9 @@
-import { COURSES, LESSONS } from "./data.js?v=26";
-import { CHANA_COURSES } from "./chana-data.js?v=26";
-import { getGrammarPack } from "./grammar-data.js?v=26";
-import { renderSceneSvg } from "./visuals.js?v=26";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=26";
-import { getExpressionPatternHint } from "./expression-hints.js?v=26";
+import { COURSES, LESSONS } from "./data.js?v=27";
+import { CHANA_COURSES } from "./chana-data.js?v=27";
+import { getGrammarPack } from "./grammar-data.js?v=27";
+import { renderSceneSvg } from "./visuals.js?v=27";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=27";
+import { getExpressionPatternHint } from "./expression-hints.js?v=27";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -14,6 +14,8 @@ const FINAL_EXAM_PASSWORD = "1234";
 const FINAL_EXAM_QUESTIONS_PER_UNIT = 3;
 const FINAL_EXAM_TOTAL_QUESTIONS = 20;
 const FINAL_EXAM_PASS_PCT = 90;
+const MINI_EXAM_TOTAL_QUESTIONS = 12;
+const MINI_EXAM_PASS_PCT = 80;
 
 const STUDENTS = {
   yuha: {
@@ -294,12 +296,17 @@ function sanitizeExamHistory(raw) {
     const total = clampInt(entry.total, 1, 50, 18);
     const score = clampInt(entry.score, 0, total, 0);
     const pct = clampInt(entry.pct, 0, 100, Math.round((score / Math.max(1, total)) * 100));
+    const examIdStr = typeof entry.examId === "string" ? entry.examId : FINAL_EXAM_ID;
+    const defaultPassPct = examIdStr.includes("-mini-")
+      ? MINI_EXAM_PASS_PCT
+      : FINAL_EXAM_PASS_PCT;
     result[recordId] = {
       id: typeof entry.id === "string" ? entry.id : recordId,
       courseId: typeof entry.courseId === "string" ? entry.courseId : "level-1",
       courseBadge: typeof entry.courseBadge === "string" ? entry.courseBadge : "Level 1 · 기본",
       courseTitle: typeof entry.courseTitle === "string" ? entry.courseTitle : "종합 시험",
-      examId: typeof entry.examId === "string" ? entry.examId : FINAL_EXAM_ID,
+      examId: examIdStr,
+      passPct: clampInt(entry.passPct, 50, 100, defaultPassPct),
       score,
       total,
       pct,
@@ -975,12 +982,34 @@ function isTabUnlockedForLesson(mode, lessonId) {
   return true;
 }
 
+function getRequiredMiniExamBeforeLesson(lesson, course = getActiveCourse()) {
+  if (!lesson || !course || !Array.isArray(course.lessons)) return null;
+  const idx = course.lessons.findIndex((l) => l.id === lesson.id);
+  if (idx < 2 || idx % 2 !== 0) return null;
+  const prevFirst = course.lessons[idx - 2];
+  const prevSecond = course.lessons[idx - 1];
+  if (!prevFirst || !prevSecond) return null;
+  const expectedId = `${course.examId}-mini-${prevFirst.number}-${prevSecond.number}`;
+  return getCourseExamConfigs(course).find((cfg) => cfg.examId === expectedId) || null;
+}
+
 function isLessonUnlocked(lesson, course = getActiveCourse()) {
   if (!lesson || !course || !Array.isArray(course.lessons)) return true;
   const idx = course.lessons.findIndex((l) => l.id === lesson.id);
   if (idx <= 0) return true;
+
+  // Preserve existing progress: already checked lessons, earlier lessons before any checked lesson, or already passed levels stay unlocked
+  if (isHomeworkChecked(lesson.id)) return true;
+  if (course.lessons.slice(idx + 1).some((later) => isHomeworkChecked(later.id))) return true;
+  if (isCoursePassed(course)) return true;
+
   const prevLesson = course.lessons[idx - 1];
-  return isHomeworkChecked(prevLesson.id);
+  if (!isHomeworkChecked(prevLesson.id)) return false;
+
+  const requiredMini = getRequiredMiniExamBeforeLesson(lesson, course);
+  if (requiredMini && !isExamConfigPassed(requiredMini)) return false;
+
+  return true;
 }
 
 function isCoursePassed(course) {
@@ -988,9 +1017,9 @@ function isCoursePassed(course) {
   const allLessonsChecked = getCheckedLessonsCount(course) === course.lessons.length;
   if (!allLessonsChecked) return false;
 
-  const configs = getCourseExamConfigs(course);
-  if (configs.length === 0) return false;
-  return configs.every((cfg) => isExamConfigPassed(cfg));
+  const majorConfigs = getCourseMajorExamConfigs(course);
+  if (majorConfigs.length === 0) return false;
+  return majorConfigs.every((cfg) => isExamConfigPassed(cfg));
 }
 
 function isCourseUnlocked(course, courses = getActiveCourses()) {
@@ -1574,8 +1603,48 @@ function getActiveLessons(course = getActiveCourse()) {
   return course.lessons;
 }
 
-function getCourseExamConfigs(course = getActiveCourse()) {
+function getCourseMiniExamConfigs(course = getActiveCourse()) {
+  if (!course || !Array.isArray(course.lessons) || course.lessons.length < 2) return [];
+  const minis = [];
+  for (let i = 0; i < course.lessons.length; i += 2) {
+    const pair = course.lessons.slice(i, i + 2);
+    if (pair.length < 2) break;
+    const startNum = pair[0].number;
+    const endNum = pair[pair.length - 1].number;
+    const rangeLabel = `${startNum}~${endNum}단원`;
+    minis.push({
+      examId: `${course.examId}-mini-${startNum}-${endNum}`,
+      courseId: course.id,
+      kind: "mini",
+      shortTitle: `${rangeLabel} 쪽지시험`,
+      title: `${rangeLabel} 쪽지시험`,
+      kicker: `${course.badge} 단어·숙어 쪽지시험`,
+      readyKicker: `${course.badge} ${rangeLabel} 완료!`,
+      readyTitle: `${rangeLabel} 쪽지시험 준비 완료`,
+      readyDesc: `${rangeLabel}을 모두 끝냈어요! 단어와 핵심 표현(숙어) 위주 ${MINI_EXAM_TOTAL_QUESTIONS}문제를 바로 풀어 보세요.`,
+      lockDesc: `이 레벨의 ${startNum}단원과 ${endNum}단원 숙제 확인 체크를 모두 완료하면 쪽지시험을 볼 수 있어요.`,
+      rangeLabel,
+      lessons: pair,
+      questionCount: MINI_EXAM_TOTAL_QUESTIONS,
+      passPct: MINI_EXAM_PASS_PCT,
+      requiresPassword: false,
+      metaChips: [
+        `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (단어 · 숙어·표현 위주)`,
+        "뜻 · 듣기 · 그림 · 스펠링 쓰기",
+        `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+      ]
+    });
+  }
+  return minis;
+}
+
+function getCourseMajorExamConfigs(course = getActiveCourse()) {
   if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return [];
+  const majorMetaChips = [
+    `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (객관식 · 주관식)`,
+    "듣기 · 뜻 · 그림 · 스펠링 · 문장",
+    `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
+  ];
   if (course.lessons.length <= 6) {
     return [
       {
@@ -1592,7 +1661,11 @@ function getCourseExamConfigs(course = getActiveCourse()) {
         lockDesc:
           "이 레벨의 1단원부터 6단원까지 숙제 확인 체크를 모두 완료하면 시험을 볼 수 있어요.",
         rangeLabel: "1~6단원",
-        lessons: course.lessons
+        lessons: course.lessons,
+        questionCount: FINAL_EXAM_TOTAL_QUESTIONS,
+        passPct: FINAL_EXAM_PASS_PCT,
+        requiresPassword: true,
+        metaChips: majorMetaChips
       }
     ];
   }
@@ -1618,7 +1691,11 @@ function getCourseExamConfigs(course = getActiveCourse()) {
       lockDesc:
         "이 레벨의 1단원부터 6단원까지 숙제 확인 체크를 모두 완료하면 중간고사를 볼 수 있어요.",
       rangeLabel: "1~6단원",
-      lessons: midLessons
+      lessons: midLessons,
+      questionCount: FINAL_EXAM_TOTAL_QUESTIONS,
+      passPct: FINAL_EXAM_PASS_PCT,
+      requiresPassword: true,
+      metaChips: majorMetaChips
     },
     {
       examId: course.examId,
@@ -1632,9 +1709,18 @@ function getCourseExamConfigs(course = getActiveCourse()) {
       readyDesc: `${finalRange}을 모두 끝냈어요! 부모님과 함께 비밀번호를 입력하고 기말고사를 시작해 보세요.`,
       lockDesc: `이 레벨의 ${firstNum}단원부터 ${lastNum}단원까지 숙제 확인 체크를 모두 완료하면 기말고사를 볼 수 있어요.`,
       rangeLabel: finalRange,
-      lessons: finalLessons
+      lessons: finalLessons,
+      questionCount: FINAL_EXAM_TOTAL_QUESTIONS,
+      passPct: FINAL_EXAM_PASS_PCT,
+      requiresPassword: true,
+      metaChips: majorMetaChips
     }
   ];
+}
+
+function getCourseExamConfigs(course = getActiveCourse()) {
+  if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return [];
+  return [...getCourseMiniExamConfigs(course), ...getCourseMajorExamConfigs(course)];
 }
 
 function isExamConfigUnlocked(examConfig) {
@@ -1646,10 +1732,11 @@ function isExamConfigUnlocked(examConfig) {
 
 function isExamConfigPassed(examConfig) {
   if (!examConfig) return false;
+  const passPct = examConfig.passPct || FINAL_EXAM_PASS_PCT;
   const examSummary = state.quizResults[examConfig.examId];
   if (examSummary && examSummary.total > 0) {
     const pct = Math.round((examSummary.bestScore / examSummary.total) * 100);
-    if (pct >= FINAL_EXAM_PASS_PCT) return true;
+    if (pct >= passPct) return true;
   }
 
   const historyMatches = Object.values(state.examHistory || {}).filter((h) => {
@@ -1660,8 +1747,8 @@ function isExamConfigPassed(examConfig) {
   return historyMatches.some((h) => {
     const pct = Number.isFinite(h.pct)
       ? h.pct
-      : Math.round(((h.score || 0) / Math.max(1, h.total || 20)) * 100);
-    return pct >= FINAL_EXAM_PASS_PCT;
+      : Math.round(((h.score || 0) / Math.max(1, h.total || examConfig.questionCount || 20)) * 100);
+    return pct >= passPct;
   });
 }
 
@@ -1672,12 +1759,18 @@ function getActiveExamConfig(course = getActiveCourse()) {
     const matched = configs.find((cfg) => cfg.examId === state.activeExamId);
     if (matched) return matched;
   }
-  const unlockedUnpassed = configs.find(
+  const majorConfigs = getCourseMajorExamConfigs(course);
+  const miniConfigs = getCourseMiniExamConfigs(course);
+  const unlockedUnpassedMini = miniConfigs.find(
     (cfg) => isExamConfigUnlocked(cfg) && !isExamConfigPassed(cfg)
   );
-  if (unlockedUnpassed) return unlockedUnpassed;
-  const firstUnlocked = configs.find((cfg) => isExamConfigUnlocked(cfg));
-  return firstUnlocked || configs[0];
+  if (unlockedUnpassedMini) return unlockedUnpassedMini;
+  const unlockedUnpassedMajor = majorConfigs.find(
+    (cfg) => isExamConfigUnlocked(cfg) && !isExamConfigPassed(cfg)
+  );
+  if (unlockedUnpassedMajor) return unlockedUnpassedMajor;
+  const firstUnlocked = [...majorConfigs, ...miniConfigs].find((cfg) => isExamConfigUnlocked(cfg));
+  return firstUnlocked || miniConfigs[0] || configs[0];
 }
 
 function getActiveExamId(course = getActiveCourse()) {
@@ -1913,9 +2006,21 @@ function renderHeaderAndNav() {
     btn.addEventListener("click", () => {
       if (!unlocked) {
         const prevLesson = courseLessons[lessonIdx - 1];
-        showLockNotice(
-          `🔒 Lesson ${prevLesson.number} (${prevLesson.titleKo}) 숙제까지 완료해야 Lesson ${lesson.number}이 열려요!`
-        );
+        const requiredMini = getRequiredMiniExamBeforeLesson(lesson, activeCourse);
+        if (prevLesson && !isHomeworkChecked(prevLesson.id)) {
+          showLockNotice(
+            `🔒 Lesson ${prevLesson.number} (${prevLesson.titleKo}) 숙제까지 완료해야 Lesson ${lesson.number}이 열려요!`
+          );
+        } else if (requiredMini && !isExamConfigPassed(requiredMini)) {
+          state.activeExamId = requiredMini.examId;
+          showLockNotice(
+            `🔒 ${requiredMini.title}(${requiredMini.passPct}점 이상)을 합격해야 Lesson ${lesson.number}이 열려요! [쪽지·시험] 탭에서 바로 응시해 보세요.`
+          );
+        } else if (prevLesson) {
+          showLockNotice(
+            `🔒 Lesson ${prevLesson.number} (${prevLesson.titleKo}) 완료 후 Lesson ${lesson.number}이 열려요!`
+          );
+        }
         return;
       }
       hideLockNotice();
@@ -1982,34 +2087,30 @@ function isFinalExamUnlockedByLessons(course = getActiveCourse()) {
 function updateExamTabLabel() {
   if (!els.tabExam) return;
   const activeCourse = getActiveCourse();
-  const configs = getCourseExamConfigs(activeCourse);
-  if (configs.length > 1) {
-    const unlockedCount = configs.filter((cfg) => isExamConfigUnlocked(cfg)).length;
-    const passedCount = configs.filter((cfg) => isExamConfigPassed(cfg)).length;
-    if (passedCount === configs.length) {
-      els.tabExam.textContent = "중간·기말 (완료)";
-    } else if (passedCount > 0) {
-      els.tabExam.textContent = `중간·기말 (${passedCount}/${configs.length} 합격)`;
-    } else if (unlockedCount > 0) {
-      els.tabExam.textContent = "중간·기말 시험";
-    } else {
-      els.tabExam.textContent = "🔒 중간·기말 시험";
-    }
+  const miniConfigs = getCourseMiniExamConfigs(activeCourse);
+  const majorConfigs = getCourseMajorExamConfigs(activeCourse);
+  const readyMini = miniConfigs.find((cfg) => isExamConfigUnlocked(cfg) && !isExamConfigPassed(cfg));
+  const readyMajor = majorConfigs.find((cfg) => isExamConfigUnlocked(cfg) && !isExamConfigPassed(cfg));
+  const anyUnlocked = [...miniConfigs, ...majorConfigs].some((cfg) => isExamConfigUnlocked(cfg));
+  const allMajorPassed = majorConfigs.length > 0 && majorConfigs.every((cfg) => isExamConfigPassed(cfg));
+
+  if (readyMini) {
+    els.tabExam.textContent = "📝 쪽지·시험";
     return;
   }
-
-  const singleCfg = configs[0];
-  const examRecord = singleCfg ? state.quizResults[singleCfg.examId] : null;
-  const unlocked = singleCfg ? isExamConfigUnlocked(singleCfg) : false;
-  if (!unlocked) {
-    els.tabExam.textContent = examRecord
-      ? `🔒 종합 시험 (${examRecord.bestScore}/${examRecord.total})`
-      : "🔒 종합 시험";
-  } else if (examRecord) {
-    els.tabExam.textContent = `종합 시험 (${examRecord.bestScore}/${examRecord.total})`;
-  } else {
-    els.tabExam.textContent = "종합 시험";
+  if (readyMajor) {
+    els.tabExam.textContent = majorConfigs.length > 1 ? "중간·기말 시험" : "종합 시험";
+    return;
   }
+  if (allMajorPassed) {
+    els.tabExam.textContent = "쪽지·시험 (완료)";
+    return;
+  }
+  if (anyUnlocked) {
+    els.tabExam.textContent = "쪽지·정기 시험";
+    return;
+  }
+  els.tabExam.textContent = "🔒 쪽지·시험";
 }
 
 function updateRecordsTabLabel() {
@@ -3694,6 +3795,10 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
   const cfg = examConfig || getActiveExamConfig(activeCourse);
   const courseLessons = cfg ? cfg.lessons : activeCourse.lessons;
   const targetExamId = cfg ? cfg.examId : activeCourse.examId;
+  const isMini = Boolean(cfg && cfg.kind === "mini");
+  const targetTotal = cfg && cfg.questionCount ? cfg.questionCount : FINAL_EXAM_TOTAL_QUESTIONS;
+  const passPct = cfg && cfg.passPct ? cfg.passPct : FINAL_EXAM_PASS_PCT;
+  const requiresPassword = cfg ? cfg.requiresPassword !== false : true;
   const allItems = courseLessons.flatMap((l) => l.items);
   const prevExamIds = new Set(
     Array.isArray(state.lastExamItemIds[targetExamId])
@@ -3703,9 +3808,9 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
   const pickedQuestions = [];
   const usedIds = new Set();
 
-  // Distribute 20 questions across all units in this exam config (6 units -> 3~4 each)
-  const perLesson = Math.max(1, Math.floor(FINAL_EXAM_TOTAL_QUESTIONS / courseLessons.length));
-  const extraCount = Math.max(0, FINAL_EXAM_TOTAL_QUESTIONS - perLesson * courseLessons.length);
+  // Distribute targetTotal questions across all units (mini: 2 units -> 6 each; major: 6 units -> 3~4 each)
+  const perLesson = Math.max(1, Math.floor(targetTotal / courseLessons.length));
+  const extraCount = Math.max(0, targetTotal - perLesson * courseLessons.length);
   const bonusLessonIds = new Set(
     shuffleArray(courseLessons)
       .slice(0, extraCount)
@@ -3714,15 +3819,16 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
 
   courseLessons.forEach((lesson) => {
     const freshItems = lesson.items.filter((i) => !prevExamIds.has(i.id));
-    const sourceItems = freshItems.length >= 2 ? freshItems : lesson.items;
+    const sourceItems = freshItems.length >= (isMini ? 4 : 2) ? freshItems : lesson.items;
 
     const expressions = shuffleArray(sourceItems.filter((i) => i.type === "expression"));
     const words = shuffleArray(sourceItems.filter((i) => i.type === "word"));
     const desiredCount = perLesson + (bonusLessonIds.has(lesson.id) ? 1 : 0);
-    const chosen = [...expressions.slice(0, 1), ...words.slice(0, Math.max(0, desiredCount - 1))].slice(
-      0,
-      desiredCount
-    );
+    const exprQuota = isMini ? 2 : 1;
+    const chosen = [
+      ...expressions.slice(0, exprQuota),
+      ...words.slice(0, Math.max(0, desiredCount - exprQuota))
+    ].slice(0, desiredCount);
 
     if (chosen.length < desiredCount) {
       const remainingFresh = shuffleArray(freshItems).filter(
@@ -3751,7 +3857,7 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
     });
   });
 
-  if (pickedQuestions.length < FINAL_EXAM_TOTAL_QUESTIONS) {
+  if (pickedQuestions.length < targetTotal) {
     const allEntries = courseLessons.flatMap((lesson) =>
       lesson.items.map((target) => ({
         lessonId: lesson.id,
@@ -3765,7 +3871,7 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
       ...shuffleArray(allEntries.filter((e) => prevExamIds.has(e.target.id)))
     ];
     for (const entry of extraPool) {
-      if (pickedQuestions.length >= FINAL_EXAM_TOTAL_QUESTIONS) break;
+      if (pickedQuestions.length >= targetTotal) break;
       if (!usedIds.has(entry.target.id)) {
         usedIds.add(entry.target.id);
         pickedQuestions.push(entry);
@@ -3773,7 +3879,8 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
     }
   }
 
-  // Pick 4 word items for spelling typing (first-letter hint) and 2 expression items for sentence ordering
+  // Pick word items for spelling typing (mini: 3, major: 4) and expression items for sentence ordering (mini: 0, major: 2)
+  const spellQuota = isMini ? 3 : 4;
   const spellIndices = new Set();
   const singleWordIndices = [];
   const multiWordIndices = [];
@@ -3788,25 +3895,30 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
   });
   shuffleArray(singleWordIndices)
     .concat(shuffleArray(multiWordIndices))
-    .slice(0, 4)
+    .slice(0, spellQuota)
     .forEach((idx) => spellIndices.add(idx));
 
+  const orderQuota = isMini ? 0 : 2;
   const orderIndices = new Set();
-  const exprIndices = [];
-  pickedQuestions.forEach((entry, idx) => {
-    if (
-      !spellIndices.has(idx) &&
-      entry.target.type === "expression" &&
-      entry.target.en.trim().split(/\s+/).length >= 3
-    ) {
-      exprIndices.push(idx);
-    }
-  });
-  shuffleArray(exprIndices)
-    .slice(0, 2)
-    .forEach((idx) => orderIndices.add(idx));
+  if (orderQuota > 0) {
+    const exprIndices = [];
+    pickedQuestions.forEach((entry, idx) => {
+      if (
+        !spellIndices.has(idx) &&
+        entry.target.type === "expression" &&
+        entry.target.en.trim().split(/\s+/).length >= 3
+      ) {
+        exprIndices.push(idx);
+      }
+    });
+    shuffleArray(exprIndices)
+      .slice(0, orderQuota)
+      .forEach((idx) => orderIndices.add(idx));
+  }
 
-  const mcModes = ["en-to-ko", "ko-to-en", "listen-to-ko", "image-to-en"];
+  const mcModes = isMini
+    ? ["en-to-ko", "ko-to-en", "listen-to-ko", "en-to-ko", "ko-to-en", "image-to-en"]
+    : ["en-to-ko", "ko-to-en", "listen-to-ko", "image-to-en"];
   let mcCursor = 0;
 
   const builtQuestions = pickedQuestions.map((entry, idx) => {
@@ -3870,6 +3982,9 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
 
   return {
     examId: targetExamId,
+    kind: cfg ? cfg.kind : "comprehensive",
+    passPct,
+    requiresPassword,
     examTitle: cfg ? cfg.title : "종합 시험",
     shortTitle: cfg ? cfg.shortTitle : "종합 시험",
     rangeLabel: cfg ? cfg.rangeLabel : "1~6단원",
@@ -4201,56 +4316,89 @@ function renderExamPanel() {
 
   const activeCourse = getActiveCourse();
   const examConfigs = getCourseExamConfigs(activeCourse);
+  const miniConfigs = getCourseMiniExamConfigs(activeCourse);
+  const majorConfigs = getCourseMajorExamConfigs(activeCourse);
   const examConfig = getActiveExamConfig(activeCourse);
   const examLessons = examConfig ? examConfig.lessons : activeCourse.lessons;
-  const totalExamQuestions = FINAL_EXAM_TOTAL_QUESTIONS;
+  const totalExamQuestions =
+    examConfig && examConfig.questionCount ? examConfig.questionCount : FINAL_EXAM_TOTAL_QUESTIONS;
 
   if (examConfigs.length > 1 && !state.exam) {
-    const switcher = document.createElement("div");
-    switcher.className = "exam-range-switcher";
-    switcher.setAttribute("role", "tablist");
-    switcher.setAttribute("aria-label", "레벨 시험 선택");
+    const selectorWrap = document.createElement("div");
+    selectorWrap.className = "exam-selector-wrap";
 
-    examConfigs.forEach((cfg) => {
-      const unlocked = isExamConfigUnlocked(cfg);
-      const passed = isExamConfigPassed(cfg);
-      const isActive = examConfig && cfg.examId === examConfig.examId;
+    const buildGroup = (groupLabel, configs, gridClass) => {
+      if (!configs || configs.length === 0) return;
+      const group = document.createElement("div");
+      group.className = "exam-selector-group";
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "exam-range-btn";
-      btn.dataset.examId = cfg.examId;
-      btn.classList.toggle("is-active", isActive);
-      btn.classList.toggle("is-passed", passed);
-      btn.classList.toggle("is-locked", !unlocked);
-      btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(isActive));
+      const heading = document.createElement("p");
+      heading.className = "exam-selector-heading";
+      heading.textContent = groupLabel;
 
-      const titleSpan = document.createElement("span");
-      titleSpan.className = "exam-range-title";
-      titleSpan.textContent = cfg.title;
+      const grid = document.createElement("div");
+      grid.className = gridClass;
+      grid.setAttribute("role", "tablist");
+      grid.setAttribute("aria-label", groupLabel);
 
-      const statusSpan = document.createElement("span");
-      statusSpan.className = "exam-range-status";
-      if (passed) {
-        statusSpan.textContent = "✓ 합격";
-      } else if (unlocked) {
-        statusSpan.textContent = "응시 가능";
-      } else {
-        statusSpan.textContent = "🔒 잠김";
-      }
+      configs.forEach((cfg) => {
+        const unlocked = isExamConfigUnlocked(cfg);
+        const passed = isExamConfigPassed(cfg);
+        const isActive = examConfig && cfg.examId === examConfig.examId;
 
-      btn.append(titleSpan, statusSpan);
-      btn.addEventListener("click", () => {
-        if (state.activeExamId === cfg.examId) return;
-        state.activeExamId = cfg.examId;
-        updateExamTabLabel();
-        renderExamPanel();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "exam-range-btn";
+        if (cfg.kind === "mini") btn.classList.add("is-mini");
+        btn.dataset.examId = cfg.examId;
+        btn.classList.toggle("is-active", isActive);
+        btn.classList.toggle("is-passed", passed);
+        btn.classList.toggle("is-locked", !unlocked);
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(isActive));
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className = "exam-range-title";
+        titleSpan.textContent = cfg.kind === "mini" ? cfg.rangeLabel : cfg.title;
+
+        const statusSpan = document.createElement("span");
+        statusSpan.className = "exam-range-status";
+        if (passed) {
+          statusSpan.textContent = "✓ 합격";
+        } else if (unlocked) {
+          statusSpan.textContent = cfg.requiresPassword ? "응시 가능" : "바로 응시";
+        } else {
+          statusSpan.textContent = "🔒 잠김";
+        }
+
+        btn.append(titleSpan, statusSpan);
+        btn.addEventListener("click", () => {
+          if (state.activeExamId === cfg.examId) return;
+          state.activeExamId = cfg.examId;
+          updateExamTabLabel();
+          renderExamPanel();
+        });
+        grid.append(btn);
       });
-      switcher.append(btn);
-    });
 
-    els.examShell.append(switcher);
+      group.append(heading, grid);
+      selectorWrap.append(group);
+    };
+
+    buildGroup(
+      `쪽지시험 (2단원마다 · 단어·표현 ${MINI_EXAM_TOTAL_QUESTIONS}문제 · ${MINI_EXAM_PASS_PCT}점 합격)`,
+      miniConfigs,
+      "exam-mini-grid"
+    );
+    buildGroup(
+      majorConfigs.length > 1
+        ? `정기 시험 (6단원마다 · 종합 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 · ${FINAL_EXAM_PASS_PCT}점 합격)`
+        : `종합 시험 (1~6단원 · ${FINAL_EXAM_TOTAL_QUESTIONS}문제 · ${FINAL_EXAM_PASS_PCT}점 합격)`,
+      majorConfigs,
+      majorConfigs.length > 1 ? "exam-range-switcher" : "exam-range-switcher is-single"
+    );
+
+    els.examShell.append(selectorWrap);
   }
 
   const recordBanner = createSyncedExamRecordBanner(examConfig);
@@ -4261,7 +4409,7 @@ function renderExamPanel() {
   const card = document.createElement("div");
   card.className = "exam-card";
 
-  // 1. Locked until all 6 units in this exam config are checked
+  // 1. Locked until all units in this exam config are checked
   if (examConfig && !isExamConfigUnlocked(examConfig) && !state.exam) {
     const completedCount = examLessons.filter((lesson) => isHomeworkChecked(lesson.id)).length;
     const remainingCount = examLessons.length - completedCount;
@@ -4283,14 +4431,17 @@ function renderExamPanel() {
 
     const chips = document.createElement("div");
     chips.className = "exam-meta-chips";
-    ["총 20문제 (객관식 · 주관식)", "듣기 · 뜻 · 그림 · 스펠링 · 문장", "100점 환산 · 부모님 비밀번호"].forEach(
-      (label) => {
-        const chip = document.createElement("span");
-        chip.className = "exam-meta-chip";
-        chip.textContent = label;
-        chips.append(chip);
-      }
-    );
+    const metaLabels = examConfig.metaChips || [
+      `총 ${totalExamQuestions}문제 (객관식 · 주관식)`,
+      "듣기 · 뜻 · 그림 · 스펠링 · 문장",
+      "100점 환산 · 부모님 비밀번호"
+    ];
+    metaLabels.forEach((label) => {
+      const chip = document.createElement("span");
+      chip.className = "exam-meta-chip";
+      chip.textContent = label;
+      chips.append(chip);
+    });
 
     hero.append(kicker, title, desc, chips);
 
@@ -4338,7 +4489,7 @@ function renderExamPanel() {
     return;
   }
 
-  // 2. Unlocked, waiting for parent password
+  // 2. Unlocked: instant start (mini-quiz) or parent password gate (midterm/final/comprehensive)
   if (!state.exam) {
     const hero = document.createElement("div");
     hero.className = "exam-hero";
@@ -4359,7 +4510,11 @@ function renderExamPanel() {
 
     const chips = document.createElement("div");
     chips.className = "exam-meta-chips";
-    [`총 ${totalExamQuestions}문제 (객관식 · 주관식)`, "듣기 · 뜻 · 그림 · 스펠링 · 문장", "100점 환산"].forEach((label) => {
+    const readyMetaLabels =
+      examConfig && examConfig.metaChips
+        ? examConfig.metaChips
+        : [`총 ${totalExamQuestions}문제 (객관식 · 주관식)`, "듣기 · 뜻 · 그림 · 스펠링 · 문장", "100점 환산"];
+    readyMetaLabels.forEach((label) => {
       const chip = document.createElement("span");
       chip.className = "exam-meta-chip";
       chip.textContent = label;
@@ -4367,6 +4522,26 @@ function renderExamPanel() {
     });
 
     hero.append(kicker, title, desc, chips);
+
+    if (examConfig && examConfig.requiresPassword === false) {
+      const instantWrap = document.createElement("div");
+      instantWrap.className = "exam-instant-start";
+
+      const startBtn = document.createElement("button");
+      startBtn.type = "button";
+      startBtn.id = "btn-start-exam";
+      startBtn.className = "exam-start-btn is-instant";
+      startBtn.textContent = "쪽지시험 바로 시작";
+      startBtn.addEventListener("click", () => {
+        state.exam = buildFinalExam(examConfig);
+        renderExamPanel();
+      });
+
+      instantWrap.append(startBtn);
+      card.append(hero, instantWrap);
+      els.examShell.append(card);
+      return;
+    }
 
     const form = document.createElement("form");
     form.id = "exam-gate-form";
@@ -4428,11 +4603,12 @@ function renderExamPanel() {
   if (exam.finished) {
     const total = exam.questions.length;
     const pct = Math.round((exam.score / total) * 100);
-    const isPass = pct >= FINAL_EXAM_PASS_PCT;
+    const passPct = exam.passPct || FINAL_EXAM_PASS_PCT;
+    const isPass = pct >= passPct;
     let gradeText = "FAIL · 재시험 필요";
     if (pct === 100) {
       gradeText = "만점 합격! 🏆";
-    } else if (pct >= FINAL_EXAM_PASS_PCT) {
+    } else if (pct >= passPct) {
       gradeText = "합격! 🏅";
     }
 
@@ -4454,8 +4630,10 @@ function renderExamPanel() {
     const subEl = document.createElement("p");
     subEl.className = "exam-report-sub";
     subEl.textContent = isPass
-      ? `${activeCourse.badge} ${exam.shortTitle || "종합 시험"}에서 90점 이상으로 합격했어요! 점수가 실시간으로 기록되었어요.`
-      : `${FINAL_EXAM_PASS_PCT}점 이상이어야 합격이에요. 아래 재시험 버튼으로 새로운 문제에 다시 도전하세요!`;
+      ? exam.kind === "mini"
+        ? `${activeCourse.badge} ${exam.shortTitle}에서 ${passPct}점 이상으로 합격했어요! 다음 단원이 열리고 점수가 실시간으로 기록되었어요.`
+        : `${activeCourse.badge} ${exam.shortTitle || "종합 시험"}에서 ${passPct}점 이상으로 합격했어요! 점수가 실시간으로 기록되었어요.`
+      : `${passPct}점 이상이어야 합격이에요. 아래 재시험 버튼으로 새로운 문제에 다시 도전하세요!`;
 
     reportHead.append(badge, scoreEl, subEl);
 
@@ -4559,9 +4737,14 @@ function renderExamPanel() {
     retakeBtn.type = "button";
     retakeBtn.id = "btn-retake-exam";
     retakeBtn.className = "quiz-restart-btn";
-    retakeBtn.textContent = isPass
-      ? "다시 시험 보기 (새 문제로 출제 · 비밀번호 입력)"
-      : "재시험 보기 (새 문제로 출제 · 비밀번호 입력)";
+    retakeBtn.textContent =
+      exam.requiresPassword === false
+        ? isPass
+          ? "다시 풀어 보기 (새 문제로 출제)"
+          : "재시험 보기 (새 문제로 출제)"
+        : isPass
+        ? "다시 시험 보기 (새 문제로 출제 · 비밀번호 입력)"
+        : "재시험 보기 (새 문제로 출제 · 비밀번호 입력)";
     retakeBtn.addEventListener("click", () => {
       stopSpeech();
       state.exam = null;
@@ -4663,6 +4846,7 @@ function renderExamPanel() {
           lessonNumber: a.lessonNumber
         }));
       const matchedCfg = examConfigs.find((c) => c.examId === examId) || examConfig;
+      const entryPassPct = exam.passPct || (matchedCfg && matchedCfg.passPct) || FINAL_EXAM_PASS_PCT;
       const historyId = `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const historyEntry = {
         id: historyId,
@@ -4676,10 +4860,11 @@ function renderExamPanel() {
             ? `${activeCourse.title} (${matchedCfg.title})`
             : activeCourse.title,
         examId,
+        passPct: entryPassPct,
         score: exam.score,
         total,
         pct,
-        gradeText: getGradeLabelForPct(pct),
+        gradeText: pct === 100 ? "만점 합격! 🏆" : pct >= entryPassPct ? "합격! 🏅" : "FAIL · 재시험 필요",
         unitBreakdown,
         skillBreakdown,
         wrongItems,
@@ -4730,10 +4915,10 @@ function renderExamPanel() {
   quitBtn.textContent = "그만두기";
   quitBtn.addEventListener("click", () => {
     const examLabel = exam.shortTitle || "종합 시험";
-    const examWithParticle = examLabel === "종합 시험" ? "종합 시험을" : `${examLabel}를`;
-    const ok = window.confirm(
-      `진행 중인 ${examWithParticle} 종료할까요? (다시 시작하려면 비밀번호가 필요합니다)`
-    );
+    const examWithParticle = examLabel.endsWith("시험") ? `${examLabel}을` : `${examLabel}를`;
+    const pwdNote =
+      exam.requiresPassword === false ? "" : " (다시 시작하려면 비밀번호가 필요합니다)";
+    const ok = window.confirm(`진행 중인 ${examWithParticle} 종료할까요?${pwdNote}`);
     if (!ok) return;
     stopSpeech();
     state.exam = null;
@@ -5430,10 +5615,15 @@ function renderRecordsPanel() {
     const pct = Number.isFinite(entry.pct)
       ? entry.pct
       : Math.round((entry.score / Math.max(1, entry.total)) * 100);
+    const entryPassPct =
+      entry.passPct ||
+      (entry.examId && entry.examId.includes("-mini-")
+        ? MINI_EXAM_PASS_PCT
+        : FINAL_EXAM_PASS_PCT);
     const gradeBadge = document.createElement("span");
     gradeBadge.className = "exam-grade-badge";
-    gradeBadge.classList.toggle("is-pass", pct >= FINAL_EXAM_PASS_PCT);
-    gradeBadge.classList.toggle("is-fail", pct < FINAL_EXAM_PASS_PCT);
+    gradeBadge.classList.toggle("is-pass", pct >= entryPassPct);
+    gradeBadge.classList.toggle("is-fail", pct < entryPassPct);
     gradeBadge.textContent = entry.gradeText || getGradeLabelForPct(pct);
 
     head.append(meta, gradeBadge);
