@@ -1,9 +1,9 @@
-import { COURSES, LESSONS } from "./data.js?v=27";
-import { CHANA_COURSES } from "./chana-data.js?v=27";
-import { getGrammarPack } from "./grammar-data.js?v=27";
-import { renderSceneSvg } from "./visuals.js?v=27";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=27";
-import { getExpressionPatternHint } from "./expression-hints.js?v=27";
+import { COURSES, LESSONS } from "./data.js?v=28";
+import { CHANA_COURSES } from "./chana-data.js?v=28";
+import { getGrammarPack } from "./grammar-data.js?v=28";
+import { renderSceneSvg } from "./visuals.js?v=28";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=28";
+import { getExpressionPatternHint } from "./expression-hints.js?v=28";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -982,15 +982,24 @@ function isTabUnlockedForLesson(mode, lessonId) {
   return true;
 }
 
-function getRequiredMiniExamBeforeLesson(lesson, course = getActiveCourse()) {
+function getRequiredExamBeforeLesson(lesson, course = getActiveCourse()) {
   if (!lesson || !course || !Array.isArray(course.lessons)) return null;
   const idx = course.lessons.findIndex((l) => l.id === lesson.id);
   if (idx < 2 || idx % 2 !== 0) return null;
   const prevFirst = course.lessons[idx - 2];
   const prevSecond = course.lessons[idx - 1];
   if (!prevFirst || !prevSecond) return null;
-  const expectedId = `${course.examId}-mini-${prevFirst.number}-${prevSecond.number}`;
-  return getCourseExamConfigs(course).find((cfg) => cfg.examId === expectedId) || null;
+  const allConfigs = getCourseExamConfigs(course);
+  const expectedMiniId = `${course.examId}-mini-${prevFirst.number}-${prevSecond.number}`;
+  const miniMatch = allConfigs.find((cfg) => cfg.examId === expectedMiniId);
+  if (miniMatch) return miniMatch;
+  // When mini-quiz is omitted because a major exam (e.g. 1~6단원 중간고사) ends at prevSecond, require that major exam
+  return (
+    getCourseMajorExamConfigs(course).find((cfg) => {
+      const lastLesson = cfg.lessons[cfg.lessons.length - 1];
+      return lastLesson && lastLesson.id === prevSecond.id;
+    }) || null
+  );
 }
 
 function isLessonUnlocked(lesson, course = getActiveCourse()) {
@@ -1006,8 +1015,8 @@ function isLessonUnlocked(lesson, course = getActiveCourse()) {
   const prevLesson = course.lessons[idx - 1];
   if (!isHomeworkChecked(prevLesson.id)) return false;
 
-  const requiredMini = getRequiredMiniExamBeforeLesson(lesson, course);
-  if (requiredMini && !isExamConfigPassed(requiredMini)) return false;
+  const requiredExam = getRequiredExamBeforeLesson(lesson, course);
+  if (requiredExam && !isExamConfigPassed(requiredExam)) return false;
 
   return true;
 }
@@ -1605,10 +1614,18 @@ function getActiveLessons(course = getActiveCourse()) {
 
 function getCourseMiniExamConfigs(course = getActiveCourse()) {
   if (!course || !Array.isArray(course.lessons) || course.lessons.length < 2) return [];
+  const majorEndLessonIds = new Set(
+    getCourseMajorExamConfigs(course)
+      .map((cfg) => cfg.lessons[cfg.lessons.length - 1])
+      .filter(Boolean)
+      .map((l) => l.id)
+  );
   const minis = [];
   for (let i = 0; i < course.lessons.length; i += 2) {
     const pair = course.lessons.slice(i, i + 2);
     if (pair.length < 2) break;
+    // Skip mini-quiz when this 2-unit boundary overlaps with midterm/final/comprehensive exam (e.g. 5~6, 11~12)
+    if (majorEndLessonIds.has(pair[pair.length - 1].id)) continue;
     const startNum = pair[0].number;
     const endNum = pair[pair.length - 1].number;
     const rangeLabel = `${startNum}~${endNum}단원`;
@@ -2006,15 +2023,18 @@ function renderHeaderAndNav() {
     btn.addEventListener("click", () => {
       if (!unlocked) {
         const prevLesson = courseLessons[lessonIdx - 1];
-        const requiredMini = getRequiredMiniExamBeforeLesson(lesson, activeCourse);
+        const requiredExam = getRequiredExamBeforeLesson(lesson, activeCourse);
         if (prevLesson && !isHomeworkChecked(prevLesson.id)) {
           showLockNotice(
             `🔒 Lesson ${prevLesson.number} (${prevLesson.titleKo}) 숙제까지 완료해야 Lesson ${lesson.number}이 열려요!`
           );
-        } else if (requiredMini && !isExamConfigPassed(requiredMini)) {
-          state.activeExamId = requiredMini.examId;
+        } else if (requiredExam && !isExamConfigPassed(requiredExam)) {
+          state.activeExamId = requiredExam.examId;
+          const titleWithParticle = requiredExam.title.endsWith("시험")
+            ? `${requiredExam.title}을`
+            : `${requiredExam.title}를`;
           showLockNotice(
-            `🔒 ${requiredMini.title}(${requiredMini.passPct}점 이상)을 합격해야 Lesson ${lesson.number}이 열려요! [쪽지·시험] 탭에서 바로 응시해 보세요.`
+            `🔒 ${titleWithParticle}(${requiredExam.passPct}점 이상) 합격해야 Lesson ${lesson.number}이 열려요! [시험] 탭에서 응시해 보세요.`
           );
         } else if (prevLesson) {
           showLockNotice(
