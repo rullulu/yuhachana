@@ -1,8 +1,9 @@
-import { COURSES, LESSONS } from "./data.js?v=25";
-import { CHANA_COURSES } from "./chana-data.js?v=25";
-import { getGrammarPack } from "./grammar-data.js?v=25";
-import { renderSceneSvg } from "./visuals.js?v=25";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=25";
+import { COURSES, LESSONS } from "./data.js?v=26";
+import { CHANA_COURSES } from "./chana-data.js?v=26";
+import { getGrammarPack } from "./grammar-data.js?v=26";
+import { renderSceneSvg } from "./visuals.js?v=26";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=26";
+import { getExpressionPatternHint } from "./expression-hints.js?v=26";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -547,6 +548,7 @@ const els = {
   cardStatusFront: document.getElementById("card-status-front"),
   cardSceneFront: document.getElementById("card-scene-front"),
   cardSceneCueFront: document.getElementById("card-scene-cue-front"),
+  cardPatternFront: document.getElementById("card-pattern-front"),
   cardEnglishFront: document.getElementById("card-english-front"),
   cardIpaFront: document.getElementById("card-ipa-front"),
   btnSpeakFront: document.getElementById("btn-speak-front"),
@@ -555,6 +557,7 @@ const els = {
   btnSpeakBackWord: document.getElementById("btn-speak-back-word"),
   cardSceneBackThumb: document.getElementById("card-scene-back-thumb"),
   cardSceneBackCue: document.getElementById("card-scene-back-cue"),
+  cardPatternBack: document.getElementById("card-pattern-back"),
   cardEnglishBack: document.getElementById("card-english-back"),
   cardIpaBack: document.getElementById("card-ipa-back"),
   cardKoreanBack: document.getElementById("card-korean-back"),
@@ -2102,6 +2105,31 @@ function renderModeTabs() {
   });
 }
 
+function renderPatternHintInto(el, hint) {
+  if (!el) return;
+  if (!hint) {
+    el.hidden = true;
+    el.textContent = "";
+    return;
+  }
+  el.hidden = false;
+  el.innerHTML = "";
+
+  const enSpan = document.createElement("span");
+  enSpan.className = "pattern-hint-en";
+  enSpan.textContent = hint.pattern;
+
+  const sepSpan = document.createElement("span");
+  sepSpan.className = "pattern-hint-sep";
+  sepSpan.textContent = " : ";
+
+  const koSpan = document.createElement("span");
+  koSpan.className = "pattern-hint-ko";
+  koSpan.textContent = hint.meaning;
+
+  el.append(enSpan, sepSpan, koSpan);
+}
+
 function renderFlashcards() {
   const isImageMode = state.cardStudyMode === "image";
   els.btnCardModeNormal?.classList.toggle("is-active", !isImageMode);
@@ -2133,6 +2161,7 @@ function renderFlashcards() {
   const lesson = getActiveLesson();
   const item = cards[state.cardIndex];
   const typeText = item.type === "expression" ? "핵심 표현" : "핵심 단어";
+  const patternHint = getExpressionPatternHint(item);
   const isMastered = state.masteredSet.has(item.id);
   const isReview = state.reviewSet.has(item.id);
 
@@ -2152,6 +2181,7 @@ function renderFlashcards() {
     els.cardSceneBackCue.textContent = item.sceneHint || "";
   }
 
+  renderPatternHintInto(els.cardPatternFront, !isImageMode ? patternHint : null);
   els.cardEnglishFront.textContent = item.en;
   els.cardEnglishFront.hidden = isImageMode;
   if (els.cardIpaFront) {
@@ -2173,6 +2203,7 @@ function renderFlashcards() {
       : "카드를 눌러 뜻과 예문 보기";
   }
 
+  renderPatternHintInto(els.cardPatternBack, patternHint);
   els.cardEnglishBack.textContent = item.en;
   if (els.cardIpaBack) {
     els.cardIpaBack.hidden = !item.ipa;
@@ -2230,6 +2261,14 @@ function createListRow(item, lesson) {
 
   const main = document.createElement("div");
   main.className = "list-row-main";
+
+  const patternHint = getExpressionPatternHint(item);
+  if (patternHint) {
+    const patternRow = document.createElement("div");
+    patternRow.className = "list-pattern-hint";
+    renderPatternHintInto(patternRow, patternHint);
+    main.append(patternRow);
+  }
 
   const top = document.createElement("div");
   top.className = "list-row-top";
