@@ -3432,12 +3432,27 @@ button:focus-visible,
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
 }
 
-.student-landing-kicker {
-  margin: 0 0 18px;
-  font-size: 0.96rem;
+.student-landing-brand {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 18px;
+}
+
+.student-landing-brand-logo {
+  height: 40px;
+  width: auto;
+  display: block;
+}
+
+.student-landing-brand-text {
+  font-size: 1.28rem;
   font-weight: 700;
-  color: var(--ink-primary);
-  letter-spacing: -0.01em;
+  color: #152f8a;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  padding-bottom: 1px;
 }
 
 .student-landing-grid {
@@ -3646,9 +3661,17 @@ button:focus-visible,
     border-radius: 15px;
   }
 
-  .student-landing-kicker {
-    margin: 0 0 14px;
-    font-size: 0.88rem;
+  .student-landing-brand {
+    gap: 6px;
+    margin: 2px 0 14px;
+  }
+
+  .student-landing-brand-logo {
+    height: 32px;
+  }
+
+  .student-landing-brand-text {
+    font-size: 1.06rem;
   }
 
   .student-landing-grid {

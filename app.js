@@ -7351,10 +7351,10 @@ function syncLandingVisibility() {
     els.appWorkspace.hidden = state.showLanding;
   }
   if (state.showLanding) {
-    document.title = "유하 · 찬하 스스로 학습 노트 | 과목 선택";
+    document.title = "한신휴플러스 공부방";
   } else {
     const student = getActiveStudent();
-    document.title = `${student.appTitle} | 스스로 학습 노트`;
+    document.title = `${student.appTitle} | 한신휴플러스 공부방`;
   }
 }
 
