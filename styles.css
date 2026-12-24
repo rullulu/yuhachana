@@ -4913,3 +4913,600 @@ button:focus-visible,
     min-height: 92px;
   }
 }
+
+/* ==========================================================================
+   5학년 과학 전용 미니 가상 실험실 & 탐구 카드 스타일
+   ========================================================================== */
+
+.social-source-box.is-science {
+  background: #f0f9ff;
+  border-color: #7dd3fc;
+}
+
+.social-source-tag.is-science {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.sci-lab-card {
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.sci-mission-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid var(--border-line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sci-mission-item {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.sci-mission-item.is-done {
+  color: var(--success);
+}
+
+.sci-lab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sci-controls-grid,
+.sci-dual-lab {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sci-control-box {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sci-control-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.sci-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sci-btn-row.is-center {
+  justify-content: center;
+}
+
+.sci-opt-btn,
+.sci-mini-choice {
+  min-height: 38px;
+  padding: 7px 13px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.sci-opt-btn.is-active {
+  border-color: var(--unit-accent);
+  background: var(--unit-accent-soft);
+  color: var(--unit-accent-ink);
+  font-weight: 700;
+}
+
+.sci-opt-btn.is-used {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.sci-mini-choice.is-correct {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #14532d;
+  font-weight: 700;
+}
+
+.sci-visual-stage {
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px solid var(--border-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sci-visual-stage.is-tubes {
+  flex-direction: row;
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+
+.sci-tube-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--ink-primary);
+}
+
+.sci-tube {
+  width: 66px;
+  height: 140px;
+  border: 3px solid #64748b;
+  border-top: none;
+  border-radius: 0 0 32px 32px;
+  background: #ffffff;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.sci-foam {
+  width: 100%;
+  transition: height 450ms ease;
+}
+
+.sci-foam.is-warm {
+  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+}
+
+.sci-foam.is-cold {
+  background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 100%);
+}
+
+.sci-action-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.sci-readout {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+  text-align: center;
+}
+
+.sci-check-strip {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+/* Heat conduction bar */
+.sci-rod-wrap {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sci-flame {
+  font-size: 1.7rem;
+}
+
+.sci-rod-bar {
+  flex: 1;
+  height: 26px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+
+.sci-rod-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 600ms ease, background-color 400ms ease;
+}
+
+/* Planets */
+.sci-space-stage {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: #0f172a;
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sci-sun-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #451a03;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sci-planet-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sci-planet-slot {
+  min-height: 76px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  border: 1.5px dashed #475569;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.sci-planet-slot.is-filled {
+  border-style: solid;
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.sci-slot-num {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.sci-planet-dot {
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.sci-slot-placeholder {
+  font-size: 1.1rem;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.sci-fact-box {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: #e0f2fe;
+  color: #0c4a6e;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.sci-hint-center {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+/* Beaker & Scale */
+.sci-visual-stage.is-beaker {
+  flex-direction: row;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.sci-beaker {
+  width: 150px;
+  height: 155px;
+  border: 3px solid #475569;
+  border-top: none;
+  border-radius: 0 0 18px 18px;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.sci-liquid {
+  width: 100%;
+  height: 78%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 6px 6px;
+  transition: background-color 300ms ease;
+}
+
+.sci-tomato {
+  font-size: 2rem;
+  transition: transform 450ms ease;
+}
+
+.sci-tomato.is-floating {
+  transform: translateY(-4px);
+}
+
+.sci-tomato.is-sunk {
+  transform: translateY(52px);
+}
+
+.sci-sediment {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.sci-scale-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 210px;
+}
+
+.sci-scale-screen {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #4ade80;
+  font-family: var(--font-en);
+  font-size: 1.55rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.04em;
+}
+
+.sci-scale-detail {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-primary);
+}
+
+/* Microscope */
+.sci-lens {
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  border: 6px solid #1e293b;
+  background: radial-gradient(circle, #ecfeff 0%, #bae6fd 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 0 18px rgba(15, 23, 42, 0.2);
+}
+
+.sci-lens-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: filter 120ms ease;
+}
+
+.sci-lens-emoji {
+  font-size: 3.1rem;
+}
+
+.sci-lens-title {
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+
+.sci-slider-wrap {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.sci-crystal-box {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: #ecfeff;
+  border: 1px solid #a5f3fc;
+  font-size: 0.86rem;
+  color: #155e75;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* Ecosystem pyramid bars */
+.sci-eco-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.sci-eco-row {
+  display: grid;
+  grid-template-columns: 155px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.sci-eco-track {
+  height: 22px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.sci-eco-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 400ms ease;
+}
+
+.sci-eco-fill.is-top { background: #ea580c; }
+.sci-eco-fill.is-mid2 { background: #eab308; }
+.sci-eco-fill.is-mid1 { background: #22c55e; }
+.sci-eco-fill.is-base { background: #15803d; }
+
+/* Wind stage */
+.sci-wind-stage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 14px;
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.sci-wind-stage.is-day {
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
+  border: 1.5px solid #38bdf8;
+  color: #0f172a;
+}
+
+.sci-wind-stage.is-night {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border: 1.5px solid #475569;
+  color: #f8fafc;
+}
+
+.sci-wind-half,
+.sci-wind-arrow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.86rem;
+}
+
+.sci-wind-arrow strong {
+  font-size: 1.05rem;
+  color: #0284c7;
+}
+
+.sci-wind-stage.is-night .sci-wind-arrow strong {
+  color: #38bdf8;
+}
+
+/* Chemical indicator well */
+.sci-visual-stage.is-chem {
+  flex-direction: row;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.sci-chem-well {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 4px solid #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0f172a;
+  text-align: center;
+  padding: 8px;
+  transition: background-color 350ms ease;
+}
+
+.sci-chem-info p {
+  margin: 4px 0;
+  font-size: 0.92rem;
+  color: var(--ink-primary);
+}
+
+/* Braking distance track */
+.sci-brake-track {
+  width: 100%;
+  height: 32px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.sci-brake-fill {
+  height: 100%;
+  min-width: 120px;
+  background: linear-gradient(90deg, #f59e0b 0%, #dc2626 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 12px;
+  border-radius: 999px;
+  transition: width 350ms ease;
+}
+
+@media (max-width: 720px) {
+  .sci-controls-grid,
+  .sci-dual-lab {
+    grid-template-columns: 1fr;
+  }
+
+  .sci-planet-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sci-eco-row {
+    grid-template-columns: 125px 1fr;
+    font-size: 0.78rem;
+  }
+
+  .sci-wind-stage {
+    grid-template-columns: 1fr;
+  }
+
+  .sci-lab-card {
+    padding: 14px;
+  }
+}
+

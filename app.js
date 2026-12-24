@@ -1,19 +1,27 @@
-import { COURSES, LESSONS } from "./data.js?v=30";
-import { CHANA_COURSES } from "./chana-data.js?v=30";
-import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=30";
-import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=30";
-import { getGrammarPack } from "./grammar-data.js?v=30";
-import { renderSceneSvg } from "./visuals.js?v=30";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=30";
-import { getExpressionPatternHint } from "./expression-hints.js?v=30";
-import { getSocialStudyPack } from "./social-study-data.js?v=30";
+import { COURSES, LESSONS } from "./data.js?v=32";
+import { CHANA_COURSES } from "./chana-data.js?v=32";
+import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=32";
+import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=32";
+import { getGrammarPack } from "./grammar-data.js?v=32";
+import { renderSceneSvg } from "./visuals.js?v=32";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=32";
+import { getExpressionPatternHint } from "./expression-hints.js?v=32";
+import { getSocialStudyPack } from "./social-study-data.js?v=32";
 import {
   renderSocialNotesStep,
   renderSocialActivityStep,
   renderSocialOxStep,
   renderSocialSourceStep,
   resetSocialSessionForLesson
-} from "./social-study.js?v=30";
+} from "./social-study.js?v=32";
+import { getScienceStudyPack } from "./science-study-data.js?v=32";
+import {
+  renderScienceNotesStep,
+  renderScienceLabStep,
+  renderScienceSortOxStep,
+  renderScienceInquiryStep,
+  resetScienceSessionForLesson
+} from "./science-study.js?v=32";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -62,7 +70,7 @@ const STUDENTS = {
     id: "yuha_science",
     name: "유하",
     gradeLabel: "5학년",
-    subjectKind: "knowledge",
+    subjectKind: "science",
     subjectName: "과학",
     appTitle: "유하 5학년 과학 숙제",
     courseCaption: "초등 5학년 과학 · 1학기(열·태양계·용해) & 2학기(생태계·날씨·산과 염기)",
@@ -111,17 +119,67 @@ function isSocialSubject(student = getActiveStudent()) {
   return Boolean(student && student.subjectKind === "social");
 }
 
+function isScienceSubject(student = getActiveStudent()) {
+  return Boolean(student && student.subjectKind === "science");
+}
+
+function isNativeStudySubject(student = getActiveStudent()) {
+  return isSocialSubject(student) || isScienceSubject(student);
+}
+
 function isKnowledgeSubject(student = getActiveStudent()) {
-  return Boolean(student && (student.subjectKind === "knowledge" || student.subjectKind === "social"));
+  return Boolean(
+    student &&
+      (student.subjectKind === "knowledge" ||
+        student.subjectKind === "social" ||
+        student.subjectKind === "science")
+  );
 }
 
 function getSubjectLabels(student = getActiveStudent(), lesson = null) {
+  if (isScienceSubject(student)) {
+    return {
+      isSocial: false,
+      isScience: true,
+      isNativeStudy: true,
+      isKnowledge: true,
+      flashcardsTab: "원리·도식 노트",
+      listTab: "미니 가상 실험실",
+      sentencesTab: "분류·OX 탐구",
+      grammarTab: "탐구·실험 퀴즈",
+      exprLabel: "핵심 원리",
+      wordLabel: "핵심 용어",
+      unitPrefix: (l) => `${l.number}단원`,
+      speakBtn: "소리 듣기",
+      speakHintBtn: "힌트",
+      speakExampleBtn: "설명",
+      imageFrontHint: "원리 도식과 요점 노트를 확인하세요",
+      normalFrontHint: "핵심어를 확인하세요",
+      oxPrompt: "과학 OX 판별 · 문장을 읽고 맞으면 O, 틀리면 X를 고르세요",
+      sourcePrompt: "탐구·실험 해석 · 아래 실험 자료를 읽고 알맞은 답을 고르세요",
+      spellPrompt: "주관식 · 설명을 보고 알맞은 과학 핵심 용어를 직접 쓰세요",
+      spellHintPrefix: "초성 힌트",
+      spellPlaceholder: (hint) => `초성(${hint}) 과학 용어 입력`,
+      orderPrompt: "순서 맞추기",
+      enToKoPrompt: "핵심 용어·원리를 보고 알맞은 설명을 고르세요",
+      koToEnPrompt: "설명을 보고 알맞은 과학 핵심 용어·원리를 고르세요",
+      imageToEnPrompt: "핵심 용어를 고르세요",
+      listenToKoPrompt: "핵심 원리를 고르세요",
+      listenBtn: "듣기",
+      miniDescNoun: "OX·탐구해석·과학 용어",
+      grammarKickerSuffix: "탐구·실험 해석 퀴즈",
+      stepLockMsg:
+        "🔒 [원리·도식 노트 → 미니 가상 실험실 → 분류·OX 탐구 → 탐구·실험 퀴즈]를 모두 완료해야 숙제를 체크할 수 있어요!"
+    };
+  }
   if (isSocialSubject(student)) {
     const activeLesson = lesson || (typeof getActiveLesson === "function" ? getActiveLesson() : null);
     const isHistory = Boolean(activeLesson && String(activeLesson.id || "").startsWith("soc2-"));
     const step2Name = isHistory ? "연표·짝짓기" : "분류·짝짓기";
     return {
       isSocial: true,
+      isScience: false,
+      isNativeStudy: true,
       isKnowledge: true,
       flashcardsTab: "요점·도식 노트",
       listTab: step2Name,
@@ -154,6 +212,8 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
   if (isKnowledgeSubject(student)) {
     return {
       isSocial: false,
+      isScience: false,
+      isNativeStudy: false,
       isKnowledge: true,
       flashcardsTab: "개념 카드",
       listTab: "핵심 정리 듣기",
@@ -183,6 +243,8 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
   }
   return {
     isSocial: false,
+    isScience: false,
+    isNativeStudy: false,
     isKnowledge: false,
     flashcardsTab: "플래시카드",
     listTab: "발음·목록 듣기",
@@ -1772,7 +1834,7 @@ function speakOnce(text, targetId, token) {
 
 function speakSingle(text, targetId) {
   stopSpeech();
-  if (isSocialSubject()) return;
+  if (isNativeStudySubject()) return;
   if (!supportsTTS) return;
   speakOnce(text, targetId);
 }
@@ -1876,7 +1938,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
       questionCount: MINI_EXAM_TOTAL_QUESTIONS,
       passPct: MINI_EXAM_PASS_PCT,
       requiresPassword: false,
-      metaChips: labels.isSocial
+      metaChips: labels.isScience
+        ? [
+            `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 탐구해석 · 용어)`,
+            "오개념 판별 · 실험 해석 · 초성 용어 쓰기",
+            `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+          ]
+        : labels.isSocial
         ? [
             `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 자료해석 · 용어)`,
             "오개념 판별 · 사료·지도 · 초성 용어 쓰기",
@@ -1901,7 +1969,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
 function getCourseMajorExamConfigs(course = getActiveCourse()) {
   if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return [];
   const labels = getSubjectLabels();
-  const majorMetaChips = labels.isSocial
+  const majorMetaChips = labels.isScience
+    ? [
+        `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 탐구해석 · 주관식)`,
+        "과학 OX · 실험·변인통제 해석 · 핵심 원리 · 용어 쓰기",
+        `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
+      ]
+    : labels.isSocial
     ? [
         `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 자료해석 · 주관식)`,
         "OX 오개념 · 사료·지도 해석 · 핵심 개념 · 용어 쓰기",
@@ -2184,20 +2258,20 @@ function renderHeaderAndNav() {
   els.totalCheckedText.textContent = `${checkedCount} / ${courseLessons.length} 단원`;
   els.totalQuizScoreText.textContent = `${totalBestQuizScore} / ${totalQuizMax} 문제`;
   if (els.totalMasteredLabel) {
-    els.totalMasteredLabel.textContent = isSocialSubject() ? "핵심 개념" : "외운 카드";
+    els.totalMasteredLabel.textContent = isNativeStudySubject() ? "핵심 개념" : "외운 카드";
   }
   els.totalMasteredText.textContent = `${totalMastered} / ${totalItems}`;
   els.totalProgressFill.style.width = `${totalPct}%`;
 
   if (els.btnRateToggle) {
-    const hideRate = isSocialSubject();
+    const hideRate = isNativeStudySubject();
     els.btnRateToggle.hidden = hideRate;
     const isSlow = state.rate === 0.75;
     els.btnRateToggle.classList.toggle("is-slow", isSlow);
     els.btnRateToggle.setAttribute("aria-pressed", String(isSlow));
     els.btnRateToggle.textContent = isSlow ? "🐢 0.75x" : "🔊 1.0x";
   }
-  if (els.ttsNotice && isSocialSubject()) {
+  if (els.ttsNotice && isNativeStudySubject()) {
     els.ttsNotice.hidden = true;
   }
   els.toggleRepeat.checked = state.repeatTwice;
@@ -2530,12 +2604,13 @@ function renderPatternHintInto(el, hint) {
 }
 
 function renderFlashcards() {
-  if (isSocialSubject()) {
+  if (isNativeStudySubject()) {
     if (els.flashcardEnglishWrap) els.flashcardEnglishWrap.hidden = true;
     if (els.socialNotesShell) {
       els.socialNotesShell.hidden = false;
       const lesson = getActiveLesson();
-      renderSocialNotesStep({
+      const renderFn = isScienceSubject() ? renderScienceNotesStep : renderSocialNotesStep;
+      renderFn({
         container: els.socialNotesShell,
         lesson,
         stepState: getLessonStepState(lesson.id),
@@ -2823,12 +2898,13 @@ function updateListStepUI() {
 }
 
 function renderListPanel() {
-  if (isSocialSubject()) {
+  if (isNativeStudySubject()) {
     if (els.listEnglishWrap) els.listEnglishWrap.hidden = true;
     if (els.socialActivityShell) {
       els.socialActivityShell.hidden = false;
       const lesson = getActiveLesson();
-      renderSocialActivityStep({
+      const renderFn = isScienceSubject() ? renderScienceLabStep : renderSocialActivityStep;
+      renderFn({
         container: els.socialActivityShell,
         lesson,
         stepState: getLessonStepState(lesson.id),
@@ -2944,7 +3020,9 @@ function buildSocialQuestionsForLessons(
   const conceptPool = [];
 
   lessons.forEach((lesson) => {
-    const pack = getSocialStudyPack(lesson.id);
+    const pack = isScienceSubject()
+      ? getScienceStudyPack(lesson.id)
+      : getSocialStudyPack(lesson.id);
     if (pack) {
       (pack.oxQuestions || []).forEach((ox, idx) => {
         const id = `${lesson.id}-ox-${idx}`;
@@ -3089,7 +3167,7 @@ function buildSocialQuestionsForLessons(
 }
 
 function buildQuizForLesson(lesson) {
-  if (isSocialSubject()) {
+  if (isNativeStudySubject()) {
     const questions = buildSocialQuestionsForLessons([lesson], {
       totalCount: QUIZ_QUESTION_COUNT,
       oxCount: 3,
@@ -3303,13 +3381,15 @@ function buildSentenceSessionForLesson(lesson) {
 function renderSentencesPanel() {
   if (!els.sentencesBox) return;
   const lesson = getActiveLesson();
-  if (isSocialSubject()) {
-    renderSocialOxStep({
+  if (isNativeStudySubject()) {
+    const renderFn = isScienceSubject() ? renderScienceSortOxStep : renderSocialOxStep;
+    renderFn({
       container: els.sentencesBox,
       lesson,
       stepState: getLessonStepState(lesson.id),
       onCompleteStep: (l) => {
         markSentencesStepComplete(l);
+        renderSentencesPanel();
       },
       onGoNextStep: () => switchMode("grammar")
     });
@@ -3633,9 +3713,10 @@ function buildGrammarQuizForLesson(lesson) {
 function renderGrammarPanel() {
   if (!els.grammarShell) return;
   const lesson = getActiveLesson();
-  if (isSocialSubject()) {
+  if (isNativeStudySubject()) {
     const grammarResultId = `grammar-${lesson.id}`;
-    renderSocialSourceStep({
+    const renderFn = isScienceSubject() ? renderScienceInquiryStep : renderSocialSourceStep;
+    renderFn({
       container: els.grammarShell,
       lesson,
       stepState: getLessonStepState(lesson.id),
@@ -4209,7 +4290,7 @@ function renderQuizPanel() {
   }
 
   if (
-    !labels.isSocial &&
+    !labels.isNativeStudy &&
     q.mode !== "listen-to-ko" &&
     q.mode !== "spell-type" &&
     q.mode !== "ox-judge" &&
@@ -4378,7 +4459,7 @@ function renderQuizPanel() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "quiz-option-btn";
-      if (!labels.isSocial && (q.mode === "ko-to-en" || q.mode === "image-to-en")) {
+      if (!labels.isNativeStudy && (q.mode === "ko-to-en" || q.mode === "image-to-en")) {
         btn.classList.add("is-english");
       }
       btn.textContent = opt.label;
@@ -4424,7 +4505,7 @@ function renderQuizPanel() {
           : q.target.ko;
       msg.textContent = isCorrect
         ? `정답이에요! (${q.target.en} = ${q.target.ko})`
-        : labels.isSocial
+        : labels.isNativeStudy
         ? `아쉬워요! 정답은 "${revealAnswer}"예요.`
         : `아쉬워요! 정답은 "${revealAnswer}"예요. 복습할 카드에 담아 두었어요.`;
     }
@@ -4484,7 +4565,7 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
       : []
   );
 
-  if (isSocialSubject()) {
+  if (isNativeStudySubject()) {
     const questions = buildSocialQuestionsForLessons(courseLessons, {
       totalCount: targetTotal,
       oxCount: isMini ? 4 : 6,
@@ -4789,10 +4870,32 @@ const EXAM_SKILL_META = {
   term: {
     label: "핵심 용어 쓰기 (주관식)",
     practiceLabel: "분류·연표 연습 →"
+  },
+  sci_ox: {
+    label: "과학 OX 오개념 판별",
+    practiceLabel: "분류·OX 탐구 →"
+  },
+  sci_inquiry: {
+    label: "탐구·실험 해석",
+    practiceLabel: "탐구·실험 퀴즈 →"
+  },
+  sci_concept: {
+    label: "핵심 원리 이해",
+    practiceLabel: "원리·도식 노트 →"
+  },
+  sci_term: {
+    label: "과학 용어 쓰기 (주관식)",
+    practiceLabel: "미니 가상 실험실 →"
   }
 };
 
 function mapExamModeToSkillKey(mode) {
+  if (isScienceSubject()) {
+    if (mode === "ox-judge") return "sci_ox";
+    if (mode === "source-mc") return "sci_inquiry";
+    if (mode === "spell-type") return "sci_term";
+    return "sci_concept";
+  }
   if (isSocialSubject()) {
     if (mode === "ox-judge") return "ox";
     if (mode === "source-mc") return "source";
@@ -4842,12 +4945,18 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
   }
 
   const lesson = getActiveLesson();
-  if (isSocialSubject()) {
-    if (skillKey === "ox" && isTabUnlockedForLesson("sentences", lesson.id)) {
+  if (isNativeStudySubject()) {
+    if ((skillKey === "ox" || skillKey === "sci_ox") && isTabUnlockedForLesson("sentences", lesson.id)) {
       switchMode("sentences");
-    } else if (skillKey === "source" && isTabUnlockedForLesson("grammar", lesson.id)) {
+    } else if (
+      (skillKey === "source" || skillKey === "sci_inquiry") &&
+      isTabUnlockedForLesson("grammar", lesson.id)
+    ) {
       switchMode("grammar");
-    } else if (skillKey === "term" && isTabUnlockedForLesson("list", lesson.id)) {
+    } else if (
+      (skillKey === "term" || skillKey === "sci_term") &&
+      isTabUnlockedForLesson("list", lesson.id)
+    ) {
       switchMode("list");
     } else {
       switchMode("flashcards");
@@ -5466,7 +5575,7 @@ function renderExamPanel() {
         text.append(en, ko);
         row.append(text);
 
-        if (!isSocialSubject()) {
+        if (!isNativeStudySubject()) {
           const speakBtn = document.createElement("button");
           speakBtn.type = "button";
           speakBtn.className = "mini-speak-btn";
@@ -5764,7 +5873,7 @@ function renderExamPanel() {
     promptText.textContent = q.target.en;
     promptCard.append(promptText);
 
-    if (!examLabels.isSocial) {
+    if (!examLabels.isNativeStudy) {
       const speakBtn = document.createElement("button");
       speakBtn.type = "button";
       speakBtn.className = "mini-speak-btn";
@@ -5963,7 +6072,7 @@ function renderExamPanel() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "quiz-option-btn";
-      if (!examLabels.isSocial && (q.mode === "ko-to-en" || q.mode === "image-to-en")) {
+      if (!examLabels.isNativeStudy && (q.mode === "ko-to-en" || q.mode === "image-to-en")) {
         btn.classList.add("is-english");
       }
       btn.textContent = opt.label;
@@ -6009,7 +6118,7 @@ function renderExamPanel() {
           : q.target.ko;
       msg.textContent = isCorrect
         ? `정답이에요! (${q.target.en} = ${q.target.ko})`
-        : examLabels.isSocial
+        : examLabels.isNativeStudy
         ? `아쉬워요! 정답은 "${revealAnswer}"예요.`
         : `아쉬워요! 정답은 "${revealAnswer}"예요. 복습할 카드에 담아 두었어요.`;
     }
@@ -7048,6 +7157,7 @@ els.btnResetUnit.addEventListener("click", () => {
   delete state.quizResults[`grammar-${lesson.id}`];
   delete state.stepProgress[lesson.id];
   resetSocialSessionForLesson(lesson.id);
+  resetScienceSessionForLesson(lesson.id);
   state.activeMode = "flashcards";
   state.sentences = null;
   state.grammar = null;
