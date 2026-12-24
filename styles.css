@@ -3530,6 +3530,175 @@ button:focus-visible,
   color: #0f766e;
 }
 
+.student-subject-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 18px;
+  border: 2px solid var(--border-line);
+  border-radius: 18px;
+  background: var(--bg-paper);
+  text-align: left;
+}
+
+.student-subject-card.is-yuha {
+  border-color: rgba(27, 111, 184, 0.28);
+}
+
+.student-subject-card.is-chana {
+  border-color: rgba(15, 118, 110, 0.28);
+}
+
+.student-subject-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.student-subject-card.is-chana .student-entry-badge {
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+}
+
+.subject-entry-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.subject-entry-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1.5px solid var(--border-line);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.subject-entry-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+}
+
+.subject-entry-btn.is-english:hover,
+.subject-entry-btn.is-english:focus-visible {
+  border-color: #1b6fb8;
+  background: #f0f7ff;
+}
+
+.subject-entry-btn.is-social:hover,
+.subject-entry-btn.is-social:focus-visible {
+  border-color: #b45309;
+  background: #fffbeb;
+}
+
+.subject-entry-btn.is-science:hover,
+.subject-entry-btn.is-science:focus-visible {
+  border-color: #0f766e;
+  background: #f0fdfa;
+}
+
+.subject-entry-btn.is-chana-english:hover,
+.subject-entry-btn.is-chana-english:focus-visible {
+  border-color: #0f766e;
+  background: #f0fdfa;
+}
+
+.subject-entry-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.subject-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.subject-entry-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.subject-entry-sub {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  line-height: 1.3;
+}
+
+.subject-entry-arrow {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.subject-entry-btn.is-english .subject-entry-arrow {
+  color: #1b6fb8;
+}
+
+.subject-entry-btn.is-social .subject-entry-arrow {
+  color: #b45309;
+}
+
+.subject-entry-btn.is-science .subject-entry-arrow,
+.subject-entry-btn.is-chana-english .subject-entry-arrow {
+  color: #0f766e;
+}
+
+.subject-coming-soon {
+  margin: 4px 2px 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.brand-kicker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.brand-kicker-row .grade-caption {
+  margin: 0;
+}
+
+.back-landing-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-line);
+  background: var(--bg-paper);
+  color: var(--ink-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.back-landing-btn:hover {
+  border-color: var(--unit-accent);
+  color: var(--unit-accent-ink);
+  background: var(--unit-accent-soft);
+}
+
 @media (max-width: 640px) {
   .student-landing {
     min-height: calc(100vh - 64px);

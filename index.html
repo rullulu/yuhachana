@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>유하 · 찬하 영어 숙제 | 학생 선택</title>
+  <title>유하 · 찬하 스스로 학습 노트 | 과목 선택</title>
   <meta
     name="description"
-    content="유하(5학년)와 찬하(3학년)의 영어 핵심 단원을 원어민 발음 듣기, 플래시카드, 기초 문법, 숙제 확인, 종합 시험으로 학습하는 웹앱입니다."
+    content="유하(5학년 영어·사회·과학)와 찬하(3학년 영어)의 핵심 단원을 개념 카드, 음성 듣기, 문장 완성, 빈칸 퀴즈, 숙제 확인, 쪽지·정기 시험으로 학습하는 웹앱입니다."
   />
   <link
     rel="icon"
@@ -19,31 +19,69 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=28" />
+  <link rel="stylesheet" href="./styles.css?v=29" />
 </head>
 <body>
   <div class="app-shell">
-    <section id="student-landing" class="student-landing" aria-label="학생 선택 화면">
+    <section id="student-landing" class="student-landing" aria-label="학생 및 과목 선택 화면">
       <div class="student-landing-card">
         <div class="student-landing-mascot">
           <img src="./assets/tuny.png" alt="튜니 사진" class="student-landing-photo" />
         </div>
-        <p class="student-landing-kicker">우리 집 영어 숙제 노트</p>
-        <h1 class="student-landing-title">누가 공부할까요?</h1>
-        <p class="student-landing-desc">학생 버튼을 누르면 해당 학년 과정과 개인 학습 기록으로 바로 들어갑니다.</p>
+        <p class="student-landing-kicker">우리 집 스스로 학습 노트</p>
+        <h1 class="student-landing-title">무엇을 공부할까요?</h1>
+        <p class="student-landing-desc">학생과 과목을 선택하면 해당 학년 과정과 개인 학습 기록으로 바로 들어갑니다.</p>
         <div class="student-landing-grid">
-          <button type="button" class="student-entry-btn is-yuha" id="btn-enter-yuha" data-student="yuha">
-            <span class="student-entry-badge">초등 5학년</span>
-            <strong class="student-entry-name">유하</strong>
-            <span class="student-entry-meta">5학년 1학기 + Level 2 심화 · 12단원</span>
-            <span class="student-entry-cta">유하 학습 들어가기 →</span>
-          </button>
-          <button type="button" class="student-entry-btn is-chana" id="btn-enter-chana" data-student="chana">
-            <span class="student-entry-badge">초등 3학년</span>
-            <strong class="student-entry-name">찬하</strong>
-            <span class="student-entry-meta">3학년 기본 + Level 2 심화 · 12단원</span>
-            <span class="student-entry-cta">찬하 학습 들어가기 →</span>
-          </button>
+          <div class="student-subject-card is-yuha">
+            <div class="student-subject-head">
+              <span class="student-entry-badge">초등 5학년</span>
+              <strong class="student-entry-name">유하</strong>
+            </div>
+            <div class="subject-entry-list">
+              <button type="button" class="subject-entry-btn is-english" id="btn-enter-yuha" data-student="yuha">
+                <span class="subject-entry-icon" aria-hidden="true">📘</span>
+                <span class="subject-entry-text">
+                  <span class="subject-entry-title">영어</span>
+                  <span class="subject-entry-sub">Level 1~6 · 단어·표현·문법</span>
+                </span>
+                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="subject-entry-btn is-social" id="btn-enter-yuha-social" data-student="yuha_social">
+                <span class="subject-entry-icon" aria-hidden="true">🌏</span>
+                <span class="subject-entry-text">
+                  <span class="subject-entry-title">사회</span>
+                  <span class="subject-entry-sub">5학년 1·2학기 · 국토·인권·한국사</span>
+                </span>
+                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="subject-entry-btn is-science" id="btn-enter-yuha-science" data-student="yuha_science">
+                <span class="subject-entry-icon" aria-hidden="true">🔬</span>
+                <span class="subject-entry-text">
+                  <span class="subject-entry-title">과학</span>
+                  <span class="subject-entry-sub">5학년 1·2학기 · 탐구·열·태양계·생태계</span>
+                </span>
+                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="student-subject-card is-chana">
+            <div class="student-subject-head">
+              <span class="student-entry-badge">초등 3학년</span>
+              <strong class="student-entry-name">찬하</strong>
+            </div>
+            <div class="subject-entry-list">
+              <button type="button" class="subject-entry-btn is-chana-english" id="btn-enter-chana" data-student="chana">
+                <span class="subject-entry-icon" aria-hidden="true">📘</span>
+                <span class="subject-entry-text">
+                  <span class="subject-entry-title">영어</span>
+                  <span class="subject-entry-sub">Level 1~6 · 단어·표현·문법</span>
+                </span>
+                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+              </button>
+              <p class="subject-coming-soon">3학년 사회 · 과학도 곧 추가할 수 있어요</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -53,7 +91,10 @@
       <div class="header-main">
         <div class="header-top-row">
           <div class="brand-block">
-            <p class="grade-caption" id="course-caption">초등학교 5학년 1학기 · 기본 6단원</p>
+            <div class="brand-kicker-row">
+              <button type="button" class="back-landing-btn" id="btn-back-landing">← 과목 선택</button>
+              <p class="grade-caption" id="course-caption">초등학교 5학년 1학기 · 기본 6단원</p>
+            </div>
             <h1 id="app-title">유하 영어 숙제 노트</h1>
           </div>
 
@@ -451,12 +492,12 @@
 
         <div class="list-sections">
           <div class="list-group">
-            <h3 class="list-group-title">핵심 표현 (4)</h3>
+            <h3 class="list-group-title" id="list-expr-heading">핵심 표현 (4)</h3>
             <div class="item-list" id="list-expressions"></div>
           </div>
 
           <div class="list-group">
-            <h3 class="list-group-title">핵심 단어 (8)</h3>
+            <h3 class="list-group-title" id="list-word-heading">핵심 단어 (8)</h3>
             <div class="item-list" id="list-words"></div>
           </div>
         </div>
@@ -613,6 +654,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=28"></script>
+  <script type="module" src="./app.js?v=29"></script>
 </body>
 </html>

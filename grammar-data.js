@@ -1,5 +1,7 @@
-import { YUHA_EXTRA_GRAMMAR } from "./yuha-extra-courses.js?v=23";
-import { CHANA_EXTRA_GRAMMAR } from "./chana-extra-courses.js?v=23";
+import { YUHA_EXTRA_GRAMMAR } from "./yuha-extra-courses.js?v=29";
+import { CHANA_EXTRA_GRAMMAR } from "./chana-extra-courses.js?v=29";
+import { YUHA_SOCIAL_QUIZ_PACKS } from "./yuha-social-data.js?v=29";
+import { YUHA_SCIENCE_QUIZ_PACKS } from "./yuha-science-data.js?v=29";
 
 // Approachable fill-in-the-blank basic grammar quizzes (5 questions per unit)
 
@@ -1129,6 +1131,12 @@ export function getGrammarPack(studentId, lessonId) {
         }
       : null;
 
+  if (studentId === "yuha_social") {
+    return YUHA_SOCIAL_QUIZ_PACKS[lessonId] || null;
+  }
+  if (studentId === "yuha_science") {
+    return YUHA_SCIENCE_QUIZ_PACKS[lessonId] || null;
+  }
   if (studentId === "chana") {
     return CHANA_GRAMMAR_BY_LESSON[lessonId] || wrapExtra(CHANA_EXTRA_GRAMMAR[lessonId]);
   }

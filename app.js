@@ -1,9 +1,11 @@
-import { COURSES, LESSONS } from "./data.js?v=28";
-import { CHANA_COURSES } from "./chana-data.js?v=28";
-import { getGrammarPack } from "./grammar-data.js?v=28";
-import { renderSceneSvg } from "./visuals.js?v=28";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=28";
-import { getExpressionPatternHint } from "./expression-hints.js?v=28";
+import { COURSES, LESSONS } from "./data.js?v=29";
+import { CHANA_COURSES } from "./chana-data.js?v=29";
+import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=29";
+import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=29";
+import { getGrammarPack } from "./grammar-data.js?v=29";
+import { renderSceneSvg } from "./visuals.js?v=29";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=29";
+import { getExpressionPatternHint } from "./expression-hints.js?v=29";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -22,6 +24,8 @@ const STUDENTS = {
     id: "yuha",
     name: "유하",
     gradeLabel: "5학년",
+    subjectKind: "english",
+    subjectName: "영어",
     appTitle: "유하 5학년 영어 숙제",
     courseCaption: "천재교육(함) 초등 5학년 영어 · 1~6단원 · Level 1 & Level 2",
     level2Label: "초5 심화",
@@ -31,10 +35,42 @@ const STUDENTS = {
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
     courses: COURSES
   },
+  yuha_social: {
+    id: "yuha_social",
+    name: "유하",
+    gradeLabel: "5학년",
+    subjectKind: "knowledge",
+    subjectName: "사회",
+    appTitle: "유하 5학년 사회 숙제",
+    courseCaption: "초등 5학년 사회 · 1학기(국토·인권·법) & 2학기(한국사)",
+    level2Label: "5학년 2학기",
+    storageKey: "yuhachana_soc5_v1",
+    firebaseNamespace: "eng5_s1/subjects/social",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
+    courses: YUHA_SOCIAL_COURSES
+  },
+  yuha_science: {
+    id: "yuha_science",
+    name: "유하",
+    gradeLabel: "5학년",
+    subjectKind: "knowledge",
+    subjectName: "과학",
+    appTitle: "유하 5학년 과학 숙제",
+    courseCaption: "초등 5학년 과학 · 1학기(열·태양계·용해) & 2학기(생태계·날씨·산과 염기)",
+    level2Label: "5학년 2학기",
+    storageKey: "yuhachana_sci5_v1",
+    firebaseNamespace: "eng5_s1/subjects/science",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
+    courses: YUHA_SCIENCE_COURSES
+  },
   chana: {
     id: "chana",
     name: "찬하",
     gradeLabel: "3학년",
+    subjectKind: "english",
+    subjectName: "영어",
     appTitle: "찬하 3학년 영어 숙제",
     courseCaption: "초등 3학년 영어 · 1~6단원 · Level 1 & Level 2",
     level2Label: "초3 심화",
@@ -45,6 +81,86 @@ const STUDENTS = {
     courses: CHANA_COURSES
   }
 };
+
+const HANGUL_CHOSUNG = [
+  "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ",
+  "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"
+];
+
+function getKoreanChosung(text) {
+  return Array.from(String(text || "").trim())
+    .map((ch) => {
+      const code = ch.charCodeAt(0);
+      if (code >= 0xac00 && code <= 0xd7a3) {
+        return HANGUL_CHOSUNG[Math.floor((code - 0xac00) / 588)];
+      }
+      return ch;
+    })
+    .join("");
+}
+
+function isKnowledgeSubject(student = getActiveStudent()) {
+  return Boolean(student && student.subjectKind === "knowledge");
+}
+
+function getSubjectLabels(student = getActiveStudent()) {
+  if (isKnowledgeSubject(student)) {
+    return {
+      isKnowledge: true,
+      flashcardsTab: "개념 카드",
+      listTab: "핵심 정리 듣기",
+      sentencesTab: "핵심 문장 완성",
+      grammarTab: "개념 빈칸 퀴즈",
+      exprLabel: "핵심 개념",
+      wordLabel: "핵심 용어",
+      unitPrefix: (lesson) => `${lesson.number}단원`,
+      speakBtn: "소리 듣기",
+      speakHintBtn: "음성 힌트 듣기",
+      speakExampleBtn: "설명 듣기",
+      imageFrontHint: "그림을 보고 핵심 용어·개념을 떠올린 뒤 카드를 눌러 확인하세요",
+      normalFrontHint: "카드를 눌러 뜻과 예시 보기",
+      spellPrompt: "주관식 · 설명을 보고 알맞은 핵심 용어를 직접 쓰세요",
+      spellHintPrefix: "초성 힌트",
+      spellPlaceholder: (hint) => `초성(${hint}) 핵심 용어 입력`,
+      orderPrompt: "주관식 · 어절 블록을 순서대로 눌러 핵심 개념 문장을 완성하세요",
+      enToKoPrompt: "핵심 용어·개념을 보고 알맞은 설명을 고르세요",
+      koToEnPrompt: "설명을 보고 알맞은 핵심 용어·개념을 고르세요",
+      imageToEnPrompt: "그림 힌트를 보고 알맞은 핵심 용어·개념을 고르세요",
+      listenToKoPrompt: "음성을 듣고 알맞은 설명을 고르세요",
+      listenBtn: "음성으로 듣기",
+      miniDescNoun: "핵심 용어와 개념",
+      grammarKickerSuffix: "한눈에 보는 핵심 개념 정리",
+      stepLockMsg: "🔒 [개념 카드 → 핵심 정리 듣기 → 핵심 문장 완성 → 개념 빈칸 퀴즈]을 모두 완료해야 숙제를 체크할 수 있어요!"
+    };
+  }
+  return {
+    isKnowledge: false,
+    flashcardsTab: "플래시카드",
+    listTab: "발음·목록 듣기",
+    sentencesTab: "문장 만들기",
+    grammarTab: "기초 문법",
+    exprLabel: "핵심 표현",
+    wordLabel: "핵심 단어",
+    unitPrefix: (lesson) => `Lesson ${lesson.number}`,
+    speakBtn: "발음 듣기",
+    speakHintBtn: "발음 힌트 듣기",
+    speakExampleBtn: "예문 듣기",
+    imageFrontHint: "그림을 보고 영어로 먼저 말해 본 뒤 카드를 눌러 정답을 확인하세요",
+    normalFrontHint: "카드를 눌러 뜻과 예문 보기",
+    spellPrompt: "주관식 · 우리말 뜻을 보고 영어 스펠링을 직접 쓰세요",
+    spellHintPrefix: "첫 글자 힌트",
+    spellPlaceholder: (hint) => `${hint} 로 시작하는 영어 스펠링 입력`,
+    orderPrompt: "주관식 · 단어 블록을 순서대로 눌러 영어 문장을 완성하세요",
+    enToKoPrompt: "영어를 보고(또는 듣고) 알맞은 우리말 뜻을 고르세요",
+    koToEnPrompt: "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요",
+    imageToEnPrompt: "장면을 보고 알맞은 영어 표현·단어를 고르세요",
+    listenToKoPrompt: "원어민 발음을 듣고 알맞은 우리말 뜻을 고르세요",
+    listenBtn: "영어 발음 듣기",
+    miniDescNoun: "단어와 핵심 표현(숙어)",
+    grammarKickerSuffix: "한눈에 보는 문법 포인트",
+    stepLockMsg: "🔒 [플래시카드 → 발음·목록 듣기 → 문장 만들기 → 기초 문법]을 모두 완료해야 숙제를 체크할 수 있어요!"
+  };
+}
 
 function getFirebaseRulesTemplate(student = getActiveStudent()) {
   const ns = student && student.firebaseNamespace ? student.firebaseNamespace : "eng5_s1";
@@ -255,7 +371,7 @@ function consumeQueryStudent() {
     const param = currentUrl.searchParams.get("student");
     if (!param) return null;
     const normalized = param.trim().toLowerCase();
-    if (normalized === "yuha" || normalized === "chana") {
+    if (STUDENTS[normalized]) {
       return normalized;
     }
     return null;
@@ -494,7 +610,12 @@ const els = {
   studentLanding: document.getElementById("student-landing"),
   appWorkspace: document.getElementById("app-workspace"),
   btnEnterYuha: document.getElementById("btn-enter-yuha"),
+  btnEnterYuhaSocial: document.getElementById("btn-enter-yuha-social"),
+  btnEnterYuhaScience: document.getElementById("btn-enter-yuha-science"),
   btnEnterChana: document.getElementById("btn-enter-chana"),
+  btnBackLanding: document.getElementById("btn-back-landing"),
+  listExprHeading: document.getElementById("list-expr-heading"),
+  listWordHeading: document.getElementById("list-word-heading"),
   appTitle: document.getElementById("app-title"),
   courseCaption: document.getElementById("course-caption"),
   levelSwitcher: document.getElementById("level-switcher"),
@@ -1463,6 +1584,7 @@ const supportsTTS =
   typeof window.SpeechSynthesisUtterance === "function";
 
 let cachedVoice = null;
+let cachedKoreanVoice = null;
 
 function pickEnglishVoice() {
   if (!supportsTTS) return null;
@@ -1479,9 +1601,27 @@ function pickEnglishVoice() {
   return cachedVoice;
 }
 
+function pickKoreanVoice() {
+  if (!supportsTTS) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const preferred =
+    voices.find((v) => v.lang === "ko-KR" && /natural|google|yuna|sunhi|heami/i.test(v.name)) ||
+    voices.find((v) => v.lang === "ko-KR") ||
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ko"));
+
+  cachedKoreanVoice = preferred || null;
+  return cachedKoreanVoice;
+}
+
 if (supportsTTS) {
   pickEnglishVoice();
-  window.speechSynthesis.addEventListener("voiceschanged", pickEnglishVoice);
+  pickKoreanVoice();
+  window.speechSynthesis.addEventListener("voiceschanged", () => {
+    pickEnglishVoice();
+    pickKoreanVoice();
+  });
 } else if (els.ttsNotice) {
   els.ttsNotice.hidden = false;
 }
@@ -1517,12 +1657,15 @@ function speakOnce(text, targetId, token) {
       return;
     }
 
+    const useKorean = isKnowledgeSubject();
     const utterance = new SpeechSynthesisUtterance(text);
-    const voice = cachedVoice || pickEnglishVoice();
+    const voice = useKorean
+      ? cachedKoreanVoice || pickKoreanVoice()
+      : cachedVoice || pickEnglishVoice();
     if (voice) {
       utterance.voice = voice;
     }
-    utterance.lang = (voice && voice.lang) || "en-US";
+    utterance.lang = (voice && voice.lang) || (useKorean ? "ko-KR" : "en-US");
     utterance.rate = state.rate;
     utterance.pitch = 1;
 
@@ -1629,27 +1772,36 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
     const startNum = pair[0].number;
     const endNum = pair[pair.length - 1].number;
     const rangeLabel = `${startNum}~${endNum}단원`;
+    const labels = getSubjectLabels();
     minis.push({
       examId: `${course.examId}-mini-${startNum}-${endNum}`,
       courseId: course.id,
       kind: "mini",
       shortTitle: `${rangeLabel} 쪽지시험`,
       title: `${rangeLabel} 쪽지시험`,
-      kicker: `${course.badge} 단어·숙어 쪽지시험`,
+      kicker: labels.isKnowledge
+        ? `${course.badge} 핵심 용어·개념 쪽지시험`
+        : `${course.badge} 단어·숙어 쪽지시험`,
       readyKicker: `${course.badge} ${rangeLabel} 완료!`,
       readyTitle: `${rangeLabel} 쪽지시험 준비 완료`,
-      readyDesc: `${rangeLabel}을 모두 끝냈어요! 단어와 핵심 표현(숙어) 위주 ${MINI_EXAM_TOTAL_QUESTIONS}문제를 바로 풀어 보세요.`,
+      readyDesc: `${rangeLabel}을 모두 끝냈어요! ${labels.miniDescNoun} 위주 ${MINI_EXAM_TOTAL_QUESTIONS}문제를 바로 풀어 보세요.`,
       lockDesc: `이 레벨의 ${startNum}단원과 ${endNum}단원 숙제 확인 체크를 모두 완료하면 쪽지시험을 볼 수 있어요.`,
       rangeLabel,
       lessons: pair,
       questionCount: MINI_EXAM_TOTAL_QUESTIONS,
       passPct: MINI_EXAM_PASS_PCT,
       requiresPassword: false,
-      metaChips: [
-        `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (단어 · 숙어·표현 위주)`,
-        "뜻 · 듣기 · 그림 · 스펠링 쓰기",
-        `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
-      ]
+      metaChips: labels.isKnowledge
+        ? [
+            `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (핵심 용어 · 개념 위주)`,
+            "뜻 · 듣기 · 그림 · 초성 용어 쓰기",
+            `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+          ]
+        : [
+            `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (단어 · 숙어·표현 위주)`,
+            "뜻 · 듣기 · 그림 · 스펠링 쓰기",
+            `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+          ]
     });
   }
   return minis;
@@ -1970,7 +2122,8 @@ function renderHeaderAndNav() {
 
     const num = document.createElement("span");
     num.className = "lesson-btn-num";
-    num.textContent = `Lesson ${lesson.number}`;
+    const subjectLabels = getSubjectLabels();
+    num.textContent = subjectLabels.unitPrefix(lesson);
 
     top.append(num);
     if (!unlocked) {
@@ -2061,7 +2214,10 @@ function renderUnitBanner() {
   const isChecked = Boolean(checkEntry && checkEntry.checked);
   const quizRecord = state.quizResults[lesson.id];
 
-  els.unitNumberTag.textContent = `${activeCourse.id === "level-2" ? "Lv.2 · " : ""}Lesson ${lesson.number}`;
+  const labels = getSubjectLabels();
+  els.unitNumberTag.textContent = labels.isKnowledge
+    ? `${activeCourse.badge} · ${lesson.number}단원`
+    : `${activeCourse.id === "level-2" ? "Lv.2 · " : ""}Lesson ${lesson.number}`;
   els.unitStampBadge.hidden = !state.quizPassedSet.has(lesson.id);
 
   if (quizRecord) {
@@ -2079,7 +2235,10 @@ function renderUnitBanner() {
   }
 
   els.unitTitleEn.textContent = lesson.titleEn;
-  els.unitSubtitle.textContent = `${lesson.titleKo} · ${lesson.topic || lesson.subtitle || ""}`;
+  els.unitSubtitle.textContent =
+    lesson.titleEn === lesson.titleKo
+      ? lesson.topic || lesson.subtitle || ""
+      : `${lesson.titleKo} · ${lesson.topic || lesson.subtitle || ""}`;
   els.unitProgressText.textContent = `${masteredInUnit} / ${lesson.items.length}`;
   els.unitProgressFill.style.width = `${pct}%`;
 
@@ -2160,11 +2319,12 @@ function renderModeTabs() {
   updateRecordsTabLabel();
   const lesson = getActiveLesson();
   const steps = getLessonStepState(lesson.id);
+  const labels = getSubjectLabels();
 
   if (els.tabFlashcards) {
     setModeTabContent(
       els.tabFlashcards,
-      steps.flashcardsDone ? "✓ 플래시카드" : "플래시카드",
+      steps.flashcardsDone ? `✓ ${labels.flashcardsTab}` : labels.flashcardsTab,
       steps.flashcardsDone ? steps.flashcardsDoneAt : null
     );
   }
@@ -2172,7 +2332,11 @@ function renderModeTabs() {
     const unlocked = isTabUnlockedForLesson("list", lesson.id);
     setModeTabContent(
       els.tabList,
-      !unlocked ? "🔒 발음·목록 듣기" : steps.listDone ? "✓ 발음·목록 듣기" : "발음·목록 듣기",
+      !unlocked
+        ? `🔒 ${labels.listTab}`
+        : steps.listDone
+        ? `✓ ${labels.listTab}`
+        : labels.listTab,
       unlocked && steps.listDone ? steps.listDoneAt : null
     );
     els.tabList.classList.toggle("is-locked", !unlocked);
@@ -2181,7 +2345,11 @@ function renderModeTabs() {
     const unlocked = isTabUnlockedForLesson("sentences", lesson.id);
     setModeTabContent(
       els.tabSentences,
-      !unlocked ? "🔒 문장 만들기" : steps.sentencesDone ? "✓ 문장 만들기" : "문장 만들기",
+      !unlocked
+        ? `🔒 ${labels.sentencesTab}`
+        : steps.sentencesDone
+        ? `✓ ${labels.sentencesTab}`
+        : labels.sentencesTab,
       unlocked && steps.sentencesDone ? steps.sentencesDoneAt : null
     );
     els.tabSentences.classList.toggle("is-locked", !unlocked);
@@ -2190,7 +2358,11 @@ function renderModeTabs() {
     const unlocked = isTabUnlockedForLesson("grammar", lesson.id);
     setModeTabContent(
       els.tabGrammar,
-      !unlocked ? "🔒 기초 문법" : steps.grammarDone ? "✓ 기초 문법" : "기초 문법",
+      !unlocked
+        ? `🔒 ${labels.grammarTab}`
+        : steps.grammarDone
+        ? `✓ ${labels.grammarTab}`
+        : labels.grammarTab,
       unlocked && steps.grammarDone ? steps.grammarDoneAt : null
     );
     els.tabGrammar.classList.toggle("is-locked", !unlocked);
@@ -2258,8 +2430,14 @@ function renderFlashcards() {
   els.btnCardModeImage?.classList.toggle("is-active", isImageMode);
   els.btnCardModeImage?.setAttribute("aria-pressed", String(isImageMode));
 
+  const labels = getSubjectLabels();
   els.filterPills.forEach((pill) => {
     pill.classList.toggle("is-active", pill.dataset.filter === state.filter);
+    if (pill.dataset.filter === "expression") {
+      pill.textContent = labels.exprLabel;
+    } else if (pill.dataset.filter === "word") {
+      pill.textContent = labels.wordLabel;
+    }
   });
 
   const cards = getOrderedCards();
@@ -2281,7 +2459,7 @@ function renderFlashcards() {
   }
   const lesson = getActiveLesson();
   const item = cards[state.cardIndex];
-  const typeText = item.type === "expression" ? "핵심 표현" : "핵심 단어";
+  const typeText = item.type === "expression" ? labels.exprLabel : labels.wordLabel;
   const patternHint = getExpressionPatternHint(item);
   const isMastered = state.masteredSet.has(item.id);
   const isReview = state.reviewSet.has(item.id);
@@ -2316,12 +2494,10 @@ function renderFlashcards() {
   }
   const frontSpeakSpan = els.btnSpeakFront?.querySelector("span");
   if (frontSpeakSpan) {
-    frontSpeakSpan.textContent = isImageMode ? "발음 힌트 듣기" : "발음 듣기";
+    frontSpeakSpan.textContent = isImageMode ? labels.speakHintBtn : labels.speakBtn;
   }
   if (els.cardHintFront) {
-    els.cardHintFront.textContent = isImageMode
-      ? "그림을 보고 영어로 먼저 말해 본 뒤 카드를 눌러 정답을 확인하세요"
-      : "카드를 눌러 뜻과 예문 보기";
+    els.cardHintFront.textContent = isImageMode ? labels.imageFrontHint : labels.normalFrontHint;
   }
 
   renderPatternHintInto(els.cardPatternBack, patternHint);
@@ -2506,31 +2682,40 @@ function createListRow(item, lesson) {
 function updateListStepUI() {
   const lesson = getActiveLesson();
   const steps = getLessonStepState(lesson.id);
+  const labels = getSubjectLabels();
   const heardCount = Math.min(lesson.items.length, steps.heardItemIds.length);
   if (els.listStepStatus) {
     els.listStepStatus.textContent = steps.listDone
-      ? `✓ 발음·목록 듣기 완료 (${lesson.items.length}/${lesson.items.length})`
+      ? `✓ ${labels.listTab} 완료 (${lesson.items.length}/${lesson.items.length})`
       : `듣기 진행: ${heardCount} / ${lesson.items.length}`;
   }
   if (els.btnCompleteList) {
     els.btnCompleteList.disabled = steps.listDone;
-    els.btnCompleteList.textContent = steps.listDone ? "발음·목록 듣기 완료 ✓" : "모두 들었어요 (완료 체크)";
+    els.btnCompleteList.textContent = steps.listDone
+      ? `${labels.listTab} 완료 ✓`
+      : "모두 들었어요 (완료 체크)";
     els.btnCompleteList.classList.toggle("is-done", steps.listDone);
   }
 }
 
 function renderListPanel() {
   const lesson = getActiveLesson();
+  const labels = getSubjectLabels();
+  const exprItems = lesson.items.filter((item) => item.type === "expression");
+  const wordItems = lesson.items.filter((item) => item.type === "word");
+
+  if (els.listExprHeading) {
+    els.listExprHeading.textContent = `${labels.exprLabel} (${exprItems.length})`;
+  }
+  if (els.listWordHeading) {
+    els.listWordHeading.textContent = `${labels.wordLabel} (${wordItems.length})`;
+  }
+
   els.listExpressions.innerHTML = "";
   els.listWords.innerHTML = "";
 
-  lesson.items
-    .filter((item) => item.type === "expression")
-    .forEach((item) => els.listExpressions.append(createListRow(item, lesson)));
-
-  lesson.items
-    .filter((item) => item.type === "word")
-    .forEach((item) => els.listWords.append(createListRow(item, lesson)));
+  exprItems.forEach((item) => els.listExpressions.append(createListRow(item, lesson)));
+  wordItems.forEach((item) => els.listWords.append(createListRow(item, lesson)));
 
   updateListStepUI();
   updateAutoplayUI();
@@ -2540,9 +2725,10 @@ function renderHomeworkChecklistBoard() {
   const lesson = getActiveLesson();
   const isChecked = isHomeworkChecked(lesson.id);
   const quizRecord = state.quizResults[lesson.id];
+  const labels = getSubjectLabels();
 
   if (els.checklistBoardHeading) {
-    els.checklistBoardHeading.textContent = `Lesson ${lesson.number} 숙제 확인`;
+    els.checklistBoardHeading.textContent = `${labels.unitPrefix(lesson)} 숙제 확인`;
   }
   if (els.checklistBoardSummary) {
     els.checklistBoardSummary.textContent = isChecked ? "완료 ✓" : "미완료";
@@ -2605,12 +2791,17 @@ function shuffleArray(arr) {
 function buildQuizForLesson(lesson) {
   const selected = shuffleArray(lesson.items).slice(0, QUIZ_QUESTION_COUNT);
 
+  const knowledgeMode = isKnowledgeSubject();
   const spellIndices = new Set();
   const singleWordIdx = [];
   const otherWordIdx = [];
   selected.forEach((item, idx) => {
     if (item.type === "word") {
-      if (/^[a-zA-Z]+$/.test(item.en.trim())) {
+      const trimmed = item.en.trim();
+      const isCleanSingle = knowledgeMode
+        ? !/\s/.test(trimmed) && trimmed.length <= 6
+        : /^[a-zA-Z]+$/.test(trimmed);
+      if (isCleanSingle) {
         singleWordIdx.push(idx);
       } else {
         otherWordIdx.push(idx);
@@ -2642,10 +2833,11 @@ function buildQuizForLesson(lesson) {
 
   const built = selected.map((target, idx) => {
     if (spellIndices.has(idx)) {
+      const trimmed = target.en.trim();
       return {
         target,
         mode: "spell-type",
-        firstLetterHint: target.en.trim().charAt(0),
+        firstLetterHint: knowledgeMode ? getKoreanChosung(trimmed) : trimmed.charAt(0),
         options: []
       };
     }
@@ -3120,7 +3312,8 @@ function renderGrammarPanel() {
 
   const tipKicker = document.createElement("p");
   tipKicker.className = "grammar-tip-kicker";
-  tipKicker.textContent = `Lesson ${lesson.number} 한눈에 보는 문법 포인트`;
+  const labels = getSubjectLabels();
+  tipKicker.textContent = `${labels.unitPrefix(lesson)} ${labels.grammarKickerSuffix}`;
 
   const tipTitle = document.createElement("h3");
   tipTitle.className = "grammar-tip-title";
@@ -3533,20 +3726,21 @@ function renderQuizPanel() {
   const promptCard = document.createElement("div");
   promptCard.className = "quiz-prompt-card";
 
+  const labels = getSubjectLabels();
   const kindLabel = document.createElement("p");
   kindLabel.className = "quiz-kind-label";
   if (q.mode === "spell-type") {
-    kindLabel.textContent = "주관식 · 우리말 뜻을 보고 영어 스펠링을 직접 쓰세요";
+    kindLabel.textContent = labels.spellPrompt;
   } else if (q.mode === "sentence-order") {
-    kindLabel.textContent = "주관식 · 단어 블록을 순서대로 눌러 영어 문장을 완성하세요";
+    kindLabel.textContent = labels.orderPrompt;
   } else if (q.mode === "en-to-ko") {
-    kindLabel.textContent = "영어를 보고(또는 듣고) 알맞은 우리말 뜻을 고르세요";
+    kindLabel.textContent = labels.enToKoPrompt;
   } else if (q.mode === "image-to-en") {
-    kindLabel.textContent = "장면을 보고 알맞은 영어 표현·단어를 고르세요";
+    kindLabel.textContent = labels.imageToEnPrompt;
   } else if (q.mode === "listen-to-ko") {
-    kindLabel.textContent = "원어민 발음을 듣고 알맞은 우리말 뜻을 고르세요";
+    kindLabel.textContent = labels.listenToKoPrompt;
   } else {
-    kindLabel.textContent = "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요";
+    kindLabel.textContent = labels.koToEnPrompt;
   }
 
   promptCard.append(kindLabel);
@@ -3558,7 +3752,7 @@ function renderQuizPanel() {
 
     const hintPill = document.createElement("div");
     hintPill.className = "exam-spell-hint";
-    hintPill.textContent = `첫 글자 힌트: ${q.firstLetterHint}`;
+    hintPill.textContent = `${labels.spellHintPrefix}: ${q.firstLetterHint}`;
 
     promptCard.append(promptText, hintPill);
   } else if (q.mode === "sentence-order") {
@@ -3589,7 +3783,7 @@ function renderQuizPanel() {
       speakPromptBtn.type = "button";
       speakPromptBtn.className = "exam-listen-btn";
       speakPromptBtn.dataset.speakId = "quiz-prompt";
-      speakPromptBtn.textContent = "발음 듣기";
+      speakPromptBtn.textContent = labels.speakBtn;
       speakPromptBtn.addEventListener("click", () => speakSingle(q.target.en, "quiz-prompt"));
       promptCard.append(speakPromptBtn);
     }
@@ -3610,7 +3804,8 @@ function renderQuizPanel() {
     speakPromptBtn.type = "button";
     speakPromptBtn.className = "mini-speak-btn";
     speakPromptBtn.dataset.speakId = "quiz-prompt";
-    speakPromptBtn.textContent = q.mode === "en-to-ko" ? "영어 발음 듣기" : "정답 힌트 발음 듣기";
+    speakPromptBtn.textContent =
+      q.mode === "en-to-ko" ? labels.listenBtn : `정답 힌트 ${labels.speakBtn}`;
     speakPromptBtn.addEventListener("click", () => {
       speakSingle(q.target.en, "quiz-prompt");
     });
@@ -3630,7 +3825,7 @@ function renderQuizPanel() {
     spellInput.autocomplete = "off";
     spellInput.autocapitalize = "none";
     spellInput.spellcheck = false;
-    spellInput.placeholder = `${q.firstLetterHint} 로 시작하는 영어 스펠링 입력`;
+    spellInput.placeholder = labels.spellPlaceholder(q.firstLetterHint);
     spellInput.value = answered ? quiz.submittedAnswer : "";
     spellInput.disabled = answered;
     if (answered) {
@@ -3803,11 +3998,12 @@ function renderQuizPanel() {
 }
 
 function normalizeSpellAnswer(value) {
-  return String(value || "")
+  const base = String(value || "")
     .trim()
     .toLowerCase()
     .replace(/[.!?,'"’]+$/g, "")
     .replace(/\s+/g, " ");
+  return isKnowledgeSubject() ? base.replace(/\s+/g, "") : base;
 }
 
 function buildFinalExam(examConfig = getActiveExamConfig()) {
@@ -3900,13 +4096,18 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
   }
 
   // Pick word items for spelling typing (mini: 3, major: 4) and expression items for sentence ordering (mini: 0, major: 2)
+  const knowledgeMode = isKnowledgeSubject();
   const spellQuota = isMini ? 3 : 4;
   const spellIndices = new Set();
   const singleWordIndices = [];
   const multiWordIndices = [];
   pickedQuestions.forEach((entry, idx) => {
     if (entry.target.type === "word") {
-      if (/^[a-zA-Z]+$/.test(entry.target.en.trim())) {
+      const trimmed = entry.target.en.trim();
+      const isCleanSingle = knowledgeMode
+        ? !/\s/.test(trimmed) && trimmed.length <= 6
+        : /^[a-zA-Z]+$/.test(trimmed);
+      if (isCleanSingle) {
         singleWordIndices.push(idx);
       } else {
         multiWordIndices.push(idx);
@@ -3950,7 +4151,7 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
         lessonTitleKo: entry.lessonTitleKo,
         target: entry.target,
         mode: "spell-type",
-        firstLetterHint: trimmedEn.charAt(0),
+        firstLetterHint: knowledgeMode ? getKoreanChosung(trimmedEn) : trimmedEn.charAt(0),
         options: []
       };
     }
@@ -4959,24 +5160,27 @@ function renderExamPanel() {
   const promptCard = document.createElement("div");
   promptCard.className = "quiz-prompt-card";
 
+  const examLabels = getSubjectLabels();
   const originBadge = document.createElement("span");
   originBadge.className = "exam-unit-origin";
-  originBadge.textContent = `Lesson ${q.lessonNumber} · ${q.lessonTitleKo}`;
+  originBadge.textContent = examLabels.isKnowledge
+    ? `${q.lessonNumber}단원 · ${q.lessonTitleKo}`
+    : `Lesson ${q.lessonNumber} · ${q.lessonTitleKo}`;
 
   const kindLabel = document.createElement("p");
   kindLabel.className = "quiz-kind-label";
   if (q.mode === "spell-type") {
-    kindLabel.textContent = "주관식 · 우리말 뜻을 보고 영어 스펠링을 직접 쓰세요";
+    kindLabel.textContent = examLabels.spellPrompt;
   } else if (q.mode === "sentence-order") {
-    kindLabel.textContent = "주관식 · 단어 블록을 순서대로 눌러 영어 문장을 완성하세요";
+    kindLabel.textContent = examLabels.orderPrompt;
   } else if (q.mode === "en-to-ko") {
-    kindLabel.textContent = "영어를 보고(또는 듣고) 알맞은 우리말 뜻을 고르세요";
+    kindLabel.textContent = examLabels.enToKoPrompt;
   } else if (q.mode === "ko-to-en") {
-    kindLabel.textContent = "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요";
+    kindLabel.textContent = examLabels.koToEnPrompt;
   } else if (q.mode === "image-to-en") {
-    kindLabel.textContent = "장면을 보고 알맞은 영어 표현·단어를 고르세요";
+    kindLabel.textContent = examLabels.imageToEnPrompt;
   } else {
-    kindLabel.textContent = "원어민 발음을 듣고 알맞은 우리말 뜻을 고르세요";
+    kindLabel.textContent = examLabels.listenToKoPrompt;
   }
 
   promptCard.append(originBadge, kindLabel);
@@ -4988,7 +5192,7 @@ function renderExamPanel() {
 
     const hintPill = document.createElement("div");
     hintPill.className = "exam-spell-hint";
-    hintPill.textContent = `첫 글자 힌트: ${q.firstLetterHint}`;
+    hintPill.textContent = `${examLabels.spellHintPrefix}: ${q.firstLetterHint}`;
 
     promptCard.append(promptText, hintPill);
   } else if (q.mode === "sentence-order") {
@@ -5005,7 +5209,7 @@ function renderExamPanel() {
     speakBtn.type = "button";
     speakBtn.className = "mini-speak-btn";
     speakBtn.dataset.speakId = "exam-listen";
-    speakBtn.textContent = "영어 발음 듣기";
+    speakBtn.textContent = examLabels.listenBtn;
     speakBtn.addEventListener("click", () => speakSingle(q.target.en, "exam-listen"));
 
     promptCard.append(promptText, speakBtn);
@@ -5042,7 +5246,7 @@ function renderExamPanel() {
       listenBtn.type = "button";
       listenBtn.className = "exam-listen-btn";
       listenBtn.dataset.speakId = "exam-listen";
-      listenBtn.textContent = "발음 듣기";
+      listenBtn.textContent = examLabels.speakBtn;
       listenBtn.addEventListener("click", () => speakSingle(q.target.en, "exam-listen"));
       promptCard.append(listenBtn);
     }
@@ -5061,7 +5265,7 @@ function renderExamPanel() {
     spellInput.autocomplete = "off";
     spellInput.autocapitalize = "none";
     spellInput.spellcheck = false;
-    spellInput.placeholder = `${q.firstLetterHint} 로 시작하는 영어 스펠링 입력`;
+    spellInput.placeholder = examLabels.spellPlaceholder(q.firstLetterHint);
     spellInput.value = answered ? exam.submittedAnswer : "";
     spellInput.disabled = answered;
     if (answered) {
@@ -5791,6 +5995,7 @@ function selectStudent(studentId) {
   state.rate = loaded.rate;
   state.repeatTwice = loaded.repeatTwice;
 
+  state.activeMode = "flashcards";
   state.filter = "all";
   state.recordsFilter = "all";
   state.activeExamId = null;
@@ -5930,9 +6135,7 @@ function toggleHomeworkCheck(lessonId, source = "직접 체크") {
   let patchValue = null;
 
   if (nextChecked && !areLessonStepsComplete(lessonId)) {
-    showLockNotice(
-      "🔒 [플래시카드 → 발음·목록 듣기 → 문장 만들기 → 기초 문법]을 모두 완료해야 숙제를 체크할 수 있어요!"
-    );
+    showLockNotice(getSubjectLabels().stepLockMsg);
     return;
   }
 
@@ -6384,10 +6587,10 @@ function syncLandingVisibility() {
     els.appWorkspace.hidden = state.showLanding;
   }
   if (state.showLanding) {
-    document.title = "유하 · 찬하 영어 숙제 | 학생 선택";
+    document.title = "유하 · 찬하 스스로 학습 노트 | 과목 선택";
   } else {
     const student = getActiveStudent();
-    document.title = `${student.appTitle} | 발음 듣기 & 플래시카드`;
+    document.title = `${student.appTitle} | 스스로 학습 노트`;
   }
 }
 
@@ -6417,8 +6620,21 @@ function enterStudentWorkspace(studentId) {
 if (els.btnEnterYuha) {
   els.btnEnterYuha.addEventListener("click", () => enterStudentWorkspace("yuha"));
 }
+if (els.btnEnterYuhaSocial) {
+  els.btnEnterYuhaSocial.addEventListener("click", () => enterStudentWorkspace("yuha_social"));
+}
+if (els.btnEnterYuhaScience) {
+  els.btnEnterYuhaScience.addEventListener("click", () => enterStudentWorkspace("yuha_science"));
+}
 if (els.btnEnterChana) {
   els.btnEnterChana.addEventListener("click", () => enterStudentWorkspace("chana"));
+}
+if (els.btnBackLanding) {
+  els.btnBackLanding.addEventListener("click", () => {
+    stopSpeech();
+    state.showLanding = true;
+    syncLandingVisibility();
+  });
 }
 
 // Initialize
