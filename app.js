@@ -1579,6 +1579,11 @@ function connectRealtimeStream({ mergeIfRemoteEmpty = false } = {}) {
       const path = parsed && typeof parsed.path === "string" ? parsed.path : "/";
       const data = parsed ? parsed.data : null;
 
+      // Keep Yuha English completely isolated from /eng5_s1/subjects/* (social/science) stream traffic
+      if (state.activeStudentId === "yuha" && (path === "/subjects" || path.startsWith("/subjects/"))) {
+        return;
+      }
+
       state.rawRemoteTree = applyRawStreamEvent(state.rawRemoteTree, eventType, path, data);
       state.remoteTree = normalizeFirebaseTree(state.rawRemoteTree);
       state.streamConnected = true;
