@@ -1,11 +1,19 @@
-import { COURSES, LESSONS } from "./data.js?v=29";
-import { CHANA_COURSES } from "./chana-data.js?v=29";
-import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=29";
-import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=29";
-import { getGrammarPack } from "./grammar-data.js?v=29";
-import { renderSceneSvg } from "./visuals.js?v=29";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=29";
-import { getExpressionPatternHint } from "./expression-hints.js?v=29";
+import { COURSES, LESSONS } from "./data.js?v=30";
+import { CHANA_COURSES } from "./chana-data.js?v=30";
+import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=30";
+import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=30";
+import { getGrammarPack } from "./grammar-data.js?v=30";
+import { renderSceneSvg } from "./visuals.js?v=30";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=30";
+import { getExpressionPatternHint } from "./expression-hints.js?v=30";
+import { getSocialStudyPack } from "./social-study-data.js?v=30";
+import {
+  renderSocialNotesStep,
+  renderSocialActivityStep,
+  renderSocialOxStep,
+  renderSocialSourceStep,
+  resetSocialSessionForLesson
+} from "./social-study.js?v=30";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -39,7 +47,7 @@ const STUDENTS = {
     id: "yuha_social",
     name: "유하",
     gradeLabel: "5학년",
-    subjectKind: "knowledge",
+    subjectKind: "social",
     subjectName: "사회",
     appTitle: "유하 5학년 사회 숙제",
     courseCaption: "초등 5학년 사회 · 1학기(국토·인권·법) & 2학기(한국사)",
@@ -99,13 +107,53 @@ function getKoreanChosung(text) {
     .join("");
 }
 
-function isKnowledgeSubject(student = getActiveStudent()) {
-  return Boolean(student && student.subjectKind === "knowledge");
+function isSocialSubject(student = getActiveStudent()) {
+  return Boolean(student && student.subjectKind === "social");
 }
 
-function getSubjectLabels(student = getActiveStudent()) {
+function isKnowledgeSubject(student = getActiveStudent()) {
+  return Boolean(student && (student.subjectKind === "knowledge" || student.subjectKind === "social"));
+}
+
+function getSubjectLabels(student = getActiveStudent(), lesson = null) {
+  if (isSocialSubject(student)) {
+    const activeLesson = lesson || (typeof getActiveLesson === "function" ? getActiveLesson() : null);
+    const isHistory = Boolean(activeLesson && String(activeLesson.id || "").startsWith("soc2-"));
+    const step2Name = isHistory ? "연표·짝짓기" : "분류·짝짓기";
+    return {
+      isSocial: true,
+      isKnowledge: true,
+      flashcardsTab: "요점·도식 노트",
+      listTab: step2Name,
+      sentencesTab: "OX 오개념 깨기",
+      grammarTab: "자료 해석 퀴즈",
+      exprLabel: "핵심 개념",
+      wordLabel: "핵심 용어",
+      unitPrefix: (l) => `${l.number}단원`,
+      speakBtn: "소리 듣기",
+      speakHintBtn: "힌트",
+      speakExampleBtn: "설명",
+      imageFrontHint: "도식과 요점 노트를 확인하세요",
+      normalFrontHint: "핵심어를 확인하세요",
+      oxPrompt: "OX 오개념 판별 · 문장을 읽고 맞으면 O, 틀리면 X를 고르세요",
+      sourcePrompt: "자료·사료 해석 · 아래 자료를 읽고 알맞은 답을 고르세요",
+      spellPrompt: "주관식 · 설명을 보고 알맞은 사회 핵심 용어를 직접 쓰세요",
+      spellHintPrefix: "초성 힌트",
+      spellPlaceholder: (hint) => `초성(${hint}) 핵심 용어 입력`,
+      orderPrompt: "순서 맞추기",
+      enToKoPrompt: "핵심 용어·개념을 보고 알맞은 설명을 고르세요",
+      koToEnPrompt: "설명을 보고 알맞은 핵심 용어·개념을 고르세요",
+      imageToEnPrompt: "핵심 용어를 고르세요",
+      listenToKoPrompt: "핵심 개념을 고르세요",
+      listenBtn: "듣기",
+      miniDescNoun: "OX·자료해석·핵심 용어",
+      grammarKickerSuffix: "자료·사료 해석 퀴즈",
+      stepLockMsg: `🔒 [요점·도식 노트 → ${step2Name} → OX 오개념 깨기 → 자료 해석 퀴즈]를 모두 완료해야 숙제를 체크할 수 있어요!`
+    };
+  }
   if (isKnowledgeSubject(student)) {
     return {
+      isSocial: false,
       isKnowledge: true,
       flashcardsTab: "개념 카드",
       listTab: "핵심 정리 듣기",
@@ -113,7 +161,7 @@ function getSubjectLabels(student = getActiveStudent()) {
       grammarTab: "개념 빈칸 퀴즈",
       exprLabel: "핵심 개념",
       wordLabel: "핵심 용어",
-      unitPrefix: (lesson) => `${lesson.number}단원`,
+      unitPrefix: (l) => `${l.number}단원`,
       speakBtn: "소리 듣기",
       speakHintBtn: "음성 힌트 듣기",
       speakExampleBtn: "설명 듣기",
@@ -134,6 +182,7 @@ function getSubjectLabels(student = getActiveStudent()) {
     };
   }
   return {
+    isSocial: false,
     isKnowledge: false,
     flashcardsTab: "플래시카드",
     listTab: "발음·목록 듣기",
@@ -141,7 +190,7 @@ function getSubjectLabels(student = getActiveStudent()) {
     grammarTab: "기초 문법",
     exprLabel: "핵심 표현",
     wordLabel: "핵심 단어",
-    unitPrefix: (lesson) => `Lesson ${lesson.number}`,
+    unitPrefix: (l) => `Lesson ${l.number}`,
     speakBtn: "발음 듣기",
     speakHintBtn: "발음 힌트 듣기",
     speakExampleBtn: "예문 듣기",
@@ -621,6 +670,7 @@ const els = {
   levelSwitcher: document.getElementById("level-switcher"),
   totalCheckedText: document.getElementById("total-checked-text"),
   totalQuizScoreText: document.getElementById("total-quiz-score-text"),
+  totalMasteredLabel: document.getElementById("total-mastered-label"),
   totalMasteredText: document.getElementById("total-mastered-text"),
   totalProgressFill: document.getElementById("total-progress-fill"),
   btnRateToggle: document.getElementById("btn-rate-toggle"),
@@ -659,6 +709,10 @@ const els = {
   panelQuiz: document.getElementById("panel-quiz"),
   panelExam: document.getElementById("panel-exam"),
   panelRecords: document.getElementById("panel-records"),
+  flashcardEnglishWrap: document.getElementById("flashcard-english-wrap"),
+  socialNotesShell: document.getElementById("social-notes-shell"),
+  listEnglishWrap: document.getElementById("list-english-wrap"),
+  socialActivityShell: document.getElementById("social-activity-shell"),
   sentencesBox: document.getElementById("sentences-box"),
   grammarShell: document.getElementById("grammar-shell"),
   examShell: document.getElementById("exam-shell"),
@@ -1025,6 +1079,31 @@ function markFlashcardSeen(lesson, itemId) {
     renderModeTabs();
     sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
   }
+}
+
+function markSocialNotesStepComplete(lesson) {
+  if (!lesson) return;
+  const entry = ensureStepEntry(lesson.id);
+  entry.flashcardsDone = true;
+  if (!entry.flashcardsDoneAt) {
+    entry.flashcardsDoneAt = new Date().toISOString();
+  }
+  entry.seenCardIds = lesson.items.map((i) => i.id);
+  const patch = { [`stepProgress/${lesson.id}`]: entry };
+  lesson.items.forEach((item) => {
+    if (!state.masteredSet.has(item.id)) {
+      state.masteredSet.add(item.id);
+      state.reviewSet.delete(item.id);
+      patch[`mastered/${item.id}`] = true;
+      patch[`review/${item.id}`] = null;
+    }
+  });
+  saveState();
+  renderHeaderAndNav();
+  renderUnitBanner();
+  renderModeTabs();
+  renderFlashcards();
+  sendFirebasePatch(patch);
 }
 
 function markListItemHeard(lesson, itemId) {
@@ -1688,6 +1767,7 @@ function speakOnce(text, targetId, token) {
 
 function speakSingle(text, targetId) {
   stopSpeech();
+  if (isSocialSubject()) return;
   if (!supportsTTS) return;
   speakOnce(text, targetId);
 }
@@ -1791,7 +1871,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
       questionCount: MINI_EXAM_TOTAL_QUESTIONS,
       passPct: MINI_EXAM_PASS_PCT,
       requiresPassword: false,
-      metaChips: labels.isKnowledge
+      metaChips: labels.isSocial
+        ? [
+            `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 자료해석 · 용어)`,
+            "오개념 판별 · 사료·지도 · 초성 용어 쓰기",
+            `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+          ]
+        : labels.isKnowledge
         ? [
             `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (핵심 용어 · 개념 위주)`,
             "뜻 · 듣기 · 그림 · 초성 용어 쓰기",
@@ -1809,11 +1895,18 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
 
 function getCourseMajorExamConfigs(course = getActiveCourse()) {
   if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return [];
-  const majorMetaChips = [
-    `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (객관식 · 주관식)`,
-    "듣기 · 뜻 · 그림 · 스펠링 · 문장",
-    `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
-  ];
+  const labels = getSubjectLabels();
+  const majorMetaChips = labels.isSocial
+    ? [
+        `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 자료해석 · 주관식)`,
+        "OX 오개념 · 사료·지도 해석 · 핵심 개념 · 용어 쓰기",
+        `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
+      ]
+    : [
+        `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (객관식 · 주관식)`,
+        "듣기 · 뜻 · 그림 · 스펠링 · 문장",
+        `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
+      ];
   if (course.lessons.length <= 6) {
     return [
       {
@@ -2085,14 +2178,22 @@ function renderHeaderAndNav() {
 
   els.totalCheckedText.textContent = `${checkedCount} / ${courseLessons.length} 단원`;
   els.totalQuizScoreText.textContent = `${totalBestQuizScore} / ${totalQuizMax} 문제`;
+  if (els.totalMasteredLabel) {
+    els.totalMasteredLabel.textContent = isSocialSubject() ? "핵심 개념" : "외운 카드";
+  }
   els.totalMasteredText.textContent = `${totalMastered} / ${totalItems}`;
   els.totalProgressFill.style.width = `${totalPct}%`;
 
   if (els.btnRateToggle) {
+    const hideRate = isSocialSubject();
+    els.btnRateToggle.hidden = hideRate;
     const isSlow = state.rate === 0.75;
     els.btnRateToggle.classList.toggle("is-slow", isSlow);
     els.btnRateToggle.setAttribute("aria-pressed", String(isSlow));
     els.btnRateToggle.textContent = isSlow ? "🐢 0.75x" : "🔊 1.0x";
+  }
+  if (els.ttsNotice && isSocialSubject()) {
+    els.ttsNotice.hidden = true;
   }
   els.toggleRepeat.checked = state.repeatTwice;
 
@@ -2424,6 +2525,24 @@ function renderPatternHintInto(el, hint) {
 }
 
 function renderFlashcards() {
+  if (isSocialSubject()) {
+    if (els.flashcardEnglishWrap) els.flashcardEnglishWrap.hidden = true;
+    if (els.socialNotesShell) {
+      els.socialNotesShell.hidden = false;
+      const lesson = getActiveLesson();
+      renderSocialNotesStep({
+        container: els.socialNotesShell,
+        lesson,
+        stepState: getLessonStepState(lesson.id),
+        onCompleteStep: (l) => markSocialNotesStepComplete(l),
+        onGoNextStep: () => switchMode("list")
+      });
+    }
+    return;
+  }
+  if (els.flashcardEnglishWrap) els.flashcardEnglishWrap.hidden = false;
+  if (els.socialNotesShell) els.socialNotesShell.hidden = true;
+
   const isImageMode = state.cardStudyMode === "image";
   els.btnCardModeNormal?.classList.toggle("is-active", !isImageMode);
   els.btnCardModeNormal?.setAttribute("aria-pressed", String(!isImageMode));
@@ -2699,6 +2818,27 @@ function updateListStepUI() {
 }
 
 function renderListPanel() {
+  if (isSocialSubject()) {
+    if (els.listEnglishWrap) els.listEnglishWrap.hidden = true;
+    if (els.socialActivityShell) {
+      els.socialActivityShell.hidden = false;
+      const lesson = getActiveLesson();
+      renderSocialActivityStep({
+        container: els.socialActivityShell,
+        lesson,
+        stepState: getLessonStepState(lesson.id),
+        onCompleteStep: (l) => {
+          markListStepComplete(l);
+          renderListPanel();
+        },
+        onGoNextStep: () => switchMode("sentences")
+      });
+    }
+    return;
+  }
+  if (els.listEnglishWrap) els.listEnglishWrap.hidden = false;
+  if (els.socialActivityShell) els.socialActivityShell.hidden = true;
+
   const lesson = getActiveLesson();
   const labels = getSubjectLabels();
   const exprItems = lesson.items.filter((item) => item.type === "expression");
@@ -2788,7 +2928,184 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function buildSocialQuestionsForLessons(
+  lessons,
+  { totalCount = 10, oxCount = 3, sourceCount = 3, spellCount = 2, prevExamIds = new Set() } = {}
+) {
+  const allItems = lessons.flatMap((l) => l.items);
+  const oxPool = [];
+  const sourcePool = [];
+  const wordPool = [];
+  const conceptPool = [];
+
+  lessons.forEach((lesson) => {
+    const pack = getSocialStudyPack(lesson.id);
+    if (pack) {
+      (pack.oxQuestions || []).forEach((ox, idx) => {
+        const id = `${lesson.id}-ox-${idx}`;
+        oxPool.push({
+          lessonId: lesson.id,
+          lessonNumber: lesson.number,
+          lessonTitleKo: lesson.titleKo,
+          mode: "ox-judge",
+          oxStatement: ox.statement,
+          oxAnswer: ox.answer,
+          explain: ox.explain,
+          target: {
+            id,
+            en: ox.statement,
+            ko: `정답 ${ox.answer} · ${ox.explain}`
+          },
+          options: [
+            { id: "O", label: "⭕ O (맞아요)" },
+            { id: "X", label: "❌ X (틀려요)" }
+          ]
+        });
+      });
+
+      (pack.sourceQuestions || []).forEach((src, idx) => {
+        const id = `${lesson.id}-src-${idx}`;
+        sourcePool.push({
+          lessonId: lesson.id,
+          lessonNumber: lesson.number,
+          lessonTitleKo: lesson.titleKo,
+          mode: "source-mc",
+          sourceTag: src.sourceTag,
+          sourceBox: src.sourceBox,
+          questionText: src.question,
+          explain: src.explain,
+          target: {
+            id,
+            en: src.question,
+            ko: src.answer
+          },
+          options: shuffleArray(src.options).map((opt, optIdx) => ({
+            id: opt === src.answer ? id : `${id}-opt-${optIdx}`,
+            label: opt
+          }))
+        });
+      });
+    }
+
+    lesson.items.forEach((item) => {
+      const entry = {
+        lessonId: lesson.id,
+        lessonNumber: lesson.number,
+        lessonTitleKo: lesson.titleKo,
+        item
+      };
+      if (item.type === "word" && !/\s/.test(item.en.trim()) && item.en.trim().length <= 7) {
+        wordPool.push(entry);
+      }
+      conceptPool.push(entry);
+    });
+  });
+
+  const pickDistributed = (pool, count, idGetter) => {
+    const fresh = shuffleArray(pool.filter((x) => !prevExamIds.has(idGetter(x))));
+    const stale = shuffleArray(pool.filter((x) => prevExamIds.has(idGetter(x))));
+    const ordered = [...fresh, ...stale];
+    const picked = [];
+    const usedIds = new Set();
+    // Round-robin across lessons for balanced coverage
+    const byLesson = new Map();
+    lessons.forEach((l) => byLesson.set(l.id, []));
+    ordered.forEach((entry) => {
+      const bucket = byLesson.get(entry.lessonId);
+      if (bucket) bucket.push(entry);
+    });
+    const lessonOrder = shuffleArray(lessons.map((l) => l.id));
+    let progress = true;
+    while (picked.length < count && progress) {
+      progress = false;
+      for (const lid of lessonOrder) {
+        if (picked.length >= count) break;
+        const bucket = byLesson.get(lid);
+        while (bucket && bucket.length > 0) {
+          const cand = bucket.shift();
+          const cid = idGetter(cand);
+          if (!usedIds.has(cid)) {
+            usedIds.add(cid);
+            picked.push(cand);
+            progress = true;
+            break;
+          }
+        }
+      }
+    }
+    return picked;
+  };
+
+  const chosenOx = pickDistributed(oxPool, oxCount, (x) => x.target.id);
+  const chosenSource = pickDistributed(sourcePool, sourceCount, (x) => x.target.id);
+  const chosenSpellEntries = pickDistributed(wordPool, spellCount, (x) => x.item.id);
+  const usedItemIds = new Set(chosenSpellEntries.map((e) => e.item.id));
+
+  const chosenSpell = chosenSpellEntries.map((entry) => {
+    const trimmed = entry.item.en.trim();
+    return {
+      lessonId: entry.lessonId,
+      lessonNumber: entry.lessonNumber,
+      lessonTitleKo: entry.lessonTitleKo,
+      target: entry.item,
+      mode: "spell-type",
+      firstLetterHint: getKoreanChosung(trimmed),
+      options: []
+    };
+  });
+
+  const remainingNeeded = Math.max(0, totalCount - (chosenOx.length + chosenSource.length + chosenSpell.length));
+  const availConcepts = conceptPool.filter((e) => !usedItemIds.has(e.item.id));
+  const chosenConceptEntries = pickDistributed(availConcepts, remainingNeeded, (x) => x.item.id);
+
+  const chosenConcepts = chosenConceptEntries.map((entry, idx) => {
+    const mode = idx % 2 === 0 ? "ko-to-en" : "en-to-ko";
+    const sameTypeOthers = allItems.filter(
+      (cand) => cand.id !== entry.item.id && cand.type === entry.item.type
+    );
+    const fallbackOthers = allItems.filter((cand) => cand.id !== entry.item.id);
+    const pool = sameTypeOthers.length >= 3 ? sameTypeOthers : fallbackOthers;
+    const distractors = shuffleArray(pool).slice(0, 3);
+    const options = shuffleArray([entry.item, ...distractors]).map((opt) => ({
+      id: opt.id,
+      label: mode === "ko-to-en" ? opt.en : opt.ko
+    }));
+    return {
+      lessonId: entry.lessonId,
+      lessonNumber: entry.lessonNumber,
+      lessonTitleKo: entry.lessonTitleKo,
+      target: entry.item,
+      mode,
+      options
+    };
+  });
+
+  return shuffleArray([...chosenOx, ...chosenSource, ...chosenSpell, ...chosenConcepts]);
+}
+
 function buildQuizForLesson(lesson) {
+  if (isSocialSubject()) {
+    const questions = buildSocialQuestionsForLessons([lesson], {
+      totalCount: QUIZ_QUESTION_COUNT,
+      oxCount: 3,
+      sourceCount: 3,
+      spellCount: 2
+    });
+    return {
+      lessonId: lesson.id,
+      questions,
+      index: 0,
+      score: 0,
+      selectedOptionId: null,
+      submittedAnswer: "",
+      isCurrentCorrect: false,
+      orderPickedIndices: [],
+      spokenQuestionIndex: -1,
+      finished: false,
+      finalized: false
+    };
+  }
+
   const selected = shuffleArray(lesson.items).slice(0, QUIZ_QUESTION_COUNT);
 
   const knowledgeMode = isKnowledgeSubject();
@@ -2981,6 +3298,18 @@ function buildSentenceSessionForLesson(lesson) {
 function renderSentencesPanel() {
   if (!els.sentencesBox) return;
   const lesson = getActiveLesson();
+  if (isSocialSubject()) {
+    renderSocialOxStep({
+      container: els.sentencesBox,
+      lesson,
+      stepState: getLessonStepState(lesson.id),
+      onCompleteStep: (l) => {
+        markSentencesStepComplete(l);
+      },
+      onGoNextStep: () => switchMode("grammar")
+    });
+    return;
+  }
   if (!state.sentences || state.sentences.lessonId !== lesson.id) {
     state.sentences = buildSentenceSessionForLesson(lesson);
   }
@@ -3299,6 +3628,55 @@ function buildGrammarQuizForLesson(lesson) {
 function renderGrammarPanel() {
   if (!els.grammarShell) return;
   const lesson = getActiveLesson();
+  if (isSocialSubject()) {
+    const grammarResultId = `grammar-${lesson.id}`;
+    renderSocialSourceStep({
+      container: els.grammarShell,
+      lesson,
+      stepState: getLessonStepState(lesson.id),
+      syncedRecord: state.quizResults[grammarResultId],
+      formatShortTime,
+      onRecordProgress: ({ score, total, answeredCount, isLast, firstFinalize }) => {
+        const prev = state.quizResults[grammarResultId];
+        const prevBest = prev ? prev.bestScore : 0;
+        const prevAttempts = prev ? prev.attempts : 0;
+        const nowIso = new Date().toISOString();
+        const patch = {};
+        if (!isLast) {
+          const nextRecord = {
+            lastScore: score,
+            total,
+            bestScore: Math.max(prevBest, score),
+            attempts: prevAttempts,
+            inProgress: true,
+            answered: answeredCount,
+            updatedAt: nowIso
+          };
+          state.quizResults[grammarResultId] = nextRecord;
+          patch[`quizResults/${grammarResultId}`] = nextRecord;
+        } else if (firstFinalize) {
+          const nextRecord = {
+            lastScore: score,
+            total,
+            bestScore: Math.max(prevBest, score),
+            attempts: prevAttempts + 1,
+            inProgress: false,
+            answered: total,
+            updatedAt: nowIso
+          };
+          state.quizResults[grammarResultId] = nextRecord;
+          patch[`quizResults/${grammarResultId}`] = nextRecord;
+        }
+        saveState();
+        sendFirebasePatch(patch);
+      },
+      onCompleteStep: (l) => {
+        markGrammarStepComplete(l);
+      },
+      onGoNextStep: () => switchMode("quiz")
+    });
+    return;
+  }
   if (!state.grammar || state.grammar.lessonId !== lesson.id) {
     state.grammar = buildGrammarQuizForLesson(lesson);
   }
@@ -3612,8 +3990,9 @@ function renderQuizPanel() {
       : `이번 점수는 ${quiz.score} / ${quiz.questions.length}점이에요.`;
 
     const desc = document.createElement("p");
+    const unitLabel = getSubjectLabels().unitPrefix(lesson);
     desc.textContent = passed
-      ? `Lesson ${lesson.number} (${lesson.titleKo}) 숙제 확인 체크와 다음 단원 잠금 해제가 반영되었어요.`
+      ? `${unitLabel} (${lesson.titleKo}) 숙제 확인 체크와 다음 단원 잠금 해제가 반영되었어요.`
       : `맞힌 개수가 저장되었어요. ${QUIZ_QUESTION_COUNT}문제 중 ${QUIZ_PASS_SCORE}문제 이상 맞히면 숙제 확인이 완료되고 다음 단원이 열려요.`;
 
     const retryBtn = document.createElement("button");
@@ -3633,7 +4012,7 @@ function renderQuizPanel() {
   const q = quiz.questions[quiz.index];
   const answered = quiz.selectedOptionId !== null;
   const isCorrect =
-    q.mode === "spell-type" || q.mode === "sentence-order"
+    q.mode === "spell-type" || q.mode === "sentence-order" || q.mode === "ox-judge"
       ? Boolean(quiz.isCurrentCorrect)
       : quiz.selectedOptionId === q.target.id;
 
@@ -3645,7 +4024,7 @@ function renderQuizPanel() {
     const patch = {};
     if (correct) {
       quiz.score += 1;
-    } else {
+    } else if (q.mode !== "ox-judge" && q.mode !== "source-mc") {
       state.reviewSet.add(q.target.id);
       state.masteredSet.delete(q.target.id);
       patch[`review/${q.target.id}`] = true;
@@ -3729,7 +4108,11 @@ function renderQuizPanel() {
   const labels = getSubjectLabels();
   const kindLabel = document.createElement("p");
   kindLabel.className = "quiz-kind-label";
-  if (q.mode === "spell-type") {
+  if (q.mode === "ox-judge") {
+    kindLabel.textContent = labels.oxPrompt;
+  } else if (q.mode === "source-mc") {
+    kindLabel.textContent = labels.sourcePrompt;
+  } else if (q.mode === "spell-type") {
     kindLabel.textContent = labels.spellPrompt;
   } else if (q.mode === "sentence-order") {
     kindLabel.textContent = labels.orderPrompt;
@@ -3745,7 +4128,28 @@ function renderQuizPanel() {
 
   promptCard.append(kindLabel);
 
-  if (q.mode === "spell-type") {
+  if (q.mode === "ox-judge") {
+    const promptText = document.createElement("p");
+    promptText.className = "quiz-prompt-text social-quiz-ox-text";
+    promptText.textContent = q.oxStatement;
+    promptCard.append(promptText);
+  } else if (q.mode === "source-mc") {
+    const srcWrap = document.createElement("div");
+    srcWrap.className = "social-source-box is-inline";
+    const srcTag = document.createElement("span");
+    srcTag.className = "social-source-tag";
+    srcTag.textContent = q.sourceTag || "📋 자료";
+    const srcBody = document.createElement("p");
+    srcBody.className = "social-source-text";
+    srcBody.textContent = q.sourceBox;
+    srcWrap.append(srcTag, srcBody);
+
+    const qText = document.createElement("p");
+    qText.className = "social-source-question";
+    qText.textContent = `Q. ${q.questionText}`;
+
+    promptCard.append(srcWrap, qText);
+  } else if (q.mode === "spell-type") {
     const promptText = document.createElement("p");
     promptText.className = "quiz-prompt-text";
     promptText.textContent = q.target.ko;
@@ -3799,7 +4203,13 @@ function renderQuizPanel() {
     promptCard.append(promptText);
   }
 
-  if (q.mode !== "listen-to-ko" && q.mode !== "spell-type") {
+  if (
+    !labels.isSocial &&
+    q.mode !== "listen-to-ko" &&
+    q.mode !== "spell-type" &&
+    q.mode !== "ox-judge" &&
+    q.mode !== "source-mc"
+  ) {
     const speakPromptBtn = document.createElement("button");
     speakPromptBtn.type = "button";
     speakPromptBtn.className = "mini-speak-btn";
@@ -3814,7 +4224,34 @@ function renderQuizPanel() {
 
   els.quizBox.append(header, promptCard);
 
-  if (q.mode === "spell-type") {
+  if (q.mode === "ox-judge") {
+    const oxGrid = document.createElement("div");
+    oxGrid.className = "social-ox-choices is-compact";
+    [
+      { val: "O", icon: "⭕", sub: "맞는 설명이에요" },
+      { val: "X", icon: "❌", sub: "틀린 설명이에요" }
+    ].forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `social-ox-btn is-${opt.val.toLowerCase()}`;
+      btn.dataset.oxValue = opt.val;
+      btn.disabled = answered;
+      if (answered) {
+        if (opt.val === q.oxAnswer) {
+          btn.classList.add("is-correct");
+        } else if (opt.val === quiz.selectedOptionId) {
+          btn.classList.add("is-wrong");
+        }
+      }
+      btn.innerHTML = `<span class="social-ox-symbol">${opt.icon}</span><span class="social-ox-label">${opt.sub}</span>`;
+      btn.addEventListener("click", () => {
+        if (quiz.selectedOptionId !== null) return;
+        submitQuizAnswer(opt.val === q.oxAnswer, opt.val, opt.val);
+      });
+      oxGrid.append(btn);
+    });
+    els.quizBox.append(oxGrid);
+  } else if (q.mode === "spell-type") {
     const spellForm = document.createElement("form");
     spellForm.className = "exam-spell-form";
 
@@ -3930,13 +4367,13 @@ function renderQuizPanel() {
     els.quizBox.append(orderWrap);
   } else {
     const optionsGrid = document.createElement("div");
-    optionsGrid.className = "quiz-options";
+    optionsGrid.className = q.mode === "source-mc" ? "social-source-options" : "quiz-options";
 
     q.options.forEach((opt) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "quiz-option-btn";
-      if (q.mode === "ko-to-en" || q.mode === "image-to-en") {
+      if (!labels.isSocial && (q.mode === "ko-to-en" || q.mode === "image-to-en")) {
         btn.classList.add("is-english");
       }
       btn.textContent = opt.label;
@@ -3965,14 +4402,34 @@ function renderQuizPanel() {
     const feedback = document.createElement("div");
     feedback.className = `quiz-feedback ${isCorrect ? "is-correct" : "is-wrong"}`;
 
+    const msgWrap = document.createElement("div");
     const msg = document.createElement("span");
-    const revealAnswer =
-      q.mode === "ko-to-en" || q.mode === "image-to-en" || q.mode === "spell-type" || q.mode === "sentence-order"
-        ? q.target.en
-        : q.target.ko;
-    msg.textContent = isCorrect
-      ? `정답이에요! (${q.target.en} = ${q.target.ko})`
-      : `아쉬워요! 정답은 "${revealAnswer}"예요. 복습할 카드에 담아 두었어요.`;
+    if (q.mode === "ox-judge") {
+      msg.textContent = isCorrect
+        ? `정답이에요! (${q.oxAnswer})`
+        : `아쉬워요! 정답은 "${q.oxAnswer}"예요.`;
+    } else if (q.mode === "source-mc") {
+      msg.textContent = isCorrect
+        ? `정답이에요! (${q.target.ko})`
+        : `아쉬워요! 정답은 "${q.target.ko}"예요.`;
+    } else {
+      const revealAnswer =
+        q.mode === "ko-to-en" || q.mode === "image-to-en" || q.mode === "spell-type" || q.mode === "sentence-order"
+          ? q.target.en
+          : q.target.ko;
+      msg.textContent = isCorrect
+        ? `정답이에요! (${q.target.en} = ${q.target.ko})`
+        : labels.isSocial
+        ? `아쉬워요! 정답은 "${revealAnswer}"예요.`
+        : `아쉬워요! 정답은 "${revealAnswer}"예요. 복습할 카드에 담아 두었어요.`;
+    }
+    msgWrap.append(msg);
+    if (q.explain) {
+      const exp = document.createElement("p");
+      exp.className = "grammar-explain-text";
+      exp.textContent = q.explain;
+      msgWrap.append(exp);
+    }
 
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
@@ -3992,7 +4449,7 @@ function renderQuizPanel() {
       renderQuizPanel();
     });
 
-    feedback.append(msg, nextBtn);
+    feedback.append(msgWrap, nextBtn);
     els.quizBox.append(feedback);
   }
 }
@@ -4021,6 +4478,38 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
       ? state.lastExamItemIds[targetExamId]
       : []
   );
+
+  if (isSocialSubject()) {
+    const questions = buildSocialQuestionsForLessons(courseLessons, {
+      totalCount: targetTotal,
+      oxCount: isMini ? 4 : 6,
+      sourceCount: isMini ? 4 : 6,
+      spellCount: isMini ? 2 : 4,
+      prevExamIds
+    });
+    return {
+      examId: targetExamId,
+      kind: cfg ? cfg.kind : "comprehensive",
+      passPct,
+      requiresPassword,
+      examTitle: cfg ? cfg.title : "종합 시험",
+      shortTitle: cfg ? cfg.shortTitle : "종합 시험",
+      rangeLabel: cfg ? cfg.rangeLabel : "1~6단원",
+      lessons: courseLessons,
+      questions,
+      index: 0,
+      score: 0,
+      selectedOptionId: null,
+      submittedAnswer: "",
+      isCurrentCorrect: false,
+      orderPickedIndices: [],
+      finished: false,
+      finalized: false,
+      spokenQuestionIndex: -1,
+      answers: []
+    };
+  }
+
   const pickedQuestions = [];
   const usedIds = new Set();
 
@@ -4279,10 +4768,32 @@ const EXAM_SKILL_META = {
   sentence: {
     label: "문장 어순 (주관식)",
     practiceLabel: "문장 만들기 연습 →"
+  },
+  ox: {
+    label: "OX 오개념 판별",
+    practiceLabel: "OX 오개념 깨기 →"
+  },
+  source: {
+    label: "자료·사료 해석",
+    practiceLabel: "자료 해석 퀴즈 →"
+  },
+  concept: {
+    label: "핵심 개념 이해",
+    practiceLabel: "요점·도식 노트 →"
+  },
+  term: {
+    label: "핵심 용어 쓰기 (주관식)",
+    practiceLabel: "분류·연표 연습 →"
   }
 };
 
 function mapExamModeToSkillKey(mode) {
+  if (isSocialSubject()) {
+    if (mode === "ox-judge") return "ox";
+    if (mode === "source-mc") return "source";
+    if (mode === "spell-type") return "term";
+    return "concept";
+  }
   if (mode === "listen-to-ko") return "listening";
   if (mode === "image-to-en") return "image";
   if (mode === "spell-type") return "spelling";
@@ -4326,6 +4837,20 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
   }
 
   const lesson = getActiveLesson();
+  if (isSocialSubject()) {
+    if (skillKey === "ox" && isTabUnlockedForLesson("sentences", lesson.id)) {
+      switchMode("sentences");
+    } else if (skillKey === "source" && isTabUnlockedForLesson("grammar", lesson.id)) {
+      switchMode("grammar");
+    } else if (skillKey === "term" && isTabUnlockedForLesson("list", lesson.id)) {
+      switchMode("list");
+    } else {
+      switchMode("flashcards");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
   if (skillKey === "image") {
     state.cardStudyMode = "image";
     state.filter = "all";
@@ -4934,17 +5459,20 @@ function renderExamPanel() {
         ko.textContent = `${ans.lessonNumber}단원 · ${ans.item.ko}`;
 
         text.append(en, ko);
+        row.append(text);
 
-        const speakBtn = document.createElement("button");
-        speakBtn.type = "button";
-        speakBtn.className = "mini-speak-btn";
-        speakBtn.dataset.speakId = `exam-wrong-${ans.item.id}`;
-        speakBtn.textContent = "발음 듣기";
-        speakBtn.addEventListener("click", () => {
-          speakSingle(ans.item.en, `exam-wrong-${ans.item.id}`);
-        });
+        if (!isSocialSubject()) {
+          const speakBtn = document.createElement("button");
+          speakBtn.type = "button";
+          speakBtn.className = "mini-speak-btn";
+          speakBtn.dataset.speakId = `exam-wrong-${ans.item.id}`;
+          speakBtn.textContent = getSubjectLabels().speakBtn;
+          speakBtn.addEventListener("click", () => {
+            speakSingle(ans.item.en, `exam-wrong-${ans.item.id}`);
+          });
+          row.append(speakBtn);
+        }
 
-        row.append(text, speakBtn);
         wrongList.append(row);
       });
 
@@ -4982,7 +5510,7 @@ function renderExamPanel() {
   const q = exam.questions[exam.index];
   const answered = exam.selectedOptionId !== null;
   const isCorrect =
-    q.mode === "spell-type" || q.mode === "sentence-order"
+    q.mode === "spell-type" || q.mode === "sentence-order" || q.mode === "ox-judge"
       ? Boolean(exam.isCurrentCorrect)
       : exam.selectedOptionId === q.target.id;
 
@@ -4994,7 +5522,7 @@ function renderExamPanel() {
     const patch = {};
     if (correct) {
       exam.score += 1;
-    } else {
+    } else if (q.mode !== "ox-judge" && q.mode !== "source-mc") {
       state.reviewSet.add(q.target.id);
       state.masteredSet.delete(q.target.id);
       patch[`review/${q.target.id}`] = true;
@@ -5169,7 +5697,11 @@ function renderExamPanel() {
 
   const kindLabel = document.createElement("p");
   kindLabel.className = "quiz-kind-label";
-  if (q.mode === "spell-type") {
+  if (q.mode === "ox-judge") {
+    kindLabel.textContent = examLabels.oxPrompt;
+  } else if (q.mode === "source-mc") {
+    kindLabel.textContent = examLabels.sourcePrompt;
+  } else if (q.mode === "spell-type") {
     kindLabel.textContent = examLabels.spellPrompt;
   } else if (q.mode === "sentence-order") {
     kindLabel.textContent = examLabels.orderPrompt;
@@ -5185,7 +5717,28 @@ function renderExamPanel() {
 
   promptCard.append(originBadge, kindLabel);
 
-  if (q.mode === "spell-type") {
+  if (q.mode === "ox-judge") {
+    const promptText = document.createElement("p");
+    promptText.className = "quiz-prompt-text social-quiz-ox-text";
+    promptText.textContent = q.oxStatement;
+    promptCard.append(promptText);
+  } else if (q.mode === "source-mc") {
+    const srcWrap = document.createElement("div");
+    srcWrap.className = "social-source-box is-inline";
+    const srcTag = document.createElement("span");
+    srcTag.className = "social-source-tag";
+    srcTag.textContent = q.sourceTag || "📋 자료";
+    const srcBody = document.createElement("p");
+    srcBody.className = "social-source-text";
+    srcBody.textContent = q.sourceBox;
+    srcWrap.append(srcTag, srcBody);
+
+    const qText = document.createElement("p");
+    qText.className = "social-source-question";
+    qText.textContent = `Q. ${q.questionText}`;
+
+    promptCard.append(srcWrap, qText);
+  } else if (q.mode === "spell-type") {
     const promptText = document.createElement("p");
     promptText.className = "quiz-prompt-text";
     promptText.textContent = q.target.ko;
@@ -5204,15 +5757,17 @@ function renderExamPanel() {
     const promptText = document.createElement("p");
     promptText.className = "quiz-prompt-text is-english";
     promptText.textContent = q.target.en;
+    promptCard.append(promptText);
 
-    const speakBtn = document.createElement("button");
-    speakBtn.type = "button";
-    speakBtn.className = "mini-speak-btn";
-    speakBtn.dataset.speakId = "exam-listen";
-    speakBtn.textContent = examLabels.listenBtn;
-    speakBtn.addEventListener("click", () => speakSingle(q.target.en, "exam-listen"));
-
-    promptCard.append(promptText, speakBtn);
+    if (!examLabels.isSocial) {
+      const speakBtn = document.createElement("button");
+      speakBtn.type = "button";
+      speakBtn.className = "mini-speak-btn";
+      speakBtn.dataset.speakId = "exam-listen";
+      speakBtn.textContent = examLabels.listenBtn;
+      speakBtn.addEventListener("click", () => speakSingle(q.target.en, "exam-listen"));
+      promptCard.append(speakBtn);
+    }
   } else if (q.mode === "ko-to-en") {
     const promptText = document.createElement("p");
     promptText.className = "quiz-prompt-text";
@@ -5254,7 +5809,34 @@ function renderExamPanel() {
 
   card.append(headerRow, progBar, promptCard);
 
-  if (q.mode === "spell-type") {
+  if (q.mode === "ox-judge") {
+    const oxGrid = document.createElement("div");
+    oxGrid.className = "social-ox-choices is-compact";
+    [
+      { val: "O", icon: "⭕", sub: "맞는 설명이에요" },
+      { val: "X", icon: "❌", sub: "틀린 설명이에요" }
+    ].forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `social-ox-btn is-${opt.val.toLowerCase()}`;
+      btn.dataset.oxValue = opt.val;
+      btn.disabled = answered;
+      if (answered) {
+        if (opt.val === q.oxAnswer) {
+          btn.classList.add("is-correct");
+        } else if (opt.val === exam.selectedOptionId) {
+          btn.classList.add("is-wrong");
+        }
+      }
+      btn.innerHTML = `<span class="social-ox-symbol">${opt.icon}</span><span class="social-ox-label">${opt.sub}</span>`;
+      btn.addEventListener("click", () => {
+        if (exam.selectedOptionId !== null) return;
+        submitExamAnswer(opt.val === q.oxAnswer, opt.val, opt.val);
+      });
+      oxGrid.append(btn);
+    });
+    card.append(oxGrid);
+  } else if (q.mode === "spell-type") {
     const spellForm = document.createElement("form");
     spellForm.className = "exam-spell-form";
 
@@ -5370,13 +5952,13 @@ function renderExamPanel() {
     card.append(orderWrap);
   } else {
     const optionsGrid = document.createElement("div");
-    optionsGrid.className = "quiz-options";
+    optionsGrid.className = q.mode === "source-mc" ? "social-source-options" : "quiz-options";
 
     q.options.forEach((opt) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "quiz-option-btn";
-      if (q.mode === "ko-to-en" || q.mode === "image-to-en") {
+      if (!examLabels.isSocial && (q.mode === "ko-to-en" || q.mode === "image-to-en")) {
         btn.classList.add("is-english");
       }
       btn.textContent = opt.label;
@@ -5405,14 +5987,34 @@ function renderExamPanel() {
     const feedback = document.createElement("div");
     feedback.className = `quiz-feedback ${isCorrect ? "is-correct" : "is-wrong"}`;
 
+    const msgWrap = document.createElement("div");
     const msg = document.createElement("span");
-    const revealAnswer =
-      q.mode === "ko-to-en" || q.mode === "image-to-en" || q.mode === "spell-type" || q.mode === "sentence-order"
-        ? q.target.en
-        : q.target.ko;
-    msg.textContent = isCorrect
-      ? `정답이에요! (${q.target.en} = ${q.target.ko})`
-      : `아쉬워요! 정답은 "${revealAnswer}"예요. 복습할 카드에 담아 두었어요.`;
+    if (q.mode === "ox-judge") {
+      msg.textContent = isCorrect
+        ? `정답이에요! (${q.oxAnswer})`
+        : `아쉬워요! 정답은 "${q.oxAnswer}"예요.`;
+    } else if (q.mode === "source-mc") {
+      msg.textContent = isCorrect
+        ? `정답이에요! (${q.target.ko})`
+        : `아쉬워요! 정답은 "${q.target.ko}"예요.`;
+    } else {
+      const revealAnswer =
+        q.mode === "ko-to-en" || q.mode === "image-to-en" || q.mode === "spell-type" || q.mode === "sentence-order"
+          ? q.target.en
+          : q.target.ko;
+      msg.textContent = isCorrect
+        ? `정답이에요! (${q.target.en} = ${q.target.ko})`
+        : examLabels.isSocial
+        ? `아쉬워요! 정답은 "${revealAnswer}"예요.`
+        : `아쉬워요! 정답은 "${revealAnswer}"예요. 복습할 카드에 담아 두었어요.`;
+    }
+    msgWrap.append(msg);
+    if (q.explain) {
+      const exp = document.createElement("p");
+      exp.className = "grammar-explain-text";
+      exp.textContent = q.explain;
+      msgWrap.append(exp);
+    }
 
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
@@ -5432,7 +6034,7 @@ function renderExamPanel() {
       renderExamPanel();
     });
 
-    feedback.append(msg, nextBtn);
+    feedback.append(msgWrap, nextBtn);
     card.append(feedback);
   }
 
@@ -6080,11 +6682,12 @@ function switchMode(mode) {
   if (state.activeMode === mode) return;
   const lesson = getActiveLesson();
   if (!isTabUnlockedForLesson(mode, lesson.id)) {
+    const labels = getSubjectLabels(getActiveStudent(), lesson);
     const stepMessages = {
-      list: "🔒 먼저 [플래시카드]를 끝까지 학습해야 [발음·목록 듣기]가 열려요!",
-      sentences: "🔒 먼저 [발음·목록 듣기]를 완료해야 [문장 만들기]가 열려요!",
-      grammar: "🔒 먼저 [문장 만들기]를 완료해야 [기초 문법]이 열려요!",
-      quiz: "🔒 [플래시카드 → 발음·목록 듣기 → 문장 만들기 → 기초 문법]을 모두 완료해야 [숙제 확인]이 열려요!"
+      list: `🔒 먼저 [${labels.flashcardsTab}]를 완료해야 [${labels.listTab}]가 열려요!`,
+      sentences: `🔒 먼저 [${labels.listTab}]를 완료해야 [${labels.sentencesTab}]가 열려요!`,
+      grammar: `🔒 먼저 [${labels.sentencesTab}]를 완료해야 [${labels.grammarTab}]가 열려요!`,
+      quiz: `🔒 [${labels.flashcardsTab} → ${labels.listTab} → ${labels.sentencesTab} → ${labels.grammarTab}]를 모두 완료해야 [숙제 확인]이 열려요!`
     };
     showLockNotice(stepMessages[mode] || "🔒 이전 학습 단계를 먼저 완료해 주세요!");
     return;
@@ -6413,8 +7016,9 @@ els.btnHomeworkCheck.addEventListener("click", () => {
 
 els.btnResetUnit.addEventListener("click", () => {
   const lesson = getActiveLesson();
+  const unitLabel = getSubjectLabels(getActiveStudent(), lesson).unitPrefix(lesson);
   const confirmed = window.confirm(
-    `Lesson ${lesson.number} (${lesson.titleKo})의 숙제 체크·퀴즈 맞힌 개수·외운 카드 기록을 초기화할까요?`
+    `${unitLabel} (${lesson.titleKo})의 단계 완료·숙제 체크·퀴즈 기록을 초기화할까요?`
   );
   if (!confirmed) return;
 
@@ -6423,7 +7027,9 @@ els.btnResetUnit.addEventListener("click", () => {
   const patch = {
     [`homeworkChecks/${lesson.id}`]: null,
     [`quizPassed/${lesson.id}`]: null,
-    [`quizResults/${lesson.id}`]: null
+    [`quizResults/${lesson.id}`]: null,
+    [`quizResults/grammar-${lesson.id}`]: null,
+    [`stepProgress/${lesson.id}`]: null
   };
   itemIds.forEach((id) => {
     state.masteredSet.delete(id);
@@ -6434,6 +7040,10 @@ els.btnResetUnit.addEventListener("click", () => {
   state.quizPassedSet.delete(lesson.id);
   delete state.homeworkChecks[lesson.id];
   delete state.quizResults[lesson.id];
+  delete state.quizResults[`grammar-${lesson.id}`];
+  delete state.stepProgress[lesson.id];
+  resetSocialSessionForLesson(lesson.id);
+  state.activeMode = "flashcards";
   state.sentences = null;
   state.grammar = null;
   state.quiz = null;
@@ -6598,13 +7208,15 @@ function enterStudentWorkspace(studentId) {
   const nextStudent = STUDENTS[studentId] || STUDENTS.yuha;
   const switching = state.activeStudentId !== nextStudent.id;
   state.showLanding = false;
-  syncLandingVisibility();
 
   if (switching) {
     selectStudent(nextStudent.id);
+    syncLandingVisibility();
     startFallbackPollLoop();
     return;
   }
+
+  syncLandingVisibility();
 
   saveActiveStudentId(nextStudent.id);
   resetCardOrderForLesson(false);

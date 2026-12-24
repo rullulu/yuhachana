@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=29" />
+  <link rel="stylesheet" href="./styles.css?v=30" />
 </head>
 <body>
   <div class="app-shell">
@@ -50,7 +50,7 @@
                 <span class="subject-entry-icon" aria-hidden="true">🌏</span>
                 <span class="subject-entry-text">
                   <span class="subject-entry-title">사회</span>
-                  <span class="subject-entry-sub">5학년 1·2학기 · 국토·인권·한국사</span>
+                  <span class="subject-entry-sub">5학년 1·2학기 · 도식·연표·OX·자료해석</span>
                 </span>
                 <span class="subject-entry-arrow" aria-hidden="true">→</span>
               </button>
@@ -127,7 +127,7 @@
 
           <div class="mastery-summary" aria-live="polite">
             <div class="mastery-text">
-              <span>외운 카드</span>
+              <span id="total-mastered-label">외운 카드</span>
               <strong id="total-mastered-text">0 / 72</strong>
             </div>
             <div class="progress-track" aria-hidden="true">
@@ -285,13 +285,15 @@
       </button>
       </div>
 
-      <!-- 1. 플래시카드 뷰 -->
+      <!-- 1. 플래시카드 / 사회 요점·도식 노트 뷰 -->
       <section
         id="panel-flashcards"
         class="mode-panel"
         role="tabpanel"
         aria-labelledby="tab-flashcards"
       >
+        <div id="social-notes-shell" class="social-panel-shell" hidden></div>
+        <div id="flashcard-english-wrap">
         <div class="toolbar-row">
           <div class="filter-pills" role="group" aria-label="카드 필터">
             <button type="button" class="filter-pill is-active" data-filter="all">전체</button>
@@ -454,9 +456,10 @@
 
           <p class="keyboard-hint">단축키: Space 뒤집기 · ← / → 이동 · S 발음 듣기</p>
         </div>
+        </div>
       </section>
 
-      <!-- 2. 발음·목록 듣기 뷰 -->
+      <!-- 2. 발음·목록 듣기 / 사회 분류·연표·짝짓기 뷰 -->
       <section
         id="panel-list"
         class="mode-panel"
@@ -464,6 +467,8 @@
         aria-labelledby="tab-list"
         hidden
       >
+        <div id="social-activity-shell" class="social-panel-shell" hidden></div>
+        <div id="list-english-wrap">
         <div class="list-audio-bar">
           <div class="audio-bar-actions">
             <button type="button" class="autoplay-btn" id="btn-autoplay">
@@ -500,6 +505,7 @@
             <h3 class="list-group-title" id="list-word-heading">핵심 단어 (8)</h3>
             <div class="item-list" id="list-words"></div>
           </div>
+        </div>
         </div>
       </section>
 
@@ -654,6 +660,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=29"></script>
+  <script type="module" src="./app.js?v=30"></script>
 </body>
 </html>
