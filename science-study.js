@@ -1,6 +1,7 @@
-import { getScienceStudyPack } from "./science-study-data.js?v=33";
-import { renderScienceDiagramSvg } from "./science-diagrams.js?v=33";
-import { renderScienceLab, resetScienceLabSession } from "./science-labs.js?v=33";
+import { getScienceStudyPack } from "./science-study-data.js?v=34";
+import { renderScienceDiagramSvg } from "./science-diagrams.js?v=34";
+import { renderScienceLab, resetScienceLabSession } from "./science-labs.js?v=34";
+import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -83,19 +84,13 @@ export function renderScienceNotesStep({
   const shell = document.createElement("div");
   shell.className = "social-step-shell";
 
-  // 1) Principle Diagram Card
-  const diagCard = document.createElement("section");
-  diagCard.className = "social-diagram-card";
-  diagCard.innerHTML = `
-    <div class="social-section-head">
-      <div>
-        <span class="social-step-kicker">STEP 1 · 원리 도식 & 요점 노트</span>
-        <h3 class="social-section-title">한눈에 보는 ${lesson.number}단원 과학 원리</h3>
-      </div>
-    </div>
-    <div class="social-diagram-frame">${renderScienceDiagramSvg(lesson.id)}</div>
-    <p class="social-diagram-caption">${pack.diagramCaption}</p>
-  `;
+  // 1) Principle Diagram Card (with mobile wide-scroll & fullscreen zoom/rotate)
+  const diagCard = buildInteractiveDiagramCard({
+    kicker: "STEP 1 · 원리 도식 & 요점 노트",
+    title: `한눈에 보는 ${lesson.number}단원 과학 원리`,
+    svgMarkup: renderScienceDiagramSvg(lesson.id),
+    caption: pack.diagramCaption
+  });
 
   // 2) Interactive Blank-Recall Notes
   const notesCard = document.createElement("section");

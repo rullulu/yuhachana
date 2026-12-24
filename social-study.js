@@ -1,5 +1,6 @@
-import { getSocialStudyPack } from "./social-study-data.js?v=33";
-import { renderSocialDiagramSvg } from "./social-diagrams.js?v=33";
+import { getSocialStudyPack } from "./social-study-data.js?v=34";
+import { renderSocialDiagramSvg } from "./social-diagrams.js?v=34";
+import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -85,28 +86,13 @@ export function renderSocialNotesStep({
   const shell = document.createElement("div");
   shell.className = "social-step-shell";
 
-  // 1) Visual Diagram Card
-  const diagCard = document.createElement("section");
-  diagCard.className = "social-diagram-card";
-
-  const diagHead = document.createElement("div");
-  diagHead.className = "social-section-head";
-  diagHead.innerHTML = `
-    <div>
-      <span class="social-step-kicker">STEP 1 · 그림 자료 & 요점 노트</span>
-      <h3 class="social-section-title">한눈에 보는 ${lesson.number}단원 핵심 도식</h3>
-    </div>
-  `;
-
-  const diagBody = document.createElement("div");
-  diagBody.className = "social-diagram-frame";
-  diagBody.innerHTML = renderSocialDiagramSvg(lesson.id);
-
-  const diagCaption = document.createElement("p");
-  diagCaption.className = "social-diagram-caption";
-  diagCaption.textContent = pack.diagramCaption;
-
-  diagCard.append(diagHead, diagBody, diagCaption);
+  // 1) Visual Diagram Card (with mobile wide-scroll & fullscreen zoom/rotate)
+  const diagCard = buildInteractiveDiagramCard({
+    kicker: "STEP 1 · 그림 자료 & 요점 노트",
+    title: `한눈에 보는 ${lesson.number}단원 핵심 도식`,
+    svgMarkup: renderSocialDiagramSvg(lesson.id),
+    caption: pack.diagramCaption
+  });
 
   // 2) Interactive Notes with Blank-Recall Mode
   const notesCard = document.createElement("section");

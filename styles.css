@@ -5510,3 +5510,283 @@ button:focus-visible,
   }
 }
 
+/* ==========================================================================
+   사회·과학 핵심 도식 모바일 확대(가로 스크롤) & 전체화면 라이트박스
+   ========================================================================== */
+
+.social-section-head.has-diagram-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.diagram-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.diagram-tool-btn {
+  appearance: none;
+  border: 1px solid var(--border-line);
+  background: #ffffff;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.diagram-tool-btn:hover {
+  border-color: var(--unit-accent);
+  color: var(--unit-accent-ink);
+}
+
+.diagram-tool-btn.is-active,
+.diagram-tool-btn.is-fullscreen {
+  background: var(--unit-accent-soft);
+  border-color: var(--unit-accent);
+  color: var(--unit-accent-ink);
+}
+
+.diagram-tool-btn.is-scroll-toggle {
+  display: none;
+}
+
+.social-diagram-frame.is-interactive {
+  cursor: zoom-in;
+  position: relative;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.social-diagram-frame.is-interactive:hover {
+  border-color: var(--unit-accent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.social-diagram-frame.is-wide-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  cursor: grab;
+}
+
+.social-diagram-frame.is-wide-scroll .social-diagram-svg {
+  width: 620px;
+  min-width: 620px;
+  max-width: none;
+  height: auto;
+}
+
+.diagram-swipe-hint {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.diagram-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.diagram-lightbox-backdrop[hidden] {
+  display: none;
+}
+
+.diagram-lightbox-panel {
+  width: min(1040px, 100%);
+  height: min(92dvh, 840px);
+  background: #ffffff;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+}
+
+.diagram-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-line);
+  background: #ffffff;
+}
+
+.diagram-lightbox-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diagram-lightbox-close {
+  appearance: none;
+  border: 1px solid var(--border-line);
+  background: #f8fafc;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.diagram-lightbox-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid var(--border-line);
+}
+
+.diagram-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.diagram-ctrl-btn {
+  appearance: none;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.diagram-ctrl-btn.is-active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.diagram-ctrl-btn.is-rotate {
+  border-color: #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.diagram-ctrl-btn.is-rotate.is-active {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+.diagram-lightbox-stage {
+  flex: 1 1 auto;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  background: #e2e8f0;
+  padding: 10px;
+  display: flex;
+}
+
+.diagram-lightbox-canvas {
+  margin: auto;
+  flex: 0 0 auto;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.diagram-lightbox-canvas svg {
+  display: block;
+}
+
+.diagram-lightbox-canvas.is-rotated {
+  position: relative;
+}
+
+.diagram-lightbox-canvas.is-rotated svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.diagram-lightbox-caption {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-align: center;
+  background: #ffffff;
+  border-top: 1px solid var(--border-line);
+}
+
+@media (max-width: 720px) {
+  .diagram-tool-btn.is-scroll-toggle {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .social-section-head.has-diagram-actions {
+    align-items: flex-start;
+  }
+
+  .diagram-toolbar-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .diagram-lightbox-backdrop {
+    padding: 6px;
+  }
+
+  .diagram-lightbox-panel {
+    height: 95dvh;
+    border-radius: 14px;
+  }
+
+  .diagram-lightbox-head {
+    padding: 10px 12px;
+  }
+
+  .diagram-lightbox-controls {
+    padding: 8px 10px;
+  }
+
+  .diagram-ctrl-btn {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+}
+
+

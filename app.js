@@ -15,7 +15,7 @@ import {
   renderSocialOxStep,
   renderSocialSourceStep,
   resetSocialSessionForLesson
-} from "./social-study.js?v=33";
+} from "./social-study.js?v=34";
 import { getScienceStudyPack } from "./science-study-data.js?v=33";
 import {
   renderScienceNotesStep,
@@ -23,7 +23,7 @@ import {
   renderScienceSortOxStep,
   renderScienceInquiryStep,
   resetScienceSessionForLesson
-} from "./science-study.js?v=33";
+} from "./science-study.js?v=34";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
