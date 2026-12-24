@@ -1,6 +1,6 @@
-import { getScienceStudyPack } from "./science-study-data.js?v=32";
-import { renderScienceDiagramSvg } from "./science-diagrams.js?v=32";
-import { renderScienceLab, resetScienceLabSession } from "./science-labs.js?v=32";
+import { getScienceStudyPack } from "./science-study-data.js?v=33";
+import { renderScienceDiagramSvg } from "./science-diagrams.js?v=33";
+import { renderScienceLab, resetScienceLabSession } from "./science-labs.js?v=33";
 
 function shuffle(arr) {
   const copy = [...arr];

@@ -1,27 +1,29 @@
-import { COURSES, LESSONS } from "./data.js?v=32";
-import { CHANA_COURSES } from "./chana-data.js?v=32";
-import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=32";
-import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=32";
-import { getGrammarPack } from "./grammar-data.js?v=32";
-import { renderSceneSvg } from "./visuals.js?v=32";
-import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=32";
-import { getExpressionPatternHint } from "./expression-hints.js?v=32";
-import { getSocialStudyPack } from "./social-study-data.js?v=32";
+import { COURSES, LESSONS } from "./data.js?v=33";
+import { CHANA_COURSES } from "./chana-data.js?v=33";
+import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=33";
+import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=33";
+import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=33";
+import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=33";
+import { getGrammarPack } from "./grammar-data.js?v=33";
+import { renderSceneSvg } from "./visuals.js?v=33";
+import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=33";
+import { getExpressionPatternHint } from "./expression-hints.js?v=33";
+import { getSocialStudyPack } from "./social-study-data.js?v=33";
 import {
   renderSocialNotesStep,
   renderSocialActivityStep,
   renderSocialOxStep,
   renderSocialSourceStep,
   resetSocialSessionForLesson
-} from "./social-study.js?v=32";
-import { getScienceStudyPack } from "./science-study-data.js?v=32";
+} from "./social-study.js?v=33";
+import { getScienceStudyPack } from "./science-study-data.js?v=33";
 import {
   renderScienceNotesStep,
   renderScienceLabStep,
   renderScienceSortOxStep,
   renderScienceInquiryStep,
   resetScienceSessionForLesson
-} from "./science-study.js?v=32";
+} from "./science-study.js?v=33";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -95,6 +97,36 @@ const STUDENTS = {
     schemaType: "chana3",
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
     courses: CHANA_COURSES
+  },
+  chana_social: {
+    id: "chana_social",
+    name: "찬하",
+    gradeLabel: "3학년",
+    subjectKind: "social",
+    subjectName: "사회",
+    appTitle: "찬하 3학년 사회 숙제",
+    courseCaption: "초등 3학년 사회 · 1학기(고장·교통·통신) & 2학기(생활·교류·세시풍속)",
+    level2Label: "3학년 2학기",
+    storageKey: "chana_soc3_v1",
+    firebaseNamespace: "chana_eng3_s1/subjects/social",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
+    courses: CHANA_SOCIAL_COURSES
+  },
+  chana_science: {
+    id: "chana_science",
+    name: "찬하",
+    gradeLabel: "3학년",
+    subjectKind: "science",
+    subjectName: "과학",
+    appTitle: "찬하 3학년 과학 숙제",
+    courseCaption: "초등 3학년 과학 · 1학기(물질·한살이·자석·지구와 달) & 2학기(서식지·지표·상태·소리)",
+    level2Label: "3학년 2학기",
+    storageKey: "chana_sci3_v1",
+    firebaseNamespace: "chana_eng3_s1/subjects/science",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
+    courses: CHANA_SCIENCE_COURSES
   }
 };
 
@@ -174,8 +206,10 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
   }
   if (isSocialSubject(student)) {
     const activeLesson = lesson || (typeof getActiveLesson === "function" ? getActiveLesson() : null);
+    const activePack = activeLesson ? getSocialStudyPack(activeLesson.id) : null;
+    const isTimeline = Boolean(activePack?.activity?.partA?.type === "timeline");
     const isHistory = Boolean(activeLesson && String(activeLesson.id || "").startsWith("soc2-"));
-    const step2Name = isHistory ? "연표·짝짓기" : "분류·짝짓기";
+    const step2Name = isTimeline ? (isHistory ? "연표·짝짓기" : "순서·짝짓기") : "분류·짝짓기";
     return {
       isSocial: true,
       isScience: false,
@@ -724,6 +758,8 @@ const els = {
   btnEnterYuhaSocial: document.getElementById("btn-enter-yuha-social"),
   btnEnterYuhaScience: document.getElementById("btn-enter-yuha-science"),
   btnEnterChana: document.getElementById("btn-enter-chana"),
+  btnEnterChanaSocial: document.getElementById("btn-enter-chana-social"),
+  btnEnterChanaScience: document.getElementById("btn-enter-chana-science"),
   btnBackLanding: document.getElementById("btn-back-landing"),
   listExprHeading: document.getElementById("list-expr-heading"),
   listWordHeading: document.getElementById("list-word-heading"),
@@ -1641,8 +1677,11 @@ function connectRealtimeStream({ mergeIfRemoteEmpty = false } = {}) {
       const path = parsed && typeof parsed.path === "string" ? parsed.path : "/";
       const data = parsed ? parsed.data : null;
 
-      // Keep Yuha English completely isolated from /eng5_s1/subjects/* (social/science) stream traffic
-      if (state.activeStudentId === "yuha" && (path === "/subjects" || path.startsWith("/subjects/"))) {
+      // Keep Yuha & Chana English completely isolated from .../subjects/* (social/science) stream traffic
+      if (
+        (state.activeStudentId === "yuha" || state.activeStudentId === "chana") &&
+        (path === "/subjects" || path.startsWith("/subjects/"))
+      ) {
         return;
       }
 
@@ -7355,6 +7394,12 @@ if (els.btnEnterYuhaScience) {
 }
 if (els.btnEnterChana) {
   els.btnEnterChana.addEventListener("click", () => enterStudentWorkspace("chana"));
+}
+if (els.btnEnterChanaSocial) {
+  els.btnEnterChanaSocial.addEventListener("click", () => enterStudentWorkspace("chana_social"));
+}
+if (els.btnEnterChanaScience) {
+  els.btnEnterChanaScience.addEventListener("click", () => enterStudentWorkspace("chana_science"));
 }
 if (els.btnBackLanding) {
   els.btnBackLanding.addEventListener("click", () => {

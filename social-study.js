@@ -1,5 +1,5 @@
-import { getSocialStudyPack } from "./social-study-data.js?v=30";
-import { renderSocialDiagramSvg } from "./social-diagrams.js?v=30";
+import { getSocialStudyPack } from "./social-study-data.js?v=33";
+import { renderSocialDiagramSvg } from "./social-diagrams.js?v=33";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -220,8 +220,13 @@ export function renderSocialNotesStep({
     nextBtn.type = "button";
     nextBtn.id = "btn-social-step1-next";
     nextBtn.className = "social-primary-btn";
-    nextBtn.textContent =
-      lesson.id.startsWith("soc2-") ? "2단계: 연표·짝짓기 하러 가기 →" : "2단계: 분류·짝짓기 하러 가기 →";
+    const isTimeline = Boolean(pack?.activity?.partA?.type === "timeline");
+    const step2Label = isTimeline
+      ? lesson.id.startsWith("soc2-")
+        ? "연표·짝짓기"
+        : "순서·짝짓기"
+      : "분류·짝짓기";
+    nextBtn.textContent = `2단계: ${step2Label} 하러 가기 →`;
     nextBtn.addEventListener("click", () => onGoNextStep());
 
     footerRow.append(doneNote, nextBtn);

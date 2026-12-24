@@ -1,9 +1,15 @@
 // 초등학교 5학년 과학 1·2학기 12개 단원 전용 인터랙티브 미니 가상 실험실
 // 각 실험실은 2~3개의 관찰·조작 미션을 완료하면 자동으로 STEP 2(가상 실험실)를 완료 처리합니다.
 
+import { renderChanaScienceLab, resetChanaScienceLabSession } from "./chana-science-labs.js?v=33";
+
 const labSessions = new Map();
 
 export function resetScienceLabSession(lessonId) {
+  if (typeof lessonId === "string" && lessonId.startsWith("csci")) {
+    resetChanaScienceLabSession(lessonId);
+    return;
+  }
   labSessions.delete(lessonId);
 }
 
@@ -28,6 +34,10 @@ function renderMissionChecklist(missions) {
 
 export function renderScienceLab({ container, lesson, stepState, onCompleteStep, onGoNextStep }) {
   if (!container || !lesson) return;
+  if (typeof lesson.id === "string" && lesson.id.startsWith("csci")) {
+    renderChanaScienceLab({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+    return;
+  }
   container.innerHTML = "";
 
   const shell = document.createElement("div");
