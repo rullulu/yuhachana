@@ -3398,17 +3398,17 @@ button:focus-visible,
 
 /* Initial Student Landing Screen */
 .student-landing {
-  min-height: calc(100vh - 96px);
+  min-height: calc(100dvh - 80px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px 4px;
+  padding: 8px 4px;
 }
 
 .student-landing-card {
   width: 100%;
-  max-width: 720px;
-  padding: 30px 28px 34px;
+  max-width: 660px;
+  padding: 24px 24px 26px;
   background: var(--bg-surface);
   border: 1px solid var(--border-line);
   border-radius: var(--radius-lg);
@@ -3419,77 +3419,31 @@ button:focus-visible,
 .student-landing-mascot {
   display: flex;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .student-landing-photo {
-  width: 156px;
-  max-width: 44vw;
+  width: 122px;
+  max-width: 34vw;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: 20px;
+  border-radius: 18px;
   border: 3px solid #ffffff;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
 }
 
 .student-landing-kicker {
-  margin: 0 0 8px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--unit-accent);
-  letter-spacing: 0.02em;
-}
-
-.student-landing-title {
-  margin: 0 0 10px;
-  font-size: clamp(1.65rem, 3.2vw, 2.2rem);
+  margin: 0 0 18px;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--ink-primary);
-  letter-spacing: -0.02em;
-}
-
-.student-landing-desc {
-  margin: 0 0 26px;
-  font-size: 0.96rem;
-  color: var(--ink-secondary);
+  letter-spacing: -0.01em;
 }
 
 .student-landing-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.student-entry-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 22px 20px;
-  border: 2px solid var(--border-line);
-  border-radius: 18px;
-  background: var(--bg-paper);
-  color: var(--ink-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
-}
-
-.student-entry-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-}
-
-.student-entry-btn.is-yuha:hover,
-.student-entry-btn.is-yuha:focus-visible {
-  border-color: #1b6fb8;
-  background: #f0f7ff;
-}
-
-.student-entry-btn.is-chana:hover,
-.student-entry-btn.is-chana:focus-visible {
-  border-color: #0f766e;
-  background: #f0fdfa;
+  gap: 14px;
 }
 
 .student-entry-badge {
@@ -3499,42 +3453,23 @@ button:focus-visible,
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
-  background: rgba(27, 111, 184, 0.12);
-  color: #1b6fb8;
-}
-
-.student-entry-btn.is-chana .student-entry-badge {
-  background: rgba(15, 118, 110, 0.12);
-  color: #0f766e;
+  background: rgba(27, 111, 184, 0.14);
+  color: #155994;
+  white-space: nowrap;
 }
 
 .student-entry-name {
-  font-size: 1.55rem;
+  font-size: 1.38rem;
   font-weight: 700;
-  line-height: 1.2;
-}
-
-.student-entry-meta {
-  font-size: 0.88rem;
-  color: var(--ink-secondary);
-}
-
-.student-entry-cta {
-  margin-top: 6px;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #1b6fb8;
-}
-
-.student-entry-btn.is-chana .student-entry-cta {
-  color: #0f766e;
+  color: var(--ink-primary);
+  line-height: 1.1;
 }
 
 .student-subject-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 20px 18px;
+  gap: 12px;
+  padding: 18px 16px;
   border: 2px solid var(--border-line);
   border-radius: 18px;
   background: var(--bg-paper);
@@ -3542,11 +3477,31 @@ button:focus-visible,
 }
 
 .student-subject-card.is-yuha {
-  border-color: rgba(27, 111, 184, 0.28);
+  background: linear-gradient(180deg, #edf5ff 0%, #f7fbff 100%);
+  border-color: #93c5fd;
+}
+
+.student-subject-card.is-yuha .student-entry-badge {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.student-subject-card.is-yuha .student-entry-name {
+  color: #1e3a8a;
 }
 
 .student-subject-card.is-chana {
-  border-color: rgba(15, 118, 110, 0.28);
+  background: linear-gradient(180deg, #fff4e8 0%, #fffbf6 100%);
+  border-color: #fdba74;
+}
+
+.student-subject-card.is-chana .student-entry-badge {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.student-subject-card.is-chana .student-entry-name {
+  color: #9a3412;
 }
 
 .student-subject-head {
@@ -3556,87 +3511,70 @@ button:focus-visible,
   gap: 8px;
 }
 
-.student-subject-card.is-chana .student-entry-badge {
-  background: rgba(15, 118, 110, 0.12);
-  color: #0f766e;
-}
-
 .subject-entry-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
 }
 
 .subject-entry-btn {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
   padding: 13px 14px;
-  border: 1.5px solid var(--border-line);
+  border: 1.5px solid rgba(15, 23, 42, 0.1);
   border-radius: 14px;
-  background: var(--bg-surface);
+  background: rgba(255, 255, 255, 0.94);
   color: var(--ink-primary);
   text-align: left;
   font-family: inherit;
   cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .subject-entry-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
 }
 
 .subject-entry-btn.is-english:hover,
 .subject-entry-btn.is-english:focus-visible {
-  border-color: #1b6fb8;
-  background: #f0f7ff;
+  border-color: #2563eb;
+  background: #ffffff;
 }
 
 .subject-entry-btn.is-social:hover,
 .subject-entry-btn.is-social:focus-visible {
-  border-color: #b45309;
-  background: #fffbeb;
+  border-color: #d97706;
+  background: #ffffff;
 }
 
 .subject-entry-btn.is-science:hover,
 .subject-entry-btn.is-science:focus-visible {
-  border-color: #0f766e;
-  background: #f0fdfa;
+  border-color: #0d9488;
+  background: #ffffff;
 }
 
 .subject-entry-btn.is-chana-english:hover,
 .subject-entry-btn.is-chana-english:focus-visible {
-  border-color: #0f766e;
-  background: #f0fdfa;
+  border-color: #ea580c;
+  background: #ffffff;
 }
 
 .subject-entry-icon {
-  font-size: 1.45rem;
+  font-size: 1.35rem;
   line-height: 1;
   flex-shrink: 0;
 }
 
-.subject-entry-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
 .subject-entry-title {
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   font-weight: 700;
   color: var(--ink-primary);
   line-height: 1.2;
-}
-
-.subject-entry-sub {
-  font-size: 0.78rem;
-  color: var(--ink-secondary);
-  line-height: 1.3;
+  flex: 1;
 }
 
 .subject-entry-arrow {
@@ -3646,23 +3584,12 @@ button:focus-visible,
   flex-shrink: 0;
 }
 
-.subject-entry-btn.is-english .subject-entry-arrow {
-  color: #1b6fb8;
+.student-subject-card.is-yuha .subject-entry-arrow {
+  color: #2563eb;
 }
 
-.subject-entry-btn.is-social .subject-entry-arrow {
-  color: #b45309;
-}
-
-.subject-entry-btn.is-science .subject-entry-arrow,
-.subject-entry-btn.is-chana-english .subject-entry-arrow {
-  color: #0f766e;
-}
-
-.subject-coming-soon {
-  margin: 4px 2px 0;
-  font-size: 0.8rem;
-  color: var(--ink-muted);
+.student-subject-card.is-chana .subject-entry-arrow {
+  color: #ea580c;
 }
 
 .brand-kicker-row {
@@ -3701,15 +3628,75 @@ button:focus-visible,
 
 @media (max-width: 640px) {
   .student-landing {
-    min-height: calc(100vh - 64px);
+    min-height: calc(100dvh - 60px);
+    padding: 4px 0;
   }
 
   .student-landing-card {
-    padding: 24px 18px;
+    padding: 16px 12px 18px;
+    border-radius: 20px;
+  }
+
+  .student-landing-mascot {
+    margin-bottom: 8px;
+  }
+
+  .student-landing-photo {
+    width: 96px;
+    border-radius: 15px;
+  }
+
+  .student-landing-kicker {
+    margin: 0 0 14px;
+    font-size: 0.88rem;
   }
 
   .student-landing-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .student-subject-card {
+    padding: 12px 10px;
+    gap: 10px;
+    border-radius: 16px;
+  }
+
+  .student-subject-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .student-entry-badge {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+  }
+
+  .student-entry-name {
+    font-size: 1.2rem;
+  }
+
+  .subject-entry-list {
+    gap: 8px;
+  }
+
+  .subject-entry-btn {
+    padding: 11px 10px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+
+  .subject-entry-icon {
+    font-size: 1.15rem;
+  }
+
+  .subject-entry-title {
+    font-size: 0.94rem;
+  }
+
+  .subject-entry-arrow {
+    font-size: 0.9rem;
   }
 }
 
