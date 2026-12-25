@@ -15,7 +15,7 @@ import {
   renderSocialOxStep,
   renderSocialSourceStep,
   resetSocialSessionForLesson
-} from "./social-study.js?v=34";
+} from "./social-study.js?v=38";
 import { getScienceStudyPack } from "./science-study-data.js?v=33";
 import {
   renderScienceNotesStep,
@@ -23,7 +23,7 @@ import {
   renderScienceSortOxStep,
   renderScienceInquiryStep,
   resetScienceSessionForLesson
-} from "./science-study.js?v=34";
+} from "./science-study.js?v=38";
 import {
   supportsSpeechRecognition,
   evaluateSpokenEnglish,
@@ -3282,16 +3282,7 @@ function buildSocialQuestionsForLessons(
 
   const chosenConcepts = chosenConceptEntries.map((entry, idx) => {
     const mode = idx % 2 === 0 ? "ko-to-en" : "en-to-ko";
-    const sameTypeOthers = allItems.filter(
-      (cand) => cand.id !== entry.item.id && cand.type === entry.item.type
-    );
-    const fallbackOthers = allItems.filter((cand) => cand.id !== entry.item.id);
-    const pool = sameTypeOthers.length >= 3 ? sameTypeOthers : fallbackOthers;
-    const distractors = shuffleArray(pool).slice(0, 3);
-    const options = shuffleArray([entry.item, ...distractors]).map((opt) => ({
-      id: opt.id,
-      label: mode === "ko-to-en" ? opt.en : opt.ko
-    }));
+    const options = buildUniqueMcOptions(entry.item, allItems, mode);
     return {
       lessonId: entry.lessonId,
       lessonNumber: entry.lessonNumber,
@@ -3303,6 +3294,49 @@ function buildSocialQuestionsForLessons(
   });
 
   return shuffleArray([...chosenOx, ...chosenSource, ...chosenSpell, ...chosenConcepts]);
+}
+
+function normalizeOptionKey(text) {
+  return String(text || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function buildUniqueMcOptions(target, allCandidates, mode) {
+  const pickLabel = (item) =>
+    mode === "ko-to-en" || mode === "image-to-en" ? item.en : item.ko;
+
+  const seenLabels = new Set([normalizeOptionKey(pickLabel(target))]);
+  const seenEn = new Set([normalizeOptionKey(target.en)]);
+  const seenKo = new Set([normalizeOptionKey(target.ko)]);
+
+  const sameType = shuffleArray(
+    allCandidates.filter((c) => c && c.id !== target.id && c.type === target.type)
+  );
+  const otherType = shuffleArray(
+    allCandidates.filter((c) => c && c.id !== target.id && c.type !== target.type)
+  );
+
+  const distractors = [];
+  for (const cand of [...sameType, ...otherType]) {
+    if (distractors.length >= 3) break;
+    const labelKey = normalizeOptionKey(pickLabel(cand));
+    const enKey = normalizeOptionKey(cand.en);
+    const koKey = normalizeOptionKey(cand.ko);
+    if (!labelKey || seenLabels.has(labelKey) || seenEn.has(enKey) || seenKo.has(koKey)) {
+      continue;
+    }
+    seenLabels.add(labelKey);
+    seenEn.add(enKey);
+    seenKo.add(koKey);
+    distractors.push(cand);
+  }
+
+  return shuffleArray([target, ...distractors]).map((opt) => ({
+    id: opt.id,
+    label: pickLabel(opt)
+  }));
 }
 
 function buildQuizForLesson(lesson) {
@@ -3431,16 +3465,7 @@ function buildQuizForLesson(lesson) {
 
     const mode = mcModes[mcCursor % mcModes.length];
     mcCursor += 1;
-    const sameTypeOthers = lesson.items.filter(
-      (candidate) => candidate.id !== target.id && candidate.type === target.type
-    );
-    const fallbackOthers = lesson.items.filter((candidate) => candidate.id !== target.id);
-    const pool = sameTypeOthers.length >= 3 ? sameTypeOthers : fallbackOthers;
-    const distractors = shuffleArray(pool).slice(0, 3);
-    const options = shuffleArray([target, ...distractors]).map((opt) => ({
-      id: opt.id,
-      label: mode === "ko-to-en" || mode === "image-to-en" ? opt.en : opt.ko
-    }));
+    const options = buildUniqueMcOptions(target, lesson.items, mode);
 
     return {
       target,
@@ -4060,6 +4085,9 @@ function renderGrammarPanel() {
   if (answered) {
     blankSlot.textContent = grammar.selectedOption;
     blankSlot.classList.add(isCorrect ? "is-correct" : "is-wrong");
+  } else if (grammar.pendingOption) {
+    blankSlot.textContent = grammar.pendingOption;
+    blankSlot.classList.add("is-picked");
   } else {
     blankSlot.textContent = "___";
   }
@@ -4097,12 +4125,38 @@ function renderGrammarPanel() {
       } else if (opt === grammar.selectedOption) {
         btn.classList.add("is-wrong");
       }
+    } else if (grammar.pendingOption === opt) {
+      btn.classList.add("is-picked");
+      btn.setAttribute("aria-pressed", "true");
     }
 
     btn.addEventListener("click", () => {
       if (grammar.selectedOption !== null) return;
-      grammar.selectedOption = opt;
-      if (opt === q.answer) {
+      grammar.pendingOption = opt;
+      renderGrammarPanel();
+    });
+
+    optionsGrid.append(btn);
+  });
+
+  card.append(header, promptCard, optionsGrid);
+
+  if (!answered) {
+    const confirmRow = document.createElement("div");
+    confirmRow.className = "mc-confirm-row";
+
+    const confirmBtn = document.createElement("button");
+    confirmBtn.type = "button";
+    confirmBtn.id = "btn-grammar-confirm";
+    confirmBtn.className = "quiz-next-btn mc-confirm-btn";
+    confirmBtn.disabled = !grammar.pendingOption;
+    confirmBtn.textContent = grammar.pendingOption ? "정답 확인" : "보기를 먼저 골라 주세요";
+    confirmBtn.addEventListener("click", () => {
+      if (grammar.selectedOption !== null || !grammar.pendingOption) return;
+      const picked = grammar.pendingOption;
+      grammar.selectedOption = picked;
+      grammar.pendingOption = null;
+      if (picked === q.answer) {
         grammar.score += 1;
       }
 
@@ -4149,10 +4203,9 @@ function renderGrammarPanel() {
       sendFirebasePatch(patch);
     });
 
-    optionsGrid.append(btn);
-  });
-
-  card.append(header, promptCard, optionsGrid);
+    confirmRow.append(confirmBtn);
+    card.append(confirmRow);
+  }
 
   if (answered) {
     const feedback = document.createElement("div");
@@ -4179,6 +4232,7 @@ function renderGrammarPanel() {
       if (grammar.index < grammar.questions.length - 1) {
         grammar.index += 1;
         grammar.selectedOption = null;
+        grammar.pendingOption = null;
       } else {
         grammar.finished = true;
       }
@@ -4850,17 +4904,45 @@ function renderQuizPanel() {
         } else if (opt.id === quiz.selectedOptionId) {
           btn.classList.add("is-wrong");
         }
+      } else if (quiz.pendingOptionId === opt.id) {
+        btn.classList.add("is-picked");
+        btn.setAttribute("aria-pressed", "true");
       }
 
       btn.addEventListener("click", () => {
         if (quiz.selectedOptionId !== null) return;
-        submitQuizAnswer(opt.id === q.target.id, opt.id, opt.label);
+        quiz.pendingOptionId = opt.id;
+        quiz.pendingOptionLabel = opt.label;
+        renderQuizPanel();
       });
 
       optionsGrid.append(btn);
     });
 
     els.quizBox.append(optionsGrid);
+
+    if (!answered) {
+      const confirmRow = document.createElement("div");
+      confirmRow.className = "mc-confirm-row";
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.id = "btn-quiz-mc-confirm";
+      confirmBtn.className = "quiz-next-btn mc-confirm-btn";
+      confirmBtn.disabled = !quiz.pendingOptionId;
+      confirmBtn.textContent = quiz.pendingOptionId ? "정답 확인" : "보기를 먼저 골라 주세요";
+      confirmBtn.addEventListener("click", () => {
+        if (quiz.selectedOptionId !== null || !quiz.pendingOptionId) return;
+        const pickedId = quiz.pendingOptionId;
+        const pickedLabel = quiz.pendingOptionLabel || "";
+        quiz.pendingOptionId = null;
+        quiz.pendingOptionLabel = "";
+        submitQuizAnswer(pickedId === q.target.id, pickedId, pickedLabel);
+      });
+
+      confirmRow.append(confirmBtn);
+      els.quizBox.append(confirmRow);
+    }
   }
 
   if (answered) {
@@ -4910,6 +4992,8 @@ function renderQuizPanel() {
       if (quiz.index < quiz.questions.length - 1) {
         quiz.index += 1;
         quiz.selectedOptionId = null;
+        quiz.pendingOptionId = null;
+        quiz.pendingOptionLabel = "";
         quiz.submittedAnswer = "";
         quiz.isCurrentCorrect = false;
         quiz.orderPickedIndices = [];
@@ -4993,9 +5077,23 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
       .map((l) => l.id)
   );
 
+  const usedEnKeys = new Set();
+  const usedKoKeys = new Set();
+  const canPickTarget = (target) => {
+    const enKey = normalizeOptionKey(target.en);
+    const koKey = normalizeOptionKey(target.ko);
+    return !usedIds.has(target.id) && !usedEnKeys.has(enKey) && !usedKoKeys.has(koKey);
+  };
+  const markTargetPicked = (target) => {
+    usedIds.add(target.id);
+    usedEnKeys.add(normalizeOptionKey(target.en));
+    usedKoKeys.add(normalizeOptionKey(target.ko));
+  };
+
   courseLessons.forEach((lesson) => {
-    const freshItems = lesson.items.filter((i) => !prevExamIds.has(i.id));
-    const sourceItems = freshItems.length >= (isMini ? 4 : 2) ? freshItems : lesson.items;
+    const freshItems = lesson.items.filter((i) => !prevExamIds.has(i.id) && canPickTarget(i));
+    const availAll = lesson.items.filter((i) => canPickTarget(i));
+    const sourceItems = freshItems.length >= (isMini ? 4 : 2) ? freshItems : availAll;
 
     const expressions = shuffleArray(sourceItems.filter((i) => i.type === "expression"));
     const words = shuffleArray(sourceItems.filter((i) => i.type === "word"));
@@ -5014,15 +5112,15 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
     }
 
     if (chosen.length < desiredCount) {
-      const remainingAll = shuffleArray(lesson.items).filter(
+      const remainingAll = shuffleArray(availAll).filter(
         (item) => !chosen.some((c) => c.id === item.id)
       );
       chosen.push(...remainingAll.slice(0, desiredCount - chosen.length));
     }
 
     chosen.forEach((target) => {
-      if (!usedIds.has(target.id)) {
-        usedIds.add(target.id);
+      if (canPickTarget(target)) {
+        markTargetPicked(target);
         pickedQuestions.push({
           lessonId: lesson.id,
           lessonNumber: lesson.number,
@@ -5048,8 +5146,8 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
     ];
     for (const entry of extraPool) {
       if (pickedQuestions.length >= targetTotal) break;
-      if (!usedIds.has(entry.target.id)) {
-        usedIds.add(entry.target.id);
+      if (canPickTarget(entry.target)) {
+        markTargetPicked(entry.target);
         pickedQuestions.push(entry);
       }
     }
@@ -5136,18 +5234,7 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
 
     const mode = mcModes[mcCursor % mcModes.length];
     mcCursor += 1;
-    const sameTypePool = allItems.filter(
-      (candidate) => candidate.id !== entry.target.id && candidate.type === entry.target.type
-    );
-    const pool =
-      sameTypePool.length >= 3
-        ? sameTypePool
-        : allItems.filter((candidate) => candidate.id !== entry.target.id);
-    const distractors = shuffleArray(pool).slice(0, 3);
-    const options = shuffleArray([entry.target, ...distractors]).map((opt) => ({
-      id: opt.id,
-      label: mode === "ko-to-en" || mode === "image-to-en" ? opt.en : opt.ko
-    }));
+    const options = buildUniqueMcOptions(entry.target, allItems, mode);
 
     return {
       lessonId: entry.lessonId,
@@ -6469,17 +6556,45 @@ function renderExamPanel() {
         } else if (opt.id === exam.selectedOptionId) {
           btn.classList.add("is-wrong");
         }
+      } else if (exam.pendingOptionId === opt.id) {
+        btn.classList.add("is-picked");
+        btn.setAttribute("aria-pressed", "true");
       }
 
       btn.addEventListener("click", () => {
         if (exam.selectedOptionId !== null) return;
-        submitExamAnswer(opt.id === q.target.id, opt.id, opt.label);
+        exam.pendingOptionId = opt.id;
+        exam.pendingOptionLabel = opt.label;
+        renderExamPanel();
       });
 
       optionsGrid.append(btn);
     });
 
     card.append(optionsGrid);
+
+    if (!answered) {
+      const confirmRow = document.createElement("div");
+      confirmRow.className = "mc-confirm-row";
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.id = "btn-exam-mc-confirm";
+      confirmBtn.className = "quiz-next-btn mc-confirm-btn";
+      confirmBtn.disabled = !exam.pendingOptionId;
+      confirmBtn.textContent = exam.pendingOptionId ? "정답 확인" : "보기를 먼저 골라 주세요";
+      confirmBtn.addEventListener("click", () => {
+        if (exam.selectedOptionId !== null || !exam.pendingOptionId) return;
+        const pickedId = exam.pendingOptionId;
+        const pickedLabel = exam.pendingOptionLabel || "";
+        exam.pendingOptionId = null;
+        exam.pendingOptionLabel = "";
+        submitExamAnswer(pickedId === q.target.id, pickedId, pickedLabel);
+      });
+
+      confirmRow.append(confirmBtn);
+      card.append(confirmRow);
+    }
   }
 
   if (answered) {
@@ -6524,6 +6639,8 @@ function renderExamPanel() {
       if (exam.index < exam.questions.length - 1) {
         exam.index += 1;
         exam.selectedOptionId = null;
+        exam.pendingOptionId = null;
+        exam.pendingOptionLabel = "";
         exam.submittedAnswer = "";
         exam.isCurrentCorrect = false;
         exam.orderPickedIndices = [];

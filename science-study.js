@@ -748,12 +748,38 @@ export function renderScienceInquiryStep({
     if (answered) {
       if (opt === q.answer) btn.classList.add("is-correct");
       else if (opt === inq.selected) btn.classList.add("is-wrong");
+    } else if (inq.pendingOption === opt) {
+      btn.classList.add("is-picked");
+      btn.setAttribute("aria-pressed", "true");
     }
 
     btn.addEventListener("click", () => {
       if (inq.selected !== null) return;
-      inq.selected = opt;
-      if (opt === q.answer) inq.score += 1;
+      inq.pendingOption = opt;
+      rerender();
+    });
+
+    optionsGrid.append(btn);
+  });
+
+  card.append(head, sourceBox, qTitle, optionsGrid);
+
+  if (!answered) {
+    const confirmRow = document.createElement("div");
+    confirmRow.className = "mc-confirm-row";
+
+    const confirmBtn = document.createElement("button");
+    confirmBtn.type = "button";
+    confirmBtn.id = "btn-science-inquiry-confirm";
+    confirmBtn.className = "quiz-next-btn mc-confirm-btn";
+    confirmBtn.disabled = !inq.pendingOption;
+    confirmBtn.textContent = inq.pendingOption ? "정답 확인" : "보기를 먼저 골라 주세요";
+    confirmBtn.addEventListener("click", () => {
+      if (inq.selected !== null || !inq.pendingOption) return;
+      const picked = inq.pendingOption;
+      inq.selected = picked;
+      inq.pendingOption = null;
+      if (picked === q.answer) inq.score += 1;
 
       const answeredCount = inq.index + 1;
       const total = inq.questions.length;
@@ -774,10 +800,9 @@ export function renderScienceInquiryStep({
       rerender();
     });
 
-    optionsGrid.append(btn);
-  });
-
-  card.append(head, sourceBox, qTitle, optionsGrid);
+    confirmRow.append(confirmBtn);
+    card.append(confirmRow);
+  }
 
   if (answered) {
     const fb = document.createElement("div");
@@ -801,6 +826,7 @@ export function renderScienceInquiryStep({
       if (inq.index < inq.questions.length - 1) {
         inq.index += 1;
         inq.selected = null;
+        inq.pendingOption = null;
       } else {
         inq.finished = true;
       }

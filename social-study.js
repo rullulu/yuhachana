@@ -1065,12 +1065,38 @@ export function renderSocialSourceStep({
       } else if (opt === src.selected) {
         btn.classList.add("is-wrong");
       }
+    } else if (src.pendingOption === opt) {
+      btn.classList.add("is-picked");
+      btn.setAttribute("aria-pressed", "true");
     }
 
     btn.addEventListener("click", () => {
       if (src.selected !== null) return;
-      src.selected = opt;
-      if (opt === q.answer) {
+      src.pendingOption = opt;
+      rerender();
+    });
+
+    optionsGrid.append(btn);
+  });
+
+  card.append(head, sourceBox, qTitle, optionsGrid);
+
+  if (!answered) {
+    const confirmRow = document.createElement("div");
+    confirmRow.className = "mc-confirm-row";
+
+    const confirmBtn = document.createElement("button");
+    confirmBtn.type = "button";
+    confirmBtn.id = "btn-social-source-confirm";
+    confirmBtn.className = "quiz-next-btn mc-confirm-btn";
+    confirmBtn.disabled = !src.pendingOption;
+    confirmBtn.textContent = src.pendingOption ? "정답 확인" : "보기를 먼저 골라 주세요";
+    confirmBtn.addEventListener("click", () => {
+      if (src.selected !== null || !src.pendingOption) return;
+      const picked = src.pendingOption;
+      src.selected = picked;
+      src.pendingOption = null;
+      if (picked === q.answer) {
         src.score += 1;
       }
 
@@ -1093,10 +1119,9 @@ export function renderSocialSourceStep({
       rerender();
     });
 
-    optionsGrid.append(btn);
-  });
-
-  card.append(head, sourceBox, qTitle, optionsGrid);
+    confirmRow.append(confirmBtn);
+    card.append(confirmRow);
+  }
 
   if (answered) {
     const fb = document.createElement("div");
@@ -1120,6 +1145,7 @@ export function renderSocialSourceStep({
       if (src.index < src.questions.length - 1) {
         src.index += 1;
         src.selected = null;
+        src.pendingOption = null;
       } else {
         src.finished = true;
       }

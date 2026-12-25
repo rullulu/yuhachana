@@ -6013,5 +6013,51 @@ button:focus-visible,
   }
 }
 
+/* ==========================================================================
+   4지선다 보기 선택(.is-picked) + 정답 확인 버튼
+   ========================================================================== */
+
+.quiz-option-btn.is-picked,
+.grammar-option-btn.is-picked {
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #1e3a8a;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.grammar-blank-slot.is-picked {
+  border-bottom-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.mc-confirm-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.mc-confirm-btn {
+  min-width: 148px;
+}
+
+.mc-confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .mc-confirm-row {
+    justify-content: stretch;
+  }
+
+  .mc-confirm-btn {
+    width: 100%;
+    min-height: 46px;
+  }
+}
+
+
 
 
