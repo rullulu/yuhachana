@@ -30,7 +30,7 @@ import {
   startEnglishRecognition,
   stopEnglishRecognition
 } from "./speech-practice.js?v=37";
-import { createRewardsController } from "./rewards-store.js?v=41";
+import { createRewardsController } from "./rewards-store.js?v=42";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -38,6 +38,7 @@ const QUIZ_QUESTION_COUNT = 10;
 const QUIZ_PASS_SCORE = 8;
 const FINAL_EXAM_ID = "final-exam";
 const FINAL_EXAM_PASSWORD = "1234";
+const REWARDS_PARENT_PASSWORD = "3031";
 const FINAL_EXAM_QUESTIONS_PER_UNIT = 3;
 const FINAL_EXAM_TOTAL_QUESTIONS = 20;
 const FINAL_EXAM_PASS_PCT = 90;
@@ -903,7 +904,7 @@ function renderRewardHeaderBadge(summaryInput) {
 }
 
 const rewardsController = createRewardsController({
-  password: FINAL_EXAM_PASSWORD,
+  password: REWARDS_PARENT_PASSWORD,
   getActiveStudent: () => getActiveStudent(),
   getActiveSyncUrl: () => getActiveSyncUrl(),
   onUpdate: (summary) => renderRewardHeaderBadge(summary)

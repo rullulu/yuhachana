@@ -366,7 +366,7 @@ function saveLocalRewards(childKey, tree) {
 }
 
 export function createRewardsController({
-  password = "1234",
+  password = "3031",
   getActiveStudent,
   getActiveSyncUrl,
   onUpdate
@@ -383,6 +383,7 @@ export function createRewardsController({
   let modalOpen = false;
   let activeTab = "shop";
   let parentUnlocked = false;
+  let focusCatalogOnUnlock = false;
   let noticeText = "";
   let noticeType = "info";
   let noticeTimer = null;
@@ -918,10 +919,43 @@ export function createRewardsController({
     }
 
     const catalog = getEffectiveCatalog(tree);
+    const shopToolbar = document.createElement("div");
+    shopToolbar.className = "rewards-shop-toolbar";
+
+    const shopHeading = document.createElement("h3");
+    shopHeading.className = "rewards-shop-toolbar-title";
+    shopHeading.textContent = `🛍️ 보상 상품 (${catalog.length}개)`;
+
+    const manageBtn = document.createElement("button");
+    manageBtn.type = "button";
+    manageBtn.id = "btn-shop-manage-items";
+    manageBtn.className = "rewards-manage-shortcut-btn";
+    manageBtn.textContent = parentUnlocked ? "🛠️ 상품 추가·삭제" : "🔐 상품 추가·삭제";
+    manageBtn.addEventListener("click", () => {
+      activeTab = "parent";
+      focusCatalogOnUnlock = true;
+      renderModal();
+      if (parentUnlocked) {
+        focusCatalogOnUnlock = false;
+        const sec = document.getElementById("rewards-catalog-section");
+        if (sec && typeof sec.scrollIntoView === "function") {
+          sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } else {
+        const pwEl = document.getElementById("input-rewards-parent-pw");
+        if (pwEl && typeof pwEl.focus === "function") {
+          pwEl.focus();
+        }
+      }
+    });
+
+    shopToolbar.append(shopHeading, manageBtn);
+    container.append(shopToolbar);
+
     if (catalog.length === 0) {
       const empty = document.createElement("p");
       empty.className = "rewards-empty-note";
-      empty.textContent = "등록된 보상이 없어요. 부모님 관리 탭에서 보상을 추가해 주세요!";
+      empty.textContent = "등록된 상품이 없어요. 오른쪽 위 '상품 추가·삭제' 버튼에서 추가해 주세요!";
       container.append(empty);
       return;
     }
@@ -1052,7 +1086,7 @@ export function createRewardsController({
 
       const desc = document.createElement("p");
       desc.className = "rewards-lock-desc";
-      desc.textContent = "보상 신청 처리, 상점 항목 편집, 보너스 별 지급은 부모님 비밀번호로 보호돼요.";
+      desc.textContent = "상점 상품 추가·수정·삭제, 보상 신청 처리, 보너스 별 지급은 부모님 비밀번호로 보호돼요.";
 
       const form = document.createElement("form");
       form.className = "rewards-pw-form";
@@ -1062,7 +1096,7 @@ export function createRewardsController({
       pwInput.id = "input-rewards-parent-pw";
       pwInput.className = "sync-url-input rewards-pw-input";
       pwInput.inputMode = "numeric";
-      pwInput.placeholder = "부모님 비밀번호 입력";
+      pwInput.placeholder = "부모님 비밀번호 입력 (4자리)";
       pwInput.autocomplete = "off";
 
       const submitBtn = document.createElement("button");
@@ -1088,7 +1122,15 @@ export function createRewardsController({
           return;
         }
         parentUnlocked = true;
+        const shouldScrollCatalog = focusCatalogOnUnlock;
+        focusCatalogOnUnlock = false;
         renderModal();
+        if (shouldScrollCatalog) {
+          const sec = document.getElementById("rewards-catalog-section");
+          if (sec && typeof sec.scrollIntoView === "function") {
+            sec.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
       });
 
       lockCard.append(desc, form, errorEl);
@@ -1146,14 +1188,13 @@ export function createRewardsController({
         reqSection.append(row);
       });
     }
-    container.append(reqSection);
-
     // 2) Catalog management (add / edit / delete)
     const catSection = document.createElement("section");
+    catSection.id = "rewards-catalog-section";
     catSection.className = "rewards-parent-section";
     const catTitle = document.createElement("h3");
     catTitle.className = "rewards-section-heading";
-    catTitle.textContent = "🛍️ 보상 항목 등록 · 수정 · 삭제";
+    catTitle.textContent = "🛍️ 상점 상품 추가 · 수정 · 삭제";
     catSection.append(catTitle);
 
     const addForm = document.createElement("form");
@@ -1174,8 +1215,8 @@ export function createRewardsController({
     titleInput.className = "rewards-input is-title";
     titleInput.value = addDraft.title;
     titleInput.maxLength = 60;
-    titleInput.placeholder = "새 보상 이름 (예: 보드게임 한 판)";
-    titleInput.setAttribute("aria-label", "새 보상 이름");
+    titleInput.placeholder = "새 상품 이름 (예: 보드게임 한 판)";
+    titleInput.setAttribute("aria-label", "새 상품 이름");
     titleInput.addEventListener("input", () => {
       addDraft.title = titleInput.value;
     });
@@ -1195,7 +1236,7 @@ export function createRewardsController({
     const addBtn = document.createElement("button");
     addBtn.type = "submit";
     addBtn.className = "rewards-mini-btn is-primary";
-    addBtn.textContent = "+ 보상 추가";
+    addBtn.textContent = "+ 상품 추가";
 
     addForm.append(emojiInput, titleInput, costInput, addBtn);
     addForm.addEventListener("submit", (e) => {
@@ -1279,7 +1320,6 @@ export function createRewardsController({
       editWrap.append(row);
     });
     catSection.append(editWrap);
-    container.append(catSection);
 
     // 3) Manual bonus / deduction
     const bonusSection = document.createElement("section");
@@ -1335,7 +1375,11 @@ export function createRewardsController({
     });
 
     bonusSection.append(quickRow, bonusForm);
-    container.append(bonusSection);
+    if (pendingList.length > 0) {
+      container.append(reqSection, catSection, bonusSection);
+    } else {
+      container.append(catSection, bonusSection, reqSection);
+    }
   }
 
   function renderModal() {
@@ -1464,6 +1508,7 @@ export function createRewardsController({
     if (!modalEls || !modalEls.modal) return;
     activeTab = initialTab;
     parentUnlocked = false;
+    focusCatalogOnUnlock = false;
     noticeText = "";
     modalOpen = true;
     modalEls.modal.hidden = false;
@@ -1474,6 +1519,7 @@ export function createRewardsController({
   function closeModal() {
     modalOpen = false;
     parentUnlocked = false;
+    focusCatalogOnUnlock = false;
     noticeText = "";
     if (noticeTimer) {
       clearTimeout(noticeTimer);
