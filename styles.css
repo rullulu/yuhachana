@@ -5799,4 +5799,219 @@ button:focus-visible,
   }
 }
 
+/* ==========================================================================
+   영어 말하기 연습(플래시카드) & 숙제 말하기 문제(speak-check)
+   ========================================================================== */
+
+.card-front-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.speak-pill-btn.is-mic-practice {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.speak-pill-btn.is-mic-practice:hover {
+  background: #dcfce7;
+  border-color: #22c55e;
+}
+
+.speak-pill-btn.is-mic-practice.is-listening {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #b91c1c;
+  animation: speakPulse 1.1s ease-in-out infinite;
+}
+
+.card-speech-feedback {
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+  max-width: 100%;
+}
+
+.card-speech-feedback.is-listening {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.card-speech-feedback.is-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.card-speech-feedback.is-retry {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.speak-quiz-ko {
+  margin: 0 0 6px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.speak-quiz-ipa {
+  margin: 2px 0 8px;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.speak-quiz-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 14px;
+  background: var(--bg-paper);
+  border: 1.5px solid var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+.speak-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(320px, 100%);
+  min-height: 54px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 2px solid #2563eb;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.speak-mic-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+}
+
+.speak-mic-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.speak-mic-btn.is-listening {
+  border-color: #dc2626;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18);
+  animation: speakPulse 1.1s ease-in-out infinite;
+}
+
+.speak-mic-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.speak-live-text {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  text-align: center;
+}
+
+.speak-error-text {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.speak-heard-text {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #c2410c;
+  text-align: center;
+}
+
+.speak-word-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.speak-word-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: "Lexend", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.speak-word-chip.is-ok {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.speak-word-chip.is-miss {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+
+.speak-quiz-fallback-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.speak-fallback-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.speak-fallback-link.is-skip {
+  color: var(--ink-muted);
+}
+
+@keyframes speakPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+
 

@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=36" />
+  <link rel="stylesheet" href="./styles.css?v=37" />
 </head>
 <body>
   <div class="app-shell">
@@ -357,19 +357,26 @@
                   <p class="card-pattern-hint" id="card-pattern-front" hidden></p>
                   <p class="card-english" id="card-english-front">Where are you from?</p>
                   <p class="card-ipa" id="card-ipa-front" hidden></p>
-                  <button type="button" class="speak-pill-btn" id="btn-speak-front">
-                    <svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        d="M11 5L6 9H2v6h4l5 4V5zm4.5 2.5a6.5 6.5 0 0 1 0 9m2.8-11.8a10 10 0 0 1 0 14.6"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                    <span>발음 듣기</span>
-                  </button>
+                  <div class="card-front-actions">
+                    <button type="button" class="speak-pill-btn" id="btn-speak-front">
+                      <svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          d="M11 5L6 9H2v6h4l5 4V5zm4.5 2.5a6.5 6.5 0 0 1 0 9m2.8-11.8a10 10 0 0 1 0 14.6"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                      <span>발음 듣기</span>
+                    </button>
+                    <button type="button" class="speak-pill-btn is-mic-practice" id="btn-practice-speak-front" hidden>
+                      <span aria-hidden="true">🎤</span>
+                      <span>따라 말하기</span>
+                    </button>
+                  </div>
+                  <p class="card-speech-feedback" id="card-speech-feedback" hidden aria-live="polite"></p>
                 </div>
 
                 <p class="card-hint" id="card-hint-front">카드를 눌러 뜻과 예문 보기</p>
@@ -658,6 +665,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=36"></script>
+  <script type="module" src="./app.js?v=37"></script>
 </body>
 </html>

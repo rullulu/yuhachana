@@ -24,6 +24,12 @@ import {
   renderScienceInquiryStep,
   resetScienceSessionForLesson
 } from "./science-study.js?v=34";
+import {
+  supportsSpeechRecognition,
+  evaluateSpokenEnglish,
+  startEnglishRecognition,
+  stopEnglishRecognition
+} from "./speech-practice.js?v=37";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -300,6 +306,7 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
     koToEnPrompt: "우리말 뜻을 보고 알맞은 영어 표현·단어를 고르세요",
     imageToEnPrompt: "장면을 보고 알맞은 영어 표현·단어를 고르세요",
     listenToKoPrompt: "원어민 발음을 듣고 알맞은 우리말 뜻을 고르세요",
+    speakCheckPrompt: "🎤 말하기 문제 · 영어로 또박또박 말해 보세요 (맞으면 정답!)",
     listenBtn: "영어 발음 듣기",
     miniDescNoun: "단어와 핵심 표현(숙어)",
     grammarKickerSuffix: "한눈에 보는 문법 포인트",
@@ -832,6 +839,8 @@ const els = {
   cardEnglishFront: document.getElementById("card-english-front"),
   cardIpaFront: document.getElementById("card-ipa-front"),
   btnSpeakFront: document.getElementById("btn-speak-front"),
+  btnPracticeSpeakFront: document.getElementById("btn-practice-speak-front"),
+  cardSpeechFeedback: document.getElementById("card-speech-feedback"),
   cardHintFront: document.getElementById("card-hint-front"),
   cardTypeBack: document.getElementById("card-type-back"),
   btnSpeakBackWord: document.getElementById("btn-speak-back-word"),
@@ -1825,17 +1834,50 @@ function setSpeakingHighlight(targetId) {
   });
 }
 
+let audioWarmupCtx = null;
+let pendingSpeakTimer = null;
+let activeUtterance = null;
+let lastCancelAt = 0;
+
+function warmUpAudioSession() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioWarmupCtx) {
+      audioWarmupCtx = new AudioCtx();
+    }
+    if (audioWarmupCtx.state === "suspended") {
+      audioWarmupCtx.resume().catch(() => {});
+    }
+    const sampleRate = audioWarmupCtx.sampleRate || 22050;
+    const buffer = audioWarmupCtx.createBuffer(1, Math.floor(sampleRate * 0.05), sampleRate);
+    const source = audioWarmupCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioWarmupCtx.destination);
+    source.start(0);
+  } catch {
+    // AudioContext optional; fall back to standard TTS
+  }
+}
+
 function stopSpeech() {
   state.autoplayToken += 1;
   state.isAutoplaying = false;
-  if (supportsTTS) {
+  if (pendingSpeakTimer !== null) {
+    window.clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+  stopEnglishRecognition();
+  activeUtterance = null;
+  if (supportsTTS && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
     window.speechSynthesis.cancel();
+    lastCancelAt = Date.now();
   }
   setSpeakingHighlight(null);
   updateAutoplayUI();
 }
 
-function speakOnce(text, targetId, token) {
+function speakOnce(text, targetId, token, options = {}) {
   return new Promise((resolve) => {
     if (!supportsTTS) {
       resolve();
@@ -1843,7 +1885,22 @@ function speakOnce(text, targetId, token) {
     }
 
     const useKorean = isKnowledgeSubject();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const cleanedText = String(text || "").trim();
+    if (!cleanedText) {
+      resolve();
+      return;
+    }
+
+    const expectedToken = token !== undefined ? token : state.autoplayToken;
+    const wordCount = cleanedText.split(/\s+/).filter(Boolean).length;
+    const baseRate = state.rate || 1;
+    // Short 1-2 word English items sound rushed/clipped at 1.0x on iOS; slow slightly for crisp first consonant
+    const effectiveRate =
+      !useKorean && wordCount <= 2 && baseRate >= 0.95
+        ? Math.max(0.75, Number((baseRate * 0.88).toFixed(2)))
+        : baseRate;
+
+    const utterance = new SpeechSynthesisUtterance(cleanedText);
     const voice = useKorean
       ? cachedKoreanVoice || pickKoreanVoice()
       : cachedVoice || pickEnglishVoice();
@@ -1851,13 +1908,19 @@ function speakOnce(text, targetId, token) {
       utterance.voice = voice;
     }
     utterance.lang = (voice && voice.lang) || (useKorean ? "ko-KR" : "en-US");
-    utterance.rate = state.rate;
+    utterance.rate = effectiveRate;
     utterance.pitch = 1;
 
     setSpeakingHighlight(targetId);
 
+    let finished = false;
     const finish = () => {
-      if (token === undefined || token === state.autoplayToken) {
+      if (finished) return;
+      finished = true;
+      if (activeUtterance === utterance) {
+        activeUtterance = null;
+      }
+      if (expectedToken === state.autoplayToken) {
         if (state.speakingTargetId === targetId) {
           setSpeakingHighlight(null);
         }
@@ -1867,7 +1930,31 @@ function speakOnce(text, targetId, token) {
 
     utterance.onend = finish;
     utterance.onerror = finish;
-    window.speechSynthesis.speak(utterance);
+
+    // Give iPhone speaker / audio session a brief lead-in so the first syllable is never clipped
+    const msSinceCancel = Date.now() - lastCancelAt;
+    const minLeadMs = options.leadInMs !== undefined ? options.leadInMs : 95;
+    const delayMs = Math.max(minLeadMs, msSinceCancel < 120 ? 120 - msSinceCancel : 0);
+
+    const doSpeak = () => {
+      pendingSpeakTimer = null;
+      if (expectedToken !== state.autoplayToken) {
+        finish();
+        return;
+      }
+      activeUtterance = utterance;
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        finish();
+      }
+    };
+
+    if (delayMs > 0) {
+      pendingSpeakTimer = window.setTimeout(doSpeak, delayMs);
+    } else {
+      doSpeak();
+    }
   });
 }
 
@@ -1875,7 +1962,8 @@ function speakSingle(text, targetId) {
   stopSpeech();
   if (isNativeStudySubject()) return;
   if (!supportsTTS) return;
-  speakOnce(text, targetId);
+  warmUpAudioSession();
+  speakOnce(text, targetId, state.autoplayToken, { leadInMs: 95 });
 }
 
 function waitMs(ms) {
@@ -2734,6 +2822,18 @@ function renderFlashcards() {
   if (frontSpeakSpan) {
     frontSpeakSpan.textContent = isImageMode ? labels.speakHintBtn : labels.speakBtn;
   }
+  if (els.btnPracticeSpeakFront) {
+    const showCardMic = !isKnowledgeSubject() && supportsSpeechRecognition;
+    els.btnPracticeSpeakFront.hidden = !showCardMic;
+    els.btnPracticeSpeakFront.classList.remove("is-listening");
+    const micLabel = els.btnPracticeSpeakFront.querySelector("span:last-child");
+    if (micLabel) micLabel.textContent = "따라 말하기";
+  }
+  if (els.cardSpeechFeedback) {
+    els.cardSpeechFeedback.hidden = true;
+    els.cardSpeechFeedback.textContent = "";
+    els.cardSpeechFeedback.className = "card-speech-feedback";
+  }
   if (els.cardHintFront) {
     els.cardHintFront.textContent = isImageMode ? labels.imageFrontHint : labels.normalFrontHint;
   }
@@ -3267,6 +3367,31 @@ function buildQuizForLesson(lesson) {
     .slice(0, 2)
     .forEach((idx) => orderIndices.add(idx));
 
+  const speakIndices = new Set();
+  if (!knowledgeMode && supportsSpeechRecognition) {
+    const remainingWordIdx = [];
+    const remainingExprIdx = [];
+    selected.forEach((item, idx) => {
+      if (spellIndices.has(idx) || orderIndices.has(idx)) return;
+      if (item.type === "expression") {
+        remainingExprIdx.push(idx);
+      } else {
+        remainingWordIdx.push(idx);
+      }
+    });
+    const pickedSpeak = [
+      ...shuffleArray(remainingWordIdx).slice(0, 1),
+      ...shuffleArray(remainingExprIdx).slice(0, 1)
+    ];
+    if (pickedSpeak.length < 2) {
+      const extras = shuffleArray([...remainingWordIdx, ...remainingExprIdx]).filter(
+        (idx) => !pickedSpeak.includes(idx)
+      );
+      pickedSpeak.push(...extras.slice(0, 2 - pickedSpeak.length));
+    }
+    pickedSpeak.forEach((idx) => speakIndices.add(idx));
+  }
+
   const mcModes = ["en-to-ko", "ko-to-en", "listen-to-ko", "image-to-en"];
   let mcCursor = 0;
 
@@ -3292,6 +3417,14 @@ function buildQuizForLesson(lesson) {
         mode: "sentence-order",
         targetWords: words,
         shuffledWords,
+        options: []
+      };
+    }
+
+    if (speakIndices.has(idx)) {
+      return {
+        target,
+        mode: "speak-check",
         options: []
       };
     }
@@ -4247,6 +4380,8 @@ function renderQuizPanel() {
     kindLabel.textContent = labels.imageToEnPrompt;
   } else if (q.mode === "listen-to-ko") {
     kindLabel.textContent = labels.listenToKoPrompt;
+  } else if (q.mode === "speak-check") {
+    kindLabel.textContent = labels.speakCheckPrompt || "🎤 말하기 문제 · 영어로 또박또박 말해 보세요 (맞으면 정답!)";
   } else {
     kindLabel.textContent = labels.koToEnPrompt;
   }
@@ -4289,6 +4424,32 @@ function renderQuizPanel() {
     promptText.className = "quiz-prompt-text";
     promptText.textContent = q.target.ko;
     promptCard.append(promptText);
+  } else if (q.mode === "speak-check") {
+    const promptKo = document.createElement("p");
+    promptKo.className = "speak-quiz-ko";
+    promptKo.textContent = q.target.ko;
+
+    const promptEn = document.createElement("p");
+    promptEn.className = "quiz-prompt-text is-english";
+    promptEn.textContent = q.target.en;
+    promptCard.append(promptKo, promptEn);
+
+    if (q.target.ipa) {
+      const ipaLine = document.createElement("p");
+      ipaLine.className = "speak-quiz-ipa";
+      ipaLine.textContent = q.target.ipa;
+      promptCard.append(ipaLine);
+    }
+
+    if (supportsTTS) {
+      const listenFirstBtn = document.createElement("button");
+      listenFirstBtn.type = "button";
+      listenFirstBtn.className = "mini-speak-btn";
+      listenFirstBtn.dataset.speakId = "quiz-prompt";
+      listenFirstBtn.textContent = "🔊 원어민 발음 먼저 듣기";
+      listenFirstBtn.addEventListener("click", () => speakSingle(q.target.en, "quiz-prompt"));
+      promptCard.append(listenFirstBtn);
+    }
   } else if (q.mode === "image-to-en") {
     const sceneBox = document.createElement("div");
     sceneBox.className = "quiz-scene-frame";
@@ -4332,6 +4493,7 @@ function renderQuizPanel() {
     !labels.isNativeStudy &&
     q.mode !== "listen-to-ko" &&
     q.mode !== "spell-type" &&
+    q.mode !== "speak-check" &&
     q.mode !== "ox-judge" &&
     q.mode !== "source-mc"
   ) {
@@ -4490,6 +4652,184 @@ function renderQuizPanel() {
     actionRow.append(clearBtn, checkBtn);
     orderWrap.append(tray, bank, actionRow);
     els.quizBox.append(orderWrap);
+  } else if (q.mode === "speak-check") {
+    if (!quiz.speechState || quiz.speechState.questionIndex !== quiz.index) {
+      quiz.speechState = {
+        questionIndex: quiz.index,
+        listening: false,
+        interim: "",
+        lastEval: null,
+        errorMsg: "",
+        showTypingFallback: false
+      };
+    }
+    const sp = quiz.speechState;
+
+    const speakBox = document.createElement("div");
+    speakBox.className = "speak-quiz-box";
+
+    const micBtn = document.createElement("button");
+    micBtn.type = "button";
+    micBtn.id = "btn-quiz-speak-mic";
+    micBtn.className = `speak-mic-btn${sp.listening ? " is-listening" : ""}`;
+    micBtn.disabled = answered;
+    micBtn.innerHTML = sp.listening
+      ? `<span class="speak-mic-dot" aria-hidden="true"></span><span>듣고 있어요... 지금 영어로 말하세요!</span>`
+      : `<span aria-hidden="true">🎤</span><span>${sp.lastEval ? "다시 눌러서 말하기" : "눌러서 영어로 말하기"}</span>`;
+
+    micBtn.addEventListener("click", () => {
+      if (answered) return;
+      if (sp.listening) {
+        stopEnglishRecognition();
+        sp.listening = false;
+        renderQuizPanel();
+        return;
+      }
+
+      stopSpeech();
+      sp.listening = true;
+      sp.interim = "";
+      sp.errorMsg = "";
+      renderQuizPanel();
+
+      const started = startEnglishRecognition({
+        onInterim: (text) => {
+          sp.interim = text;
+          const liveEl = document.getElementById("quiz-speak-live");
+          if (liveEl) {
+            liveEl.hidden = false;
+            liveEl.textContent = `듣는 중: "${text}"`;
+          }
+        },
+        onResult: (transcripts) => {
+          sp.listening = false;
+          sp.interim = "";
+          const evalRes = evaluateSpokenEnglish(transcripts, q.target.en);
+          sp.lastEval = evalRes;
+          if (evalRes.matched) {
+            submitQuizAnswer(true, q.target.id, evalRes.transcript);
+          } else {
+            renderQuizPanel();
+          }
+        },
+        onError: (msg) => {
+          sp.listening = false;
+          sp.errorMsg = msg;
+          renderQuizPanel();
+        },
+        onEnd: () => {
+          if (sp.listening) {
+            sp.listening = false;
+            renderQuizPanel();
+          }
+        }
+      });
+
+      if (!started) {
+        sp.listening = false;
+        renderQuizPanel();
+      }
+    });
+
+    speakBox.append(micBtn);
+
+    const liveStatus = document.createElement("p");
+    liveStatus.id = "quiz-speak-live";
+    liveStatus.className = "speak-live-text";
+    if (sp.listening && sp.interim) {
+      liveStatus.textContent = `듣는 중: "${sp.interim}"`;
+    } else if (sp.listening) {
+      liveStatus.textContent = "마이크가 켜졌어요. 또박또박 영어로 말해 보세요!";
+    } else {
+      liveStatus.hidden = true;
+    }
+    speakBox.append(liveStatus);
+
+    if (sp.errorMsg) {
+      const errP = document.createElement("p");
+      errP.className = "speak-error-text";
+      errP.textContent = sp.errorMsg;
+      speakBox.append(errP);
+    }
+
+    if (sp.lastEval && !answered) {
+      const heardP = document.createElement("p");
+      heardP.className = "speak-heard-text";
+      heardP.textContent = `들은 말: "${sp.lastEval.transcript}" · 조금만 더 또박또박 다시 말해 보세요!`;
+      speakBox.append(heardP);
+
+      const chipRow = document.createElement("div");
+      chipRow.className = "speak-word-chips";
+      sp.lastEval.wordFeedback.forEach((wf) => {
+        const chip = document.createElement("span");
+        chip.className = `speak-word-chip ${wf.matched ? "is-ok" : "is-miss"}`;
+        chip.textContent = wf.word;
+        chipRow.append(chip);
+      });
+      speakBox.append(chipRow);
+    }
+
+    if (!answered) {
+      const fallbackRow = document.createElement("div");
+      fallbackRow.className = "speak-quiz-fallback-row";
+
+      const toggleTypeBtn = document.createElement("button");
+      toggleTypeBtn.type = "button";
+      toggleTypeBtn.className = "speak-fallback-link";
+      toggleTypeBtn.textContent = sp.showTypingFallback
+        ? "직접 입력 닫기"
+        : "마이크가 안 될 때 · 직접 입력으로 풀기";
+      toggleTypeBtn.addEventListener("click", () => {
+        stopEnglishRecognition();
+        sp.listening = false;
+        sp.showTypingFallback = !sp.showTypingFallback;
+        renderQuizPanel();
+      });
+
+      const skipBtn = document.createElement("button");
+      skipBtn.type = "button";
+      skipBtn.className = "speak-fallback-link is-skip";
+      skipBtn.textContent = "넘어가기 (오답 처리)";
+      skipBtn.addEventListener("click", () => {
+        stopEnglishRecognition();
+        sp.listening = false;
+        submitQuizAnswer(false, "__speak_skipped__", "(넘어가기)");
+      });
+
+      fallbackRow.append(toggleTypeBtn, skipBtn);
+      speakBox.append(fallbackRow);
+
+      if (sp.showTypingFallback) {
+        const fbForm = document.createElement("form");
+        fbForm.className = "exam-spell-form";
+
+        const fbInput = document.createElement("input");
+        fbInput.type = "text";
+        fbInput.className = "exam-spell-input";
+        fbInput.autocomplete = "off";
+        fbInput.autocapitalize = "none";
+        fbInput.spellcheck = false;
+        fbInput.placeholder = "영어 표현·단어를 직접 입력하세요";
+
+        const fbSubmit = document.createElement("button");
+        fbSubmit.type = "submit";
+        fbSubmit.className = "quiz-next-btn";
+        fbSubmit.textContent = "정답 확인";
+
+        fbForm.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const raw = fbInput.value.trim();
+          if (!raw) return;
+          const correct = normalizeSpellAnswer(raw) === normalizeSpellAnswer(q.target.en);
+          submitQuizAnswer(correct, correct ? q.target.id : "__speak_wrong__", raw);
+        });
+
+        fbForm.append(fbInput, fbSubmit);
+        speakBox.append(fbForm);
+      }
+    }
+
+    els.quizBox.append(speakBox);
   } else {
     const optionsGrid = document.createElement("div");
     optionsGrid.className = q.mode === "source-mc" ? "social-source-options" : "quiz-options";
@@ -4537,6 +4877,10 @@ function renderQuizPanel() {
       msg.textContent = isCorrect
         ? `정답이에요! (${q.target.ko})`
         : `아쉬워요! 정답은 "${q.target.ko}"예요.`;
+    } else if (q.mode === "speak-check") {
+      msg.textContent = isCorrect
+        ? `🎤 멋지게 말했어요! 정답! (${q.target.en} = ${q.target.ko})`
+        : `아쉬워요! 정답은 "${q.target.en}"예요. 복습할 카드에 담아 두었어요.`;
     } else {
       const revealAnswer =
         q.mode === "ko-to-en" || q.mode === "image-to-en" || q.mode === "spell-type" || q.mode === "sentence-order"
@@ -4562,12 +4906,14 @@ function renderQuizPanel() {
     nextBtn.textContent =
       quiz.index < quiz.questions.length - 1 ? "다음 문제" : "결과 보기";
     nextBtn.addEventListener("click", () => {
+      stopEnglishRecognition();
       if (quiz.index < quiz.questions.length - 1) {
         quiz.index += 1;
         quiz.selectedOptionId = null;
         quiz.submittedAnswer = "";
         quiz.isCurrentCorrect = false;
         quiz.orderPickedIndices = [];
+        quiz.speechState = null;
       } else {
         quiz.finished = true;
       }
@@ -7256,6 +7602,77 @@ els.btnSpeakFront.addEventListener("click", (event) => {
   const item = getOrderedCards()[state.cardIndex];
   if (item) speakSingle(item.en, "card-front");
 });
+
+if (els.btnPracticeSpeakFront) {
+  els.btnPracticeSpeakFront.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (isKnowledgeSubject() || !supportsSpeechRecognition) return;
+    const item = getOrderedCards()[state.cardIndex];
+    if (!item) return;
+
+    const btn = els.btnPracticeSpeakFront;
+    const fb = els.cardSpeechFeedback;
+    const labelSpan = btn.querySelector("span:last-child");
+
+    if (btn.classList.contains("is-listening")) {
+      stopEnglishRecognition();
+      btn.classList.remove("is-listening");
+      if (labelSpan) labelSpan.textContent = "따라 말하기";
+      return;
+    }
+
+    stopSpeech();
+    btn.classList.add("is-listening");
+    if (labelSpan) labelSpan.textContent = "듣는 중...";
+    if (fb) {
+      fb.hidden = false;
+      fb.className = "card-speech-feedback is-listening";
+      fb.textContent = "🎤 영어로 또박또박 말해 보세요!";
+    }
+
+    const started = startEnglishRecognition({
+      onInterim: (text) => {
+        if (fb) {
+          fb.hidden = false;
+          fb.textContent = `듣는 중: "${text}"`;
+        }
+      },
+      onResult: (transcripts) => {
+        btn.classList.remove("is-listening");
+        if (labelSpan) labelSpan.textContent = "따라 말하기";
+        const res = evaluateSpokenEnglish(transcripts, item.en);
+        if (fb) {
+          fb.hidden = false;
+          if (res.matched) {
+            fb.className = "card-speech-feedback is-ok";
+            fb.textContent = `✅ 잘 말했어요! ("${res.transcript}")`;
+          } else {
+            fb.className = "card-speech-feedback is-retry";
+            fb.textContent = `🔄 들은 말: "${res.transcript}" — 다시 말해 보세요!`;
+          }
+        }
+      },
+      onError: (msg) => {
+        btn.classList.remove("is-listening");
+        if (labelSpan) labelSpan.textContent = "따라 말하기";
+        if (fb) {
+          fb.hidden = false;
+          fb.className = "card-speech-feedback is-retry";
+          fb.textContent = msg;
+        }
+      },
+      onEnd: () => {
+        btn.classList.remove("is-listening");
+        if (labelSpan) labelSpan.textContent = "따라 말하기";
+      }
+    });
+
+    if (!started) {
+      btn.classList.remove("is-listening");
+      if (labelSpan) labelSpan.textContent = "따라 말하기";
+    }
+  });
+}
 
 els.btnSpeakBackWord.addEventListener("click", (event) => {
   event.stopPropagation();
