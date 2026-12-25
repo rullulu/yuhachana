@@ -1797,6 +1797,12 @@ button:focus-visible,
   gap: 10px;
 }
 
+.quiz-feedback > .quiz-next-btn,
+.quiz-feedback > button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 .quiz-feedback.is-correct {
   background: var(--success-soft);
   color: var(--success);
