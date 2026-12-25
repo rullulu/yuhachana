@@ -30,6 +30,7 @@ import {
   startEnglishRecognition,
   stopEnglishRecognition
 } from "./speech-practice.js?v=37";
+import { createRewardsController } from "./rewards-store.js?v=41";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -877,8 +878,48 @@ const els = {
   btnCopySyncLink: document.getElementById("btn-copy-sync-link"),
   btnClearSync: document.getElementById("btn-clear-sync"),
   btnCopyFirebaseRules: document.getElementById("btn-copy-firebase-rules"),
-  btnCopyFirebaseRulesNotice: document.getElementById("btn-copy-firebase-rules-notice")
+  btnCopyFirebaseRulesNotice: document.getElementById("btn-copy-firebase-rules-notice"),
+  btnOpenRewards: document.getElementById("btn-open-rewards"),
+  headerStarBalance: document.getElementById("header-star-balance"),
+  headerRewardPending: document.getElementById("header-reward-pending"),
+  rewardsModal: document.getElementById("rewards-modal"),
+  rewardsModalKicker: document.getElementById("rewards-modal-kicker"),
+  rewardsModalTitle: document.getElementById("rewards-modal-title"),
+  btnCloseRewardsModal: document.getElementById("btn-close-rewards-modal"),
+  rewardsModalBody: document.getElementById("rewards-modal-body")
 };
+
+function renderRewardHeaderBadge(summaryInput) {
+  if (!els.headerStarBalance) return;
+  const summary =
+    summaryInput || (typeof rewardsController !== "undefined" ? rewardsController.getSummary() : null);
+  if (!summary) return;
+  els.headerStarBalance.textContent = `${summary.balance} 별`;
+  if (els.headerRewardPending) {
+    const pendingCount = Number(summary.pendingCount) || 0;
+    els.headerRewardPending.hidden = pendingCount <= 0;
+    els.headerRewardPending.textContent = `요청 ${pendingCount}`;
+  }
+}
+
+const rewardsController = createRewardsController({
+  password: FINAL_EXAM_PASSWORD,
+  getActiveStudent: () => getActiveStudent(),
+  getActiveSyncUrl: () => getActiveSyncUrl(),
+  onUpdate: (summary) => renderRewardHeaderBadge(summary)
+});
+
+rewardsController.bindModalDom({
+  modal: els.rewardsModal,
+  kicker: els.rewardsModalKicker,
+  title: els.rewardsModalTitle,
+  closeBtn: els.btnCloseRewardsModal,
+  body: els.rewardsModalBody
+});
+
+if (els.btnOpenRewards) {
+  els.btnOpenRewards.addEventListener("click", () => rewardsController.openModal("shop"));
+}
 
 // Firebase Realtime Database Sync Engine
 let writeQueue = Promise.resolve();
@@ -1686,10 +1727,13 @@ function connectRealtimeStream({ mergeIfRemoteEmpty = false } = {}) {
       const path = parsed && typeof parsed.path === "string" ? parsed.path : "/";
       const data = parsed ? parsed.data : null;
 
-      // Keep Yuha & Chana English completely isolated from .../subjects/* (social/science) stream traffic
+      // Keep Yuha & Chana English completely isolated from .../subjects/* and .../rewards/* stream traffic
       if (
         (state.activeStudentId === "yuha" || state.activeStudentId === "chana") &&
-        (path === "/subjects" || path.startsWith("/subjects/"))
+        (path === "/subjects" ||
+          path.startsWith("/subjects/") ||
+          path === "/rewards" ||
+          path.startsWith("/rewards/"))
       ) {
         return;
       }
@@ -2389,6 +2433,7 @@ function renderHeaderAndNav() {
   }
   els.totalMasteredText.textContent = `${totalMastered} / ${totalItems}`;
   els.totalProgressFill.style.width = `${totalPct}%`;
+  renderRewardHeaderBadge();
 
   if (els.btnRateToggle) {
     const hideRate = isNativeStudySubject();
@@ -5969,6 +6014,47 @@ function renderExamPanel() {
 
     reportHead.append(badge, scoreEl, subEl);
 
+    if (isPass && exam.rewardSummary) {
+      const rw = exam.rewardSummary;
+      const rewardBanner = document.createElement("div");
+      rewardBanner.className = `exam-reward-banner${rw.totalAdded > 0 ? "" : " is-repeat"}`;
+
+      const rwHead = document.createElement("div");
+      rwHead.className = "exam-reward-head";
+      const rwTitle = document.createElement("p");
+      rwTitle.className = "exam-reward-title";
+      rwTitle.textContent =
+        rw.totalAdded > 0
+          ? `⭐ +${rw.totalAdded}별 적립 완료!`
+          : "⭐ 이 시험의 통과 보상은 이미 받았어요";
+      const rwBal = document.createElement("span");
+      rwBal.className = "exam-reward-balance";
+      rwBal.textContent = `현재 보유 별: ${rw.newBalance}별`;
+      rwHead.append(rwTitle, rwBal);
+      rewardBanner.append(rwHead);
+
+      if (rw.totalAdded > 0 && Array.isArray(rw.breakdown) && rw.breakdown.length > 0) {
+        const chipsWrap = document.createElement("div");
+        chipsWrap.className = "exam-reward-chips";
+        rw.breakdown.forEach((b) => {
+          const chip = document.createElement("span");
+          chip.className = "exam-reward-chip";
+          chip.textContent = `${b.label} +${b.amount}별`;
+          chipsWrap.append(chip);
+        });
+        rewardBanner.append(chipsWrap);
+      }
+
+      const shopBtn = document.createElement("button");
+      shopBtn.type = "button";
+      shopBtn.className = "exam-reward-shop-btn";
+      shopBtn.textContent = "🎁 보상 상점 보기";
+      shopBtn.addEventListener("click", () => rewardsController.openModal("shop"));
+      rewardBanner.append(shopBtn);
+
+      reportHead.append(rewardBanner);
+    }
+
     const breakdownTitle = document.createElement("h4");
     breakdownTitle.className = "exam-section-title";
     breakdownTitle.textContent = "단원별 맞힌 개수";
@@ -6207,6 +6293,23 @@ function renderExamPanel() {
       };
       state.examHistory[historyId] = historyEntry;
       patch[`examHistory/${historyId}`] = historyEntry;
+
+      if (pct >= entryPassPct) {
+        const activeStudent = getActiveStudent();
+        const examKind = exam.kind || (matchedCfg && matchedCfg.kind) || "comprehensive";
+        const isLevelCompleted = examKind !== "mini" && isCoursePassed(activeCourse);
+        exam.rewardSummary = rewardsController.awardForExamPass({
+          subjectKind: activeStudent.subjectKind || "english",
+          subjectName: activeStudent.subjectName || "영어",
+          courseId: activeCourse.id,
+          courseBadge: activeCourse.badge,
+          examId,
+          examTitle: (matchedCfg && matchedCfg.shortTitle) || exam.shortTitle || "종합 시험",
+          examKind,
+          pct,
+          isLevelCompleted
+        });
+      }
 
       state.lastExamItemIds[examId] = exam.questions.map((item) => item.target.id);
 
@@ -7233,6 +7336,7 @@ function selectStudent(studentId) {
   }
 
   resetCardOrderForLesson(false);
+  rewardsController.setStudent(nextStudent, { connect: Boolean(getActiveSyncUrl()) });
   renderAll();
 
   if (getActiveSyncUrl()) {
@@ -7503,6 +7607,7 @@ async function handleSaveSyncUrl() {
     applyFirebaseTreeToState(tree);
 
     connectRealtimeStream({ mergeIfRemoteEmpty: false });
+    rewardsController.setStudent(getActiveStudent(), { connect: true });
     startFallbackPollLoop();
 
     els.inputSyncUrl.value = candidate;
@@ -7550,6 +7655,7 @@ function handleClearSync() {
   state.syncMessage = "";
   state.lastSyncedAt = null;
   saveState();
+  rewardsController.setStudent(getActiveStudent(), { connect: Boolean(getActiveSyncUrl()) });
   startFallbackPollLoop();
   renderSyncBar();
   renderUnitBanner();
@@ -7567,7 +7673,10 @@ els.btnRateToggle?.addEventListener("click", () => {
 });
 
 els.btnSyncNow.addEventListener("click", async () => {
-  await fetchRemoteSnapshot({ silent: false });
+  await Promise.all([
+    fetchRemoteSnapshot({ silent: false }),
+    rewardsController.refresh({ silent: true })
+  ]);
   if (!state.streamConnected && getActiveSyncUrl()) {
     connectRealtimeStream({ mergeIfRemoteEmpty: false });
   }
@@ -7826,6 +7935,14 @@ els.btnCompleteList?.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (rewardsController.isModalOpen()) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      rewardsController.closeModal();
+    }
+    return;
+  }
+
   if (!els.syncModal.hidden) {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -7862,6 +7979,7 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && getActiveSyncUrl()) {
     fetchRemoteSnapshot({ silent: true });
+    rewardsController.refresh({ silent: true });
     if (!state.streamConnected) {
       connectRealtimeStream({ mergeIfRemoteEmpty: false });
     }
@@ -7871,6 +7989,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("focus", () => {
   if (getActiveSyncUrl()) {
     fetchRemoteSnapshot({ silent: true });
+    rewardsController.refresh({ silent: true });
     if (!state.streamConnected) {
       connectRealtimeStream({ mergeIfRemoteEmpty: false });
     }
@@ -7908,6 +8027,7 @@ function enterStudentWorkspace(studentId) {
 
   saveActiveStudentId(nextStudent.id);
   resetCardOrderForLesson(false);
+  rewardsController.setStudent(nextStudent, { connect: Boolean(getActiveSyncUrl()) });
   renderAll();
   if (getActiveSyncUrl()) {
     fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {
@@ -7938,6 +8058,8 @@ if (els.btnEnterChanaScience) {
 if (els.btnBackLanding) {
   els.btnBackLanding.addEventListener("click", () => {
     stopSpeech();
+    rewardsController.closeModal();
+    rewardsController.disconnect();
     state.showLanding = true;
     syncLandingVisibility();
   });
@@ -7947,6 +8069,7 @@ if (els.btnBackLanding) {
 syncLandingVisibility();
 if (!state.showLanding) {
   resetCardOrderForLesson(false);
+  rewardsController.setStudent(getActiveStudent(), { connect: Boolean(getActiveSyncUrl()) });
   renderAll();
   if (getActiveSyncUrl()) {
     fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {

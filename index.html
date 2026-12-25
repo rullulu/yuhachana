@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=39" />
+  <link rel="stylesheet" href="./styles.css?v=41" />
 </head>
 <body>
   <div class="app-shell">
@@ -132,6 +132,19 @@
               <div class="progress-fill" id="total-progress-fill"></div>
             </div>
           </div>
+
+          <button
+            type="button"
+            class="homework-summary reward-wallet-btn"
+            id="btn-open-rewards"
+            aria-haspopup="dialog"
+          >
+            <span class="summary-caption reward-caption-row">
+              <span>⭐ 보유 별 · 상점</span>
+              <span class="reward-pending-pill" id="header-reward-pending" hidden>요청 0</span>
+            </span>
+            <strong id="header-star-balance" class="summary-value reward-star-value">0 별</strong>
+          </button>
         </div>
       </div>
 
@@ -665,6 +678,34 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=40"></script>
+  <!-- 별 포인트 · 우리 집 보상 상점 모달 -->
+  <div
+    id="rewards-modal"
+    class="modal-backdrop"
+    hidden
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="rewards-modal-title"
+  >
+    <div class="sync-modal-card rewards-modal-card">
+      <div class="sync-modal-head">
+        <div>
+          <p class="sync-modal-kicker" id="rewards-modal-kicker">별 포인트 지갑 (영어·사회·과학 통합)</p>
+          <h2 id="rewards-modal-title">⭐ 우리 집 보상 상점</h2>
+        </div>
+        <button
+          type="button"
+          class="modal-close-btn"
+          id="btn-close-rewards-modal"
+          aria-label="보상 상점 닫기"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="rewards-modal-body" class="rewards-modal-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=41"></script>
 </body>
 </html>
