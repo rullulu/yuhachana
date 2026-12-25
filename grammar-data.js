@@ -1,5 +1,5 @@
-import { YUHA_EXTRA_GRAMMAR } from "./yuha-extra-courses.js?v=29";
-import { CHANA_EXTRA_GRAMMAR } from "./chana-extra-courses.js?v=29";
+import { YUHA_EXTRA_GRAMMAR } from "./yuha-extra-courses.js?v=40";
+import { CHANA_EXTRA_GRAMMAR } from "./chana-extra-courses.js?v=40";
 import { YUHA_SOCIAL_QUIZ_PACKS } from "./yuha-social-data.js?v=29";
 import { YUHA_SCIENCE_QUIZ_PACKS } from "./yuha-science-data.js?v=29";
 
@@ -1122,14 +1122,18 @@ export const CHANA_GRAMMAR_BY_LESSON = {
 };
 
 export function getGrammarPack(studentId, lessonId) {
-  const wrapExtra = (arr) =>
-    Array.isArray(arr) && arr.length > 0
+  const wrapExtra = (entry) => {
+    if (entry && typeof entry === "object" && Array.isArray(entry.questions) && entry.questions.length > 0) {
+      return entry;
+    }
+    return Array.isArray(entry) && entry.length > 0
       ? {
           pointTitle: "핵심 문법 빈칸 연습",
           oneLineTip: "문장의 흐름과 핵심 단어를 떠올리며 빈칸을 채워 보세요!",
-          questions: arr
+          questions: entry
         }
       : null;
+  };
 
   if (studentId === "yuha_social") {
     return YUHA_SOCIAL_QUIZ_PACKS[lessonId] || null;

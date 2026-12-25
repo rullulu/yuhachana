@@ -1,4 +1,4 @@
-import { YUHA_LEVEL2_EXTRA_LESSONS, YUHA_EXTRA_COURSES } from "./yuha-extra-courses.js?v=23";
+import { YUHA_LEVEL2_EXTRA_LESSONS, YUHA_EXTRA_COURSES } from "./yuha-extra-courses.js?v=40";
 
 export const LESSONS = [
   {

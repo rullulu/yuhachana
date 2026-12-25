@@ -1,4 +1,4 @@
-import { CHANA_LEVEL2_EXTRA_LESSONS, CHANA_EXTRA_COURSES } from "./chana-extra-courses.js?v=23";
+import { CHANA_LEVEL2_EXTRA_LESSONS, CHANA_EXTRA_COURSES } from "./chana-extra-courses.js?v=40";
 
 // 3rd-grade Chana curriculum (Level 1 + Level 2-6)
 export const CHANA_COURSES = [

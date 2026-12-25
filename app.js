@@ -1,10 +1,10 @@
-import { COURSES, LESSONS } from "./data.js?v=33";
-import { CHANA_COURSES } from "./chana-data.js?v=33";
+import { COURSES, LESSONS } from "./data.js?v=40";
+import { CHANA_COURSES } from "./chana-data.js?v=40";
 import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=33";
 import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=33";
 import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=33";
 import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=33";
-import { getGrammarPack } from "./grammar-data.js?v=33";
+import { getGrammarPack } from "./grammar-data.js?v=40";
 import { renderSceneSvg } from "./visuals.js?v=33";
 import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=33";
 import { getExpressionPatternHint } from "./expression-hints.js?v=33";
