@@ -6890,6 +6890,573 @@ button:focus-visible,
   }
 }
 
+/* 8-tab English mode bar (includes 스펠링 암기 before 숙제 확인) */
+.mode-tabs.has-spelling {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.mode-tabs.has-spelling .mode-tab {
+  font-size: 0.77rem;
+  padding: 6px 2px;
+}
+
+@media (max-width: 640px) {
+  .mode-tabs.has-spelling {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .mode-tabs.has-spelling .mode-tab {
+    font-size: 0.8rem;
+    padding: 6px 6px;
+  }
+
+  .mode-tabs.has-spelling #tab-records {
+    grid-column: auto;
+  }
+}
+
+/* 3-Stage English Spelling Trainer */
+.spelling-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.spelling-empty {
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--ink-secondary);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+.spelling-stepper-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spelling-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.spelling-step-pill {
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 7px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spelling-step-pill.is-active {
+  background: var(--unit-accent-soft);
+  color: var(--unit-accent-ink);
+  border: 1px solid var(--unit-accent);
+}
+
+.spelling-step-pill.is-done {
+  background: hsl(146, 56%, 93%);
+  color: hsl(146, 58%, 26%);
+}
+
+.spelling-prog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.spelling-prog-pct {
+  color: var(--unit-accent-ink);
+  font-family: var(--font-en);
+  font-weight: 700;
+}
+
+.spelling-prog-track {
+  width: 100%;
+  height: 7px;
+  background: var(--bg-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.spelling-prog-fill {
+  height: 100%;
+  background: var(--unit-accent);
+  border-radius: 999px;
+  transition: width 220ms ease;
+}
+
+.spelling-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-line);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.spelling-prompt-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+}
+
+.spelling-thumb {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-line);
+}
+
+.spelling-thumb svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.spelling-prompt-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.spelling-stage-tag {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--unit-accent-ink);
+}
+
+.spelling-prompt-ko {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.3;
+}
+
+.spelling-prompt-ipa {
+  margin: 0;
+  font-family: var(--font-en);
+  font-size: 0.88rem;
+  color: var(--ink-muted);
+}
+
+.spelling-speak-btn {
+  margin-top: 2px;
+}
+
+/* Stage 1 & 2 Letter Slots */
+.spelling-slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  min-height: 74px;
+}
+
+.spell-word-group {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.spell-slot {
+  width: 38px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 2px dashed var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-en);
+  font-size: 1.25rem;
+  font-weight: 700;
+  padding: 0;
+  transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.spell-slot.is-fixed {
+  border: 1.5px solid var(--border-line);
+  background: hsl(215, 28%, 94%);
+  color: var(--ink-secondary);
+}
+
+.spell-slot.is-active-blank {
+  border-color: var(--unit-accent);
+  background: var(--unit-accent-soft);
+  border-style: solid;
+}
+
+.spell-slot.is-filled {
+  border-style: solid;
+  border-color: var(--unit-accent);
+  background: var(--bg-surface);
+  cursor: pointer;
+}
+
+.spell-slot.is-correct {
+  border-style: solid;
+  border-color: hsl(146, 52%, 40%);
+  background: hsl(146, 62%, 93%);
+  color: hsl(146, 62%, 22%);
+}
+
+.spell-slot.is-wrong {
+  border-style: solid;
+  border-color: hsl(4, 72%, 52%);
+  background: hsl(4, 86%, 94%);
+  color: hsl(4, 74%, 32%);
+}
+
+/* Tile Bank */
+.spell-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.spell-tile {
+  min-width: 44px;
+  height: 46px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-en);
+  font-size: 1.2rem;
+  font-weight: 700;
+  box-shadow: 0 2px 0 hsla(220, 25%, 20%, 0.12);
+  cursor: pointer;
+  transition: transform 100ms ease, opacity 120ms ease, background-color 120ms ease;
+}
+
+.spell-tile:hover:not(:disabled) {
+  background: var(--unit-accent-soft);
+  border-color: var(--unit-accent);
+}
+
+.spell-tile:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.spell-tile.is-used {
+  opacity: 0.25;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Stage 3 Guide, Diff & Form */
+.spell-stage3-guide {
+  text-align: center;
+  padding: 12px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  font-family: var(--font-en);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--unit-accent-ink);
+  word-break: break-word;
+}
+
+.spell-diff-box {
+  border-radius: var(--radius-md);
+  border: 1.5px solid hsl(4, 72%, 78%);
+  background: hsl(4, 90%, 98%);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spell-diff-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.spell-diff-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  min-width: 60px;
+}
+
+.spell-diff-chars {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.spell-diff-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 6px;
+  font-family: var(--font-en);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.spell-diff-char.is-match {
+  background: hsl(146, 56%, 90%);
+  color: hsl(146, 62%, 24%);
+}
+
+.spell-diff-char.is-wrong {
+  background: hsl(4, 82%, 88%);
+  color: hsl(4, 78%, 32%);
+  text-decoration: line-through;
+}
+
+.spell-diff-char.is-missing {
+  background: hsl(4, 78%, 92%);
+  color: hsl(4, 76%, 36%);
+  border: 1px dashed hsl(4, 70%, 58%);
+}
+
+.spell-diff-char.is-highlight {
+  background: hsl(40, 96%, 84%);
+  color: hsl(30, 82%, 24%);
+  border: 1px solid hsl(36, 90%, 58%);
+}
+
+.spell-diff-space {
+  width: 10px;
+  display: inline-block;
+}
+
+.spell-diff-empty {
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+.spell-diff-msg {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: hsl(4, 72%, 38%);
+}
+
+.spell-stage3-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spell-stage3-input {
+  width: 100%;
+  font-family: var(--font-en);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.spell-stage3-input::placeholder {
+  font-family: var(--font-ko, inherit);
+  font-size: 0.94rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.spelling-feedback {
+  margin: 0;
+  text-align: center;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+}
+
+.spelling-feedback.is-wrong {
+  background: hsl(4, 86%, 95%);
+  color: hsl(4, 72%, 36%);
+}
+
+.spelling-feedback.is-correct {
+  background: hsl(146, 58%, 92%);
+  color: hsl(146, 62%, 22%);
+}
+
+.spell-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.spell-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.spell-secondary-btn,
+.spell-primary-btn {
+  min-height: 44px;
+  padding: 9px 15px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.spell-secondary-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-paper);
+  color: var(--ink-primary);
+}
+
+.spell-secondary-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.spell-primary-btn {
+  border: none;
+  background: var(--unit-accent);
+  color: #fff;
+  margin-left: auto;
+}
+
+.spell-primary-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.spelling-finish-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.spelling-finish-actions .spell-primary-btn {
+  margin-left: 0;
+}
+
+.grammar-finish-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.grammar-finish-actions .spell-primary-btn {
+  margin-left: 0;
+}
+
+@media (max-width: 640px) {
+  .spelling-card {
+    padding: 14px 12px;
+    gap: 13px;
+  }
+
+  .spelling-step-pill {
+    font-size: 0.68rem;
+    padding: 6px 4px;
+  }
+
+  .spelling-prompt-box {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .spelling-thumb {
+    width: 60px;
+    height: 60px;
+  }
+
+  .spelling-prompt-ko {
+    font-size: 1.05rem;
+  }
+
+  .spell-slot {
+    width: 30px;
+    height: 38px;
+    font-size: 1.05rem;
+    border-radius: 8px;
+  }
+
+  .spell-word-group {
+    gap: 3px;
+  }
+
+  .spell-tile {
+    min-width: 42px;
+    height: 44px;
+    font-size: 1.12rem;
+    padding: 0 10px;
+  }
+
+  .spell-actions-row {
+    gap: 8px;
+  }
+
+  .spell-secondary-btn,
+  .spell-primary-btn {
+    min-height: 42px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+  }
+}
+
 
 
 

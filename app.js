@@ -45,6 +45,10 @@ import {
   getLocalChildRewardSummary,
   fetchChildRewardSummary
 } from "./rewards-store.js?v=44";
+import {
+  createSpellingSession,
+  renderSpellingTrainer
+} from "./spelling-trainer.js?v=48";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -306,6 +310,7 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
     listTab: "발음·목록 듣기",
     sentencesTab: "문장 만들기",
     grammarTab: "기초 문법",
+    spellingTab: "스펠링 암기",
     exprLabel: "핵심 표현",
     wordLabel: "핵심 단어",
     unitPrefix: (l) => `Lesson ${l.number}`,
@@ -326,7 +331,7 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
     listenBtn: "영어 발음 듣기",
     miniDescNoun: "단어와 핵심 표현(숙어)",
     grammarKickerSuffix: "한눈에 보는 문법 포인트",
-    stepLockMsg: "🔒 [플래시카드 → 발음·목록 듣기 → 문장 만들기 → 기초 문법]을 모두 완료해야 숙제를 체크할 수 있어요!"
+    stepLockMsg: "🔒 [플래시카드 → 발음·목록 듣기 → 문장 만들기 → 기초 문법 → 스펠링 암기]를 모두 완료해야 숙제를 체크할 수 있어요!"
   };
 }
 
@@ -380,10 +385,12 @@ function sanitizeStepProgress(raw) {
       listDone: Boolean(entry.listDone),
       sentencesDone: Boolean(entry.sentencesDone),
       grammarDone: Boolean(entry.grammarDone),
+      spellingDone: Boolean(entry.spellingDone),
       flashcardsDoneAt: typeof entry.flashcardsDoneAt === "string" ? entry.flashcardsDoneAt : null,
       listDoneAt: typeof entry.listDoneAt === "string" ? entry.listDoneAt : null,
       sentencesDoneAt: typeof entry.sentencesDoneAt === "string" ? entry.sentencesDoneAt : null,
       grammarDoneAt: typeof entry.grammarDoneAt === "string" ? entry.grammarDoneAt : null,
+      spellingDoneAt: typeof entry.spellingDoneAt === "string" ? entry.spellingDoneAt : null,
       seenCardIds: Array.isArray(entry.seenCardIds)
         ? entry.seenCardIds.filter((id) => typeof id === "string")
         : [],
@@ -737,6 +744,7 @@ const state = {
   autoplayToken: 0,
   sentences: null,
   grammar: null,
+  spelling: null,
   quiz: null,
   exam: null
 };
@@ -816,10 +824,12 @@ const els = {
   unitProgressText: document.getElementById("unit-progress-text"),
   unitProgressFill: document.getElementById("unit-progress-fill"),
   btnResetUnit: document.getElementById("btn-reset-unit"),
+  modeTabs: document.querySelector(".mode-tabs"),
   tabFlashcards: document.getElementById("tab-flashcards"),
   tabList: document.getElementById("tab-list"),
   tabSentences: document.getElementById("tab-sentences"),
   tabGrammar: document.getElementById("tab-grammar"),
+  tabSpelling: document.getElementById("tab-spelling"),
   tabQuiz: document.getElementById("tab-quiz"),
   tabExam: document.getElementById("tab-exam"),
   tabRecords: document.getElementById("tab-records"),
@@ -827,6 +837,7 @@ const els = {
   panelList: document.getElementById("panel-list"),
   panelSentences: document.getElementById("panel-sentences"),
   panelGrammar: document.getElementById("panel-grammar"),
+  panelSpelling: document.getElementById("panel-spelling"),
   panelQuiz: document.getElementById("panel-quiz"),
   panelExam: document.getElementById("panel-exam"),
   panelRecords: document.getElementById("panel-records"),
@@ -836,6 +847,7 @@ const els = {
   socialActivityShell: document.getElementById("social-activity-shell"),
   sentencesBox: document.getElementById("sentences-box"),
   grammarShell: document.getElementById("grammar-shell"),
+  spellingShell: document.getElementById("spelling-shell"),
   examShell: document.getElementById("exam-shell"),
   recordsShell: document.getElementById("records-shell"),
   filterPills: Array.from(document.querySelectorAll(".filter-pill")),
@@ -1274,6 +1286,10 @@ function applyFirebaseTreeToState(tree) {
   renderAll();
 }
 
+function requiresSpellingStep() {
+  return !isNativeStudySubject();
+}
+
 function getLessonStepState(lessonId) {
   const raw = state.stepProgress[lessonId] || {};
   const hwDone = Boolean(state.homeworkChecks[lessonId] && state.homeworkChecks[lessonId].checked);
@@ -1284,6 +1300,7 @@ function getLessonStepState(lessonId) {
     listDone: hwDone || Boolean(raw.listDone),
     sentencesDone: hwDone || Boolean(raw.sentencesDone),
     grammarDone: hwDone || Boolean(raw.grammarDone) || grammarDoneByResult,
+    spellingDone: hwDone || Boolean(raw.spellingDone),
     flashcardsDoneAt: typeof raw.flashcardsDoneAt === "string" ? raw.flashcardsDoneAt : null,
     listDoneAt: typeof raw.listDoneAt === "string" ? raw.listDoneAt : null,
     sentencesDoneAt: typeof raw.sentencesDoneAt === "string" ? raw.sentencesDoneAt : null,
@@ -1293,6 +1310,7 @@ function getLessonStepState(lessonId) {
         : grammarDoneByResult && typeof grammarResult.updatedAt === "string"
         ? grammarResult.updatedAt
         : null,
+    spellingDoneAt: typeof raw.spellingDoneAt === "string" ? raw.spellingDoneAt : null,
     seenCardIds: Array.isArray(raw.seenCardIds) ? raw.seenCardIds : [],
     heardItemIds: Array.isArray(raw.heardItemIds) ? raw.heardItemIds : []
   };
@@ -1305,10 +1323,12 @@ function ensureStepEntry(lessonId) {
       listDone: false,
       sentencesDone: false,
       grammarDone: false,
+      spellingDone: false,
       flashcardsDoneAt: null,
       listDoneAt: null,
       sentencesDoneAt: null,
       grammarDoneAt: null,
+      spellingDoneAt: null,
       seenCardIds: [],
       heardItemIds: []
     };
@@ -1422,9 +1442,28 @@ function markGrammarStepComplete(lesson) {
   sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
 }
 
+function markSpellingStepComplete(lesson) {
+  if (!lesson) return;
+  const entry = ensureStepEntry(lesson.id);
+  if (entry.spellingDone && entry.spellingDoneAt) return;
+  entry.spellingDone = true;
+  if (!entry.spellingDoneAt) {
+    entry.spellingDoneAt = new Date().toISOString();
+  }
+  saveState();
+  renderModeTabs();
+  sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
+}
+
 function areLessonStepsComplete(lessonId) {
   const s = getLessonStepState(lessonId);
-  return s.flashcardsDone && s.listDone && s.sentencesDone && s.grammarDone;
+  return (
+    s.flashcardsDone &&
+    s.listDone &&
+    s.sentencesDone &&
+    s.grammarDone &&
+    (!requiresSpellingStep() || s.spellingDone)
+  );
 }
 
 function isTabUnlockedForLesson(mode, lessonId) {
@@ -1433,7 +1472,24 @@ function isTabUnlockedForLesson(mode, lessonId) {
   if (mode === "list") return s.flashcardsDone;
   if (mode === "sentences") return s.flashcardsDone && s.listDone;
   if (mode === "grammar") return s.flashcardsDone && s.listDone && s.sentencesDone;
-  if (mode === "quiz") return s.flashcardsDone && s.listDone && s.sentencesDone && s.grammarDone;
+  if (mode === "spelling") {
+    return (
+      requiresSpellingStep() &&
+      s.flashcardsDone &&
+      s.listDone &&
+      s.sentencesDone &&
+      s.grammarDone
+    );
+  }
+  if (mode === "quiz") {
+    return (
+      s.flashcardsDone &&
+      s.listDone &&
+      s.sentencesDone &&
+      s.grammarDone &&
+      (!requiresSpellingStep() || s.spellingDone)
+    );
+  }
   return true;
 }
 
@@ -2862,6 +2918,26 @@ function renderModeTabs() {
     );
     els.tabGrammar.classList.toggle("is-locked", !unlocked);
   }
+  const showSpelling = requiresSpellingStep();
+  els.modeTabs?.classList.toggle("has-spelling", showSpelling);
+  if (els.tabSpelling) {
+    els.tabSpelling.hidden = !showSpelling;
+    if (showSpelling) {
+      const unlocked = isTabUnlockedForLesson("spelling", lesson.id);
+      setModeTabContent(
+        els.tabSpelling,
+        !unlocked
+          ? `🔒 ${labels.spellingTab}`
+          : steps.spellingDone
+          ? `✓ ${labels.spellingTab}`
+          : labels.spellingTab,
+        unlocked && steps.spellingDone ? steps.spellingDoneAt : null
+      );
+      els.tabSpelling.classList.toggle("is-locked", !unlocked);
+    } else {
+      els.tabSpelling.classList.remove("is-locked");
+    }
+  }
   if (els.tabQuiz) {
     const unlocked = isTabUnlockedForLesson("quiz", lesson.id);
     const hwEntry = state.homeworkChecks[lesson.id];
@@ -2879,6 +2955,7 @@ function renderModeTabs() {
     { key: "list", tab: els.tabList, panel: els.panelList },
     { key: "sentences", tab: els.tabSentences, panel: els.panelSentences },
     { key: "grammar", tab: els.tabGrammar, panel: els.panelGrammar },
+    { key: "spelling", tab: els.tabSpelling, panel: els.panelSpelling },
     { key: "quiz", tab: els.tabQuiz, panel: els.panelQuiz },
     { key: "exam", tab: els.tabExam, panel: els.panelExam },
     { key: "records", tab: els.tabRecords, panel: els.panelRecords }
@@ -2886,7 +2963,7 @@ function renderModeTabs() {
 
   tabs.forEach(({ key, tab, panel }) => {
     if (!tab || !panel) return;
-    const active = state.activeMode === key;
+    const active = state.activeMode === key && (key !== "spelling" || showSpelling);
     tab.classList.toggle("is-active", active);
     tab.setAttribute("aria-selected", String(active));
     panel.hidden = !active;
@@ -4237,7 +4314,19 @@ function renderGrammarPanel() {
       renderGrammarPanel();
     });
 
-    box.append(title, scoreEl, desc, retryBtn);
+    if (requiresSpellingStep()) {
+      const btnWrap = document.createElement("div");
+      btnWrap.className = "grammar-finish-actions";
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "spell-primary-btn";
+      nextBtn.textContent = "다음 단계: 스펠링 암기 →";
+      nextBtn.addEventListener("click", () => switchMode("spelling"));
+      btnWrap.append(retryBtn, nextBtn);
+      box.append(title, scoreEl, desc, btnWrap);
+    } else {
+      box.append(title, scoreEl, desc, retryBtn);
+    }
     card.append(box);
     els.grammarShell.append(card);
     return;
@@ -4464,6 +4553,29 @@ function createSyncedRecordBanner(lesson) {
   }
 
   return strip;
+}
+
+function renderSpellingPanel() {
+  if (!els.spellingShell || !requiresSpellingStep()) return;
+  const lesson = getActiveLesson();
+  if (!state.spelling || state.spelling.lessonId !== lesson.id) {
+    state.spelling = createSpellingSession(lesson);
+  }
+  renderSpellingTrainer({
+    container: els.spellingShell,
+    lesson,
+    session: state.spelling,
+    stepState: getLessonStepState(lesson.id),
+    renderSceneSvg,
+    onSpeak: speakSingle,
+    onPrefetch: prefetchEnglishAudio,
+    onCompleteStep: markSpellingStepComplete,
+    onGoHomework: () => switchMode("quiz"),
+    onRestart: () => {
+      state.spelling = createSpellingSession(lesson);
+      renderSpellingPanel();
+    }
+  });
 }
 
 function renderQuizPanel() {
@@ -5653,7 +5765,9 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
       switchMode("flashcards");
     }
   } else if (skillKey === "spelling") {
-    if (isTabUnlockedForLesson("quiz", lesson.id)) {
+    if (isTabUnlockedForLesson("spelling", lesson.id)) {
+      switchMode("spelling");
+    } else if (isTabUnlockedForLesson("quiz", lesson.id)) {
       switchMode("quiz");
     } else {
       state.cardStudyMode = "normal";
@@ -7413,6 +7527,12 @@ function renderAll() {
     renderSentencesPanel();
   } else if (state.activeMode === "grammar") {
     renderGrammarPanel();
+  } else if (state.activeMode === "spelling") {
+    const typingSpelling =
+      document.activeElement && document.activeElement.id === "spelling-stage3-input";
+    if (!typingSpelling) {
+      renderSpellingPanel();
+    }
   } else if (state.activeMode === "quiz") {
     renderQuizPanel();
   } else if (state.activeMode === "exam") {
@@ -7469,6 +7589,7 @@ function selectStudent(studentId) {
   state.activeExamId = null;
   state.sentences = null;
   state.grammar = null;
+  state.spelling = null;
   state.quiz = null;
   state.exam = null;
   state.rawRemoteTree = {};
@@ -7505,6 +7626,7 @@ function selectLevel(levelId) {
   state.filter = "all";
   state.sentences = null;
   state.grammar = null;
+  state.spelling = null;
   state.quiz = null;
   state.exam = null;
   if (!isTabUnlockedForLesson(state.activeMode, state.activeLessonId)) {
@@ -7536,6 +7658,7 @@ function selectLesson(lessonId) {
   state.filter = "all";
   state.sentences = null;
   state.grammar = null;
+  state.spelling = null;
   state.quiz = null;
   if (!isTabUnlockedForLesson(state.activeMode, lessonId)) {
     state.activeMode = "flashcards";
@@ -7550,11 +7673,15 @@ function switchMode(mode) {
   const lesson = getActiveLesson();
   if (!isTabUnlockedForLesson(mode, lesson.id)) {
     const labels = getSubjectLabels(getActiveStudent(), lesson);
+    const quizChain = requiresSpellingStep()
+      ? `${labels.flashcardsTab} → ${labels.listTab} → ${labels.sentencesTab} → ${labels.grammarTab} → ${labels.spellingTab}`
+      : `${labels.flashcardsTab} → ${labels.listTab} → ${labels.sentencesTab} → ${labels.grammarTab}`;
     const stepMessages = {
       list: `🔒 먼저 [${labels.flashcardsTab}]를 완료해야 [${labels.listTab}]가 열려요!`,
       sentences: `🔒 먼저 [${labels.listTab}]를 완료해야 [${labels.sentencesTab}]가 열려요!`,
       grammar: `🔒 먼저 [${labels.sentencesTab}]를 완료해야 [${labels.grammarTab}]가 열려요!`,
-      quiz: `🔒 [${labels.flashcardsTab} → ${labels.listTab} → ${labels.sentencesTab} → ${labels.grammarTab}]를 모두 완료해야 [숙제 확인]이 열려요!`
+      spelling: `🔒 먼저 [${labels.grammarTab}]를 완료해야 [${labels.spellingTab}]가 열려요!`,
+      quiz: `🔒 [${quizChain}]를 모두 완료해야 [숙제 확인]이 열려요!`
     };
     showLockNotice(stepMessages[mode] || "🔒 이전 학습 단계를 먼저 완료해 주세요!");
     return;
@@ -7571,6 +7698,8 @@ function switchMode(mode) {
     renderSentencesPanel();
   } else if (mode === "grammar") {
     renderGrammarPanel();
+  } else if (mode === "spelling") {
+    renderSpellingPanel();
   } else if (mode === "quiz") {
     renderQuizPanel();
   } else if (mode === "exam") {
@@ -7919,6 +8048,7 @@ els.btnResetUnit.addEventListener("click", () => {
   state.activeMode = "flashcards";
   state.sentences = null;
   state.grammar = null;
+  state.spelling = null;
   state.quiz = null;
   state.exam = null;
   resetCardOrderForLesson(false);
@@ -7934,6 +8064,7 @@ els.tabFlashcards.addEventListener("click", () => switchMode("flashcards"));
 els.tabList.addEventListener("click", () => switchMode("list"));
 els.tabSentences?.addEventListener("click", () => switchMode("sentences"));
 els.tabGrammar?.addEventListener("click", () => switchMode("grammar"));
+els.tabSpelling?.addEventListener("click", () => switchMode("spelling"));
 els.tabQuiz.addEventListener("click", () => switchMode("quiz"));
 els.tabExam.addEventListener("click", () => switchMode("exam"));
 els.tabRecords?.addEventListener("click", () => switchMode("records"));
