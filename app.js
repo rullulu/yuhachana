@@ -29,7 +29,7 @@ import {
   evaluateSpokenEnglish,
   startEnglishRecognition,
   stopEnglishRecognition
-} from "./speech-practice.js?v=46";
+} from "./speech-practice.js?v=47";
 import {
   supportsAudioPlayback,
   setIosAudioSessionType,
@@ -39,7 +39,7 @@ import {
   stopEnglishAudio,
   primeSilentAudioForSpeechFallback,
   prefetchEnglishAudio
-} from "./english-audio.js?v=46";
+} from "./english-audio.js?v=47";
 import {
   createRewardsController,
   getLocalChildRewardSummary,
@@ -1930,7 +1930,7 @@ const supportsTTS =
 const supportsPronunciation = supportsAudioPlayback || supportsTTS;
 
 setIosAudioSessionType("playback");
-preloadEnglishAudioManifest("46");
+preloadEnglishAudioManifest("47");
 
 let cachedVoice = null;
 let cachedKoreanVoice = null;

@@ -35,10 +35,10 @@ def _init_worker(model_path: str) -> None:
     _WORKER_VOICE = PiperVoice.load(model_path)
 
 
-def _synthesize_one(args: tuple[str, str, str, int]) -> tuple[str, int, str]:
-    phrase_hash, text, out_dir, bitrate = args
+def _synthesize_one(args: tuple[str, str, str, int, bool]) -> tuple[str, int, str]:
+    phrase_hash, text, out_dir, bitrate, force = args
     dest = Path(out_dir) / phrase_hash[:2] / f"{phrase_hash}.mp3"
-    if dest.exists() and dest.stat().st_size > 400:
+    if not force and dest.exists() and dest.stat().st_size > 400:
         return (phrase_hash, dest.stat().st_size, "skipped")
 
     clean_text = clean_for_tts(text)
@@ -98,7 +98,10 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=2, help="Number of worker processes")
     parser.add_argument("--bitrate", type=int, default=32, help="MP3 bitrate in kbps")
     parser.add_argument("--voice-name", default="en_US-amy-medium", help="Voice name recorded in manifest.json")
+    parser.add_argument("--voices", default="", help="Optional comma-separated voice list for manifest metadata")
     parser.add_argument("--manifest-version", type=int, default=2, help="Manifest version number for cache-busting")
+    parser.add_argument("--parity", choices=("all", "even", "odd"), default="all", help="Filter entries by last hash hex digit parity")
+    parser.add_argument("--force", action="store_true", help="Overwrite existing MP3 files instead of skipping")
     parser.add_argument("--start", type=int, default=0, help="Start index in phrases list (inclusive)")
     parser.add_argument("--end", type=int, default=0, help="End index in phrases list (exclusive, 0 = end)")
     parser.add_argument("--limit", type=int, default=0, help="Optional limit for smoke testing (0 = all)")
@@ -115,15 +118,19 @@ def main() -> int:
         return 1
 
     entries = json.loads(phrases_path.read_text(encoding="utf-8"))
+    if args.parity == "even":
+        entries = [e for e in entries if int(e["hash"][-1], 16) % 2 == 0]
+    elif args.parity == "odd":
+        entries = [e for e in entries if int(e["hash"][-1], 16) % 2 == 1]
     entries = entries[args.start : args.end if args.end > 0 else None]
     if args.limit > 0:
         entries = entries[: args.limit]
 
     total = len(entries)
-    print(f"Starting synthesis: {total} phrases (range {args.start}..{args.end or 'end'}), workers={args.workers}, bitrate={args.bitrate}kbps, voice={args.voice_name}", flush=True)
+    print(f"Starting synthesis: {total} phrases (parity={args.parity}, range {args.start}..{args.end or 'end'}, force={args.force}), workers={args.workers}, bitrate={args.bitrate}kbps, voice={args.voice_name}", flush=True)
     start = time.time()
 
-    tasks = [(entry["hash"], entry["text"], str(out_dir), args.bitrate) for entry in entries]
+    tasks = [(entry["hash"], entry["text"], str(out_dir), args.bitrate, args.force) for entry in entries]
     generated = 0
     skipped = 0
     total_bytes = 0
@@ -180,8 +187,15 @@ def main() -> int:
             "voice": args.voice_name,
             "bitrate": args.bitrate,
             "count": len(valid_hashes),
-            "hashes": valid_hashes,
         }
+        voice_list = [v.strip() for v in args.voices.split(",") if v.strip()]
+        if voice_list:
+            female_count = sum(1 for h in valid_hashes if int(h[-1], 16) % 2 == 0)
+            male_count = len(valid_hashes) - female_count
+            manifest["voices"] = voice_list
+            manifest["femaleCount"] = female_count
+            manifest["maleCount"] = male_count
+        manifest["hashes"] = valid_hashes
         manifest_path = out_dir / "manifest.json"
         manifest_path.write_text(json.dumps(manifest, separators=(",", ":")) + "\n", encoding="utf-8")
         print(f"Wrote manifest: {manifest_path} ({len(valid_hashes)} hashes, v={args.manifest_version})", flush=True)

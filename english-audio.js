@@ -78,7 +78,7 @@ if (typeof window !== "undefined") {
   setIosAudioSessionType("playback");
 }
 
-let audioAssetVersion = "2";
+let audioAssetVersion = "3";
 let manifestPromise = null;
 let manifestLoaded = false;
 let manifestAvailable = true;
