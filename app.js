@@ -29,7 +29,17 @@ import {
   evaluateSpokenEnglish,
   startEnglishRecognition,
   stopEnglishRecognition
-} from "./speech-practice.js?v=37";
+} from "./speech-practice.js?v=45";
+import {
+  supportsAudioPlayback,
+  setIosAudioSessionType,
+  preloadEnglishAudioManifest,
+  hasPrebuiltEnglishAudio,
+  playEnglishAudio,
+  stopEnglishAudio,
+  primeSilentAudioForSpeechFallback,
+  prefetchEnglishAudio
+} from "./english-audio.js?v=45";
 import {
   createRewardsController,
   getLocalChildRewardSummary,
@@ -1912,11 +1922,15 @@ function startFallbackPollLoop() {
   }, POLL_INTERVAL_MS);
 }
 
-// Web Speech API Helper
+// Web Speech API & Prebuilt MP3 Audio Helper
 const supportsTTS =
   typeof window !== "undefined" &&
   "speechSynthesis" in window &&
   typeof window.SpeechSynthesisUtterance === "function";
+const supportsPronunciation = supportsAudioPlayback || supportsTTS;
+
+setIosAudioSessionType("playback");
+preloadEnglishAudioManifest("45");
 
 let cachedVoice = null;
 let cachedKoreanVoice = null;
@@ -1957,7 +1971,9 @@ if (supportsTTS) {
     pickEnglishVoice();
     pickKoreanVoice();
   });
-} else if (els.ttsNotice) {
+}
+
+if (!supportsPronunciation && els.ttsNotice) {
   els.ttsNotice.hidden = false;
 }
 
@@ -2001,13 +2017,14 @@ function warmUpAudioSession() {
   }
 }
 
-function stopSpeech() {
+function stopSpeech(options = {}) {
   state.autoplayToken += 1;
   state.isAutoplaying = false;
   if (pendingSpeakTimer !== null) {
     window.clearTimeout(pendingSpeakTimer);
     pendingSpeakTimer = null;
   }
+  stopEnglishAudio({ releaseForMic: Boolean(options.releaseForMic) });
   stopEnglishRecognition();
   activeUtterance = null;
   if (supportsTTS && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
@@ -2018,21 +2035,20 @@ function stopSpeech() {
   updateAutoplayUI();
 }
 
-function speakOnce(text, targetId, token, options = {}) {
+function speakViaSpeechSynthesis(cleanedText, targetId, expectedToken, useKorean, options = {}) {
   return new Promise((resolve) => {
-    if (!supportsTTS) {
+    if (!supportsTTS || expectedToken !== state.autoplayToken) {
+      if (expectedToken === state.autoplayToken && state.speakingTargetId === targetId) {
+        setSpeakingHighlight(null);
+      }
       resolve();
       return;
     }
 
-    const useKorean = isKnowledgeSubject();
-    const cleanedText = String(text || "").trim();
-    if (!cleanedText) {
-      resolve();
-      return;
-    }
+    setIosAudioSessionType("playback");
+    primeSilentAudioForSpeechFallback();
+    warmUpAudioSession();
 
-    const expectedToken = token !== undefined ? token : state.autoplayToken;
     const wordCount = cleanedText.split(/\s+/).filter(Boolean).length;
     const baseRate = state.rate || 1;
     // Short 1-2 word English items sound rushed/clipped at 1.0x on iOS; slow slightly for crisp first consonant
@@ -2099,11 +2115,38 @@ function speakOnce(text, targetId, token, options = {}) {
   });
 }
 
+function speakOnce(text, targetId, token, options = {}) {
+  const useKorean = isKnowledgeSubject();
+  const cleanedText = String(text || "").trim();
+  if (!cleanedText) {
+    return Promise.resolve();
+  }
+
+  const expectedToken = token !== undefined ? token : state.autoplayToken;
+
+  if (!useKorean && hasPrebuiltEnglishAudio(cleanedText)) {
+    setSpeakingHighlight(targetId);
+    // Start <audio>.play() synchronously inside the tap gesture chain (bypasses iPhone silent switch)
+    return playEnglishAudio(cleanedText, { rate: state.rate || 1 }).then((played) => {
+      if (expectedToken !== state.autoplayToken) return;
+      if (played) {
+        if (state.speakingTargetId === targetId) {
+          setSpeakingHighlight(null);
+        }
+        return;
+      }
+      return speakViaSpeechSynthesis(cleanedText, targetId, expectedToken, false, options);
+    });
+  }
+
+  return speakViaSpeechSynthesis(cleanedText, targetId, expectedToken, useKorean, options);
+}
+
 function speakSingle(text, targetId) {
   stopSpeech();
   if (isNativeStudySubject()) return;
-  if (!supportsTTS) return;
-  warmUpAudioSession();
+  if (!supportsPronunciation) return;
+  setIosAudioSessionType("playback");
   speakOnce(text, targetId, state.autoplayToken, { leadInMs: 95 });
 }
 
@@ -2114,7 +2157,7 @@ function waitMs(ms) {
 }
 
 async function startAutoplay() {
-  if (!supportsTTS) return;
+  if (!supportsPronunciation) return;
   const lesson = getActiveLesson();
   stopSpeech();
 
@@ -2127,6 +2170,9 @@ async function startAutoplay() {
   for (let i = 0; i < lesson.items.length; i += 1) {
     if (token !== state.autoplayToken) return;
     const item = lesson.items[i];
+    if (!isKnowledgeSubject() && i + 1 < lesson.items.length) {
+      prefetchEnglishAudio(lesson.items[i + 1].en);
+    }
     els.autoplayStatus.textContent = `재생 중 (${i + 1} / ${lesson.items.length}): ${item.en}`;
 
     for (let r = 0; r < repeatCount; r += 1) {
@@ -3009,6 +3055,10 @@ function renderFlashcards() {
 
   els.btnMarkReview.classList.toggle("is-active", isReview);
   els.btnMarkMastered.classList.toggle("is-active", isMastered);
+  if (!isKnowledgeSubject()) {
+    prefetchEnglishAudio(item.en);
+    if (item.exampleEn) prefetchEnglishAudio(item.exampleEn);
+  }
   markFlashcardSeen(lesson, item.id);
 }
 
@@ -4637,7 +4687,7 @@ function renderQuizPanel() {
       promptCard.append(ipaLine);
     }
 
-    if (supportsTTS) {
+    if (supportsPronunciation) {
       const listenFirstBtn = document.createElement("button");
       listenFirstBtn.type = "button";
       listenFirstBtn.className = "mini-speak-btn";
@@ -4658,13 +4708,13 @@ function renderQuizPanel() {
       promptCard.append(cue);
     }
   } else if (q.mode === "listen-to-ko") {
-    if (answered || !supportsTTS) {
+    if (answered || !supportsPronunciation) {
       const revealedText = document.createElement("p");
       revealedText.className = "quiz-prompt-text is-english";
       revealedText.textContent = q.target.en;
       promptCard.append(revealedText);
     }
-    if (supportsTTS) {
+    if (supportsPronunciation) {
       const speakPromptBtn = document.createElement("button");
       speakPromptBtn.type = "button";
       speakPromptBtn.className = "exam-listen-btn";
@@ -4882,7 +4932,7 @@ function renderQuizPanel() {
         return;
       }
 
-      stopSpeech();
+      stopSpeech({ releaseForMic: true });
       sp.listening = true;
       sp.interim = "";
       sp.errorMsg = "";
@@ -6575,14 +6625,14 @@ function renderExamPanel() {
       promptCard.append(cue);
     }
   } else {
-    if (answered || !supportsTTS) {
+    if (answered || !supportsPronunciation) {
       const revealedText = document.createElement("p");
       revealedText.className = "quiz-prompt-text is-english";
       revealedText.textContent = q.target.en;
       promptCard.append(revealedText);
     }
 
-    if (supportsTTS) {
+    if (supportsPronunciation) {
       const listenBtn = document.createElement("button");
       listenBtn.type = "button";
       listenBtn.className = "exam-listen-btn";
@@ -6856,7 +6906,7 @@ function renderExamPanel() {
 
   els.examShell.append(card);
 
-  if (!answered && q.mode === "listen-to-ko" && supportsTTS && exam.spokenQuestionIndex !== exam.index) {
+  if (!answered && q.mode === "listen-to-ko" && supportsPronunciation && exam.spokenQuestionIndex !== exam.index) {
     exam.spokenQuestionIndex = exam.index;
     speakSingle(q.target.en, "exam-listen");
   }
@@ -7944,7 +7994,7 @@ if (els.btnPracticeSpeakFront) {
       return;
     }
 
-    stopSpeech();
+    stopSpeech({ releaseForMic: true });
     btn.classList.add("is-listening");
     if (labelSpan) labelSpan.textContent = "듣는 중...";
     if (fb) {

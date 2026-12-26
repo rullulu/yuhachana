@@ -1,4 +1,5 @@
 // 영어 말하기(음성인식) 연습 & 채점 헬퍼 (iPhone Safari / Chrome / Edge 지원)
+import { setIosAudioSessionType } from "./english-audio.js?v=45";
 
 const SpeechRecognitionCtor =
   typeof window !== "undefined"
@@ -268,6 +269,8 @@ export function stopEnglishRecognition() {
     rec.abort();
   } catch {
     // ignore abort errors
+  } finally {
+    setIosAudioSessionType("playback");
   }
 }
 
@@ -348,6 +351,7 @@ export function startEnglishRecognition({ onInterim, onResult, onError, onEnd } 
     if (activeRecognition === rec) {
       activeRecognition = null;
     }
+    setIosAudioSessionType("playback");
     // iOS Safari sometimes ends without setting isFinal on short words; deliver latest interim if present
     if (!deliveredFinal && latestTranscripts.length && onResult) {
       deliveredFinal = true;
@@ -358,10 +362,12 @@ export function startEnglishRecognition({ onInterim, onResult, onError, onEnd } 
 
   activeRecognition = rec;
   try {
+    setIosAudioSessionType("play-and-record");
     rec.start();
     return true;
   } catch {
     activeRecognition = null;
+    setIosAudioSessionType("playback");
     if (onError) {
       onError("마이크를 시작하지 못했어요. 잠시 후 다시 눌러 주세요.");
     }
