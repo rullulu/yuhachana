@@ -6802,6 +6802,13 @@ button:focus-visible,
   border-color: #d97706;
 }
 
+.rewards-shared-note {
+  margin: -4px 0 4px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+
 
 
 

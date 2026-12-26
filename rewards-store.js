@@ -87,6 +87,9 @@ function setAtPath(obj, segments, value) {
   return obj;
 }
 
+export const SHARED_CATALOG_NAMESPACE = "eng5_s1/rewards";
+export const SHARED_CATALOG_STORAGE_KEY = "yuhachana_shared_reward_catalog_v1";
+
 export function createEmptyRewardsTree() {
   return {
     catalog: {},
@@ -97,30 +100,35 @@ export function createEmptyRewardsTree() {
   };
 }
 
+export function sanitizeCatalogMap(rawCatalog) {
+  const catalog = {};
+  if (!rawCatalog || typeof rawCatalog !== "object") return catalog;
+  Object.entries(rawCatalog).forEach(([key, item]) => {
+    if (!item || typeof item !== "object") return;
+    const safeKey = sanitizeRewardsKey(item.id || key);
+    if (!safeKey) return;
+    const title = String(item.title || "").trim().slice(0, 60);
+    if (!title) return;
+    const cost = clampInt(item.cost, 1, 9999, 10);
+    const order = clampInt(item.order, 0, 9999, 99);
+    const emoji = String(item.emoji || "🎁").trim().slice(0, 8) || "🎁";
+    catalog[safeKey] = {
+      id: safeKey,
+      emoji,
+      title,
+      cost,
+      order,
+      active: item.active !== false
+    };
+  });
+  return catalog;
+}
+
 export function sanitizeRewardsTree(raw) {
   const tree = createEmptyRewardsTree();
   if (!raw || typeof raw !== "object") return tree;
 
-  if (raw.catalog && typeof raw.catalog === "object") {
-    Object.entries(raw.catalog).forEach(([key, item]) => {
-      if (!item || typeof item !== "object") return;
-      const safeKey = sanitizeRewardsKey(item.id || key);
-      if (!safeKey) return;
-      const title = String(item.title || "").trim().slice(0, 60);
-      if (!title) return;
-      const cost = clampInt(item.cost, 1, 9999, 10);
-      const order = clampInt(item.order, 0, 9999, 99);
-      const emoji = String(item.emoji || "🎁").trim().slice(0, 8) || "🎁";
-      tree.catalog[safeKey] = {
-        id: safeKey,
-        emoji,
-        title,
-        cost,
-        order,
-        active: item.active !== false
-      };
-    });
-  }
+  tree.catalog = sanitizeCatalogMap(raw.catalog);
 
   if (raw.ledger && typeof raw.ledger === "object") {
     Object.entries(raw.ledger).forEach(([key, entry]) => {
@@ -167,6 +175,36 @@ export function sanitizeRewardsTree(raw) {
   tree.catalogInitialized = Boolean(raw.catalogInitialized);
   tree.updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt : null;
   return tree;
+}
+
+export function applyCatalogStreamEvent(currentCatalog, eventType, path, data) {
+  const baseSegments = String(path || "/")
+    .split("/")
+    .filter(Boolean);
+
+  let nextRaw;
+  if (eventType === "put") {
+    if (baseSegments.length === 0) {
+      nextRaw = data && typeof data === "object" ? cloneJson(data) : {};
+    } else {
+      nextRaw = cloneJson(currentCatalog);
+      setAtPath(nextRaw, baseSegments, data);
+    }
+  } else if (eventType === "patch") {
+    nextRaw = cloneJson(currentCatalog);
+    if (data && typeof data === "object") {
+      Object.entries(data).forEach(([key, val]) => {
+        const keySegments = String(key)
+          .split("/")
+          .filter(Boolean);
+        setAtPath(nextRaw, baseSegments.concat(keySegments), val);
+      });
+    }
+  } else {
+    nextRaw = cloneJson(currentCatalog);
+  }
+
+  return sanitizeCatalogMap(nextRaw);
 }
 
 export function applyRewardsStreamEvent(currentRaw, eventType, path, data) {
@@ -357,6 +395,37 @@ function loadLocalRewards(childKey) {
   }
 }
 
+function loadLocalSharedCatalog() {
+  try {
+    const raw = window.localStorage.getItem(SHARED_CATALOG_STORAGE_KEY);
+    if (!raw) return { catalog: {}, catalogInitialized: false, updatedAt: null };
+    const parsed = JSON.parse(raw);
+    const catalog = sanitizeCatalogMap(parsed && parsed.catalog);
+    return {
+      catalog,
+      catalogInitialized: Boolean(parsed && parsed.catalogInitialized) || Object.keys(catalog).length > 0,
+      updatedAt: parsed && typeof parsed.updatedAt === "string" ? parsed.updatedAt : null
+    };
+  } catch {
+    return { catalog: {}, catalogInitialized: false, updatedAt: null };
+  }
+}
+
+function saveLocalSharedCatalog(shared) {
+  try {
+    window.localStorage.setItem(
+      SHARED_CATALOG_STORAGE_KEY,
+      JSON.stringify({
+        catalog: sanitizeCatalogMap(shared && shared.catalog),
+        catalogInitialized: Boolean(shared && shared.catalogInitialized),
+        updatedAt: shared && typeof shared.updatedAt === "string" ? shared.updatedAt : null
+      })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 function saveLocalRewards(childKey, tree) {
   try {
     window.localStorage.setItem(getStorageKey(childKey), JSON.stringify(tree));
@@ -369,17 +438,24 @@ export function createRewardsController({
   password = "3031",
   getActiveStudent,
   getActiveSyncUrl,
+  getSharedCatalogSyncUrl,
   onUpdate
 } = {}) {
   let childKey = "yuha";
   let childName = "유하";
   let activeNamespace = "eng5_s1/rewards";
   let connectedUrl = "";
+  let connectedCatalogUrl = "";
   let tree = createEmptyRewardsTree();
+  let sharedCatalog = { catalog: {}, catalogInitialized: false, updatedAt: null };
   let eventSource = null;
+  let catalogEventSource = null;
   let writeQueue = Promise.resolve();
+  let catalogWriteQueue = Promise.resolve();
   let inFlightMutations = 0;
+  let catalogInFlightMutations = 0;
   let mutationSeq = 0;
+  let catalogMutationSeq = 0;
   let modalOpen = false;
   let activeTab = "shop";
   let parentUnlocked = false;
@@ -395,6 +471,29 @@ export function createRewardsController({
     const base = normalizeDbUrl(dbUrl);
     if (!base) return "";
     return `${base}/${activeNamespace}.json`;
+  }
+
+  function getSharedCatalogBaseUrl() {
+    const rawUrl =
+      typeof getSharedCatalogSyncUrl === "function"
+        ? getSharedCatalogSyncUrl()
+        : typeof getActiveSyncUrl === "function"
+        ? getActiveSyncUrl()
+        : "";
+    const base = normalizeDbUrl(rawUrl);
+    if (!base) return "";
+    return `${base}/${SHARED_CATALOG_NAMESPACE}`;
+  }
+
+  function isUsingUnifiedEndpoint(dbUrl) {
+    const sharedBase = getSharedCatalogBaseUrl();
+    const walletEndpoint = getEndpoint(dbUrl);
+    return Boolean(sharedBase && walletEndpoint && walletEndpoint === `${sharedBase}.json`);
+  }
+
+  function syncCatalogIntoTree() {
+    tree.catalog = sanitizeCatalogMap(sharedCatalog.catalog);
+    tree.catalogInitialized = Boolean(sharedCatalog.catalogInitialized);
   }
 
   function notifyUpdate() {
@@ -432,6 +531,19 @@ export function createRewardsController({
     connectedUrl = "";
   }
 
+  function closeCatalogStream() {
+    if (catalogEventSource) {
+      catalogEventSource.close();
+      catalogEventSource = null;
+    }
+    connectedCatalogUrl = "";
+  }
+
+  function closeAllStreams() {
+    closeStream();
+    closeCatalogStream();
+  }
+
   async function requestGet(dbUrl) {
     const endpoint = getEndpoint(dbUrl);
     if (!endpoint) return null;
@@ -446,8 +558,27 @@ export function createRewardsController({
     return sanitizeRewardsTree(raw);
   }
 
-  async function requestPatch(dbUrl, patchObj) {
-    const endpoint = getEndpoint(dbUrl);
+  async function requestGetSharedCatalog() {
+    const sharedBase = getSharedCatalogBaseUrl();
+    if (!sharedBase) return null;
+    const [catRes, initRes] = await Promise.all([
+      fetch(`${sharedBase}/catalog.json`, { method: "GET", cache: "no-store" }),
+      fetch(`${sharedBase}/catalogInitialized.json`, { method: "GET", cache: "no-store" })
+    ]);
+    if (!catRes.ok) {
+      throw new Error(`HTTP ${catRes.status}`);
+    }
+    const rawCat = await catRes.json();
+    const rawInit = initRes.ok ? await initRes.json() : false;
+    const catalog = sanitizeCatalogMap(rawCat);
+    return {
+      catalog,
+      catalogInitialized: Boolean(rawInit) || Object.keys(catalog).length > 0,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
+  async function requestPatch(endpoint, patchObj) {
     if (!endpoint) return null;
     const response = await fetch(endpoint, {
       method: "PATCH",
@@ -476,6 +607,7 @@ export function createRewardsController({
 
     const targetChildKey = childKey;
     const targetNamespace = activeNamespace;
+    const endpoint = getEndpoint(dbUrl);
 
     writeQueue = writeQueue
       .catch(() => {})
@@ -484,7 +616,7 @@ export function createRewardsController({
           if (targetNamespace !== activeNamespace) {
             return false;
           }
-          await requestPatch(dbUrl, payload);
+          await requestPatch(endpoint, payload);
           return true;
         } catch (err) {
           if (modalOpen && /HTTP (401|403)/.test(String(err && err.message))) {
@@ -501,6 +633,38 @@ export function createRewardsController({
     return writeQueue;
   }
 
+  function sendSharedCatalogPatch(patchObj) {
+    const sharedBase = getSharedCatalogBaseUrl();
+    if (!sharedBase || !patchObj || Object.keys(patchObj).length === 0) {
+      return Promise.resolve(false);
+    }
+    catalogMutationSeq += 1;
+    catalogInFlightMutations += 1;
+    const payload = {
+      ...patchObj,
+      updatedAt: new Date().toISOString()
+    };
+    const endpoint = `${sharedBase}.json`;
+
+    catalogWriteQueue = catalogWriteQueue
+      .catch(() => {})
+      .then(async () => {
+        try {
+          await requestPatch(endpoint, payload);
+          return true;
+        } catch (err) {
+          if (modalOpen && /HTTP (401|403)/.test(String(err && err.message))) {
+            showNotice("공통 상품 저장 권한을 확인해 주세요. (이 기기에는 저장됨)", "error");
+          }
+          return false;
+        } finally {
+          catalogInFlightMutations = Math.max(0, catalogInFlightMutations - 1);
+        }
+      });
+
+    return catalogWriteQueue;
+  }
+
   function connectStream() {
     const dbUrl = typeof getActiveSyncUrl === "function" ? getActiveSyncUrl() : "";
     if (!dbUrl || typeof window.EventSource !== "function") {
@@ -513,6 +677,7 @@ export function createRewardsController({
     }
     closeStream();
     connectedUrl = endpoint;
+    const unified = isUsingUnifiedEndpoint(dbUrl);
     const es = new window.EventSource(endpoint);
     eventSource = es;
 
@@ -523,7 +688,24 @@ export function createRewardsController({
         const path = parsed && typeof parsed.path === "string" ? parsed.path : "/";
         const data = parsed ? parsed.data : null;
         if (inFlightMutations > 0) return;
-        tree = applyRewardsStreamEvent(tree, eventType, path, data);
+        const nextTree = applyRewardsStreamEvent(tree, eventType, path, data);
+        if (unified) {
+          if (catalogInFlightMutations === 0) {
+            sharedCatalog = {
+              catalog: nextTree.catalog,
+              catalogInitialized: nextTree.catalogInitialized,
+              updatedAt: nextTree.updatedAt
+            };
+            saveLocalSharedCatalog(sharedCatalog);
+          }
+          tree = nextTree;
+          syncCatalogIntoTree();
+        } else {
+          tree.ledger = nextTree.ledger;
+          tree.requests = nextTree.requests;
+          tree.updatedAt = nextTree.updatedAt;
+          syncCatalogIntoTree();
+        }
         saveLocalRewards(childKey, tree);
         notifyUpdate();
       } catch {
@@ -541,19 +723,123 @@ export function createRewardsController({
     };
   }
 
+  function connectCatalogStream() {
+    const dbUrl = typeof getActiveSyncUrl === "function" ? getActiveSyncUrl() : "";
+    const sharedBase = getSharedCatalogBaseUrl();
+    if (
+      !sharedBase ||
+      typeof window.EventSource !== "function" ||
+      isUsingUnifiedEndpoint(dbUrl)
+    ) {
+      closeCatalogStream();
+      return;
+    }
+    const endpoint = `${sharedBase}/catalog.json`;
+    if (catalogEventSource && connectedCatalogUrl === endpoint) {
+      return;
+    }
+    closeCatalogStream();
+    connectedCatalogUrl = endpoint;
+    const es = new window.EventSource(endpoint);
+    catalogEventSource = es;
+
+    const handleData = (eventType, rawData) => {
+      if (catalogEventSource !== es) return;
+      try {
+        const parsed = JSON.parse(rawData);
+        const path = parsed && typeof parsed.path === "string" ? parsed.path : "/";
+        const data = parsed ? parsed.data : null;
+        if (catalogInFlightMutations > 0) return;
+        const nextCatalog = applyCatalogStreamEvent(sharedCatalog.catalog, eventType, path, data);
+        sharedCatalog = {
+          catalog: nextCatalog,
+          catalogInitialized:
+            sharedCatalog.catalogInitialized || Object.keys(nextCatalog).length > 0,
+          updatedAt: new Date().toISOString()
+        };
+        saveLocalSharedCatalog(sharedCatalog);
+        syncCatalogIntoTree();
+        notifyUpdate();
+      } catch {
+        // Ignore malformed SSE payload
+      }
+    };
+
+    es.addEventListener("put", (e) => handleData("put", e.data));
+    es.addEventListener("patch", (e) => handleData("patch", e.data));
+    es.onerror = () => {
+      if (catalogEventSource !== es) return;
+      if (es.readyState === window.EventSource.CLOSED) {
+        closeCatalogStream();
+      }
+    };
+  }
+
   async function refresh({ silent = true } = {}) {
     const dbUrl = typeof getActiveSyncUrl === "function" ? getActiveSyncUrl() : "";
-    if (!dbUrl || inFlightMutations > 0) return false;
+    const sharedBase = getSharedCatalogBaseUrl();
+    if (!dbUrl && !sharedBase) return false;
+
+    const unified = isUsingUnifiedEndpoint(dbUrl);
     const seqBefore = mutationSeq;
+    const catSeqBefore = catalogMutationSeq;
     const expectedChild = childKey;
+
+    const tasks = [];
+    let walletOk = false;
+
+    if (dbUrl && inFlightMutations === 0) {
+      tasks.push(
+        requestGet(dbUrl).then((remote) => {
+          if (seqBefore !== mutationSeq || inFlightMutations > 0 || expectedChild !== childKey) {
+            return;
+          }
+          if (remote) {
+            if (unified) {
+              if (catSeqBefore === catalogMutationSeq && catalogInFlightMutations === 0) {
+                sharedCatalog = {
+                  catalog: remote.catalog,
+                  catalogInitialized: remote.catalogInitialized,
+                  updatedAt: remote.updatedAt
+                };
+                saveLocalSharedCatalog(sharedCatalog);
+              }
+              tree = remote;
+              syncCatalogIntoTree();
+            } else {
+              tree.ledger = remote.ledger;
+              tree.requests = remote.requests;
+              tree.updatedAt = remote.updatedAt;
+              syncCatalogIntoTree();
+            }
+            saveLocalRewards(childKey, tree);
+            walletOk = true;
+          }
+        })
+      );
+    }
+
+    if (!unified && sharedBase && catalogInFlightMutations === 0) {
+      tasks.push(
+        requestGetSharedCatalog().then((remoteCat) => {
+          if (catSeqBefore !== catalogMutationSeq || catalogInFlightMutations > 0) {
+            return;
+          }
+          if (remoteCat) {
+            sharedCatalog = remoteCat;
+            saveLocalSharedCatalog(sharedCatalog);
+            syncCatalogIntoTree();
+            walletOk = true;
+          }
+        })
+      );
+    }
+
+    if (tasks.length === 0) return false;
+
     try {
-      const remote = await requestGet(dbUrl);
-      if (seqBefore !== mutationSeq || inFlightMutations > 0 || expectedChild !== childKey) {
-        return false;
-      }
-      if (remote) {
-        tree = remote;
-        saveLocalRewards(childKey, tree);
+      await Promise.all(tasks);
+      if (walletOk) {
         notifyUpdate();
       }
       return true;
@@ -578,8 +864,15 @@ export function createRewardsController({
     childName = nextName;
     activeNamespace = nextNs;
 
+    if (
+      !sharedCatalog.catalogInitialized &&
+      Object.keys(sharedCatalog.catalog || {}).length === 0
+    ) {
+      sharedCatalog = loadLocalSharedCatalog();
+    }
+
     if (changedChild) {
-      closeStream();
+      closeAllStreams();
       inFlightMutations = 0;
       mutationSeq += 1;
       parentUnlocked = false;
@@ -589,17 +882,26 @@ export function createRewardsController({
       tree = loadLocalRewards(childKey);
     }
 
+    syncCatalogIntoTree();
     notifyUpdate();
 
-    if (connect && dbUrl) {
+    if (connect && (dbUrl || getSharedCatalogBaseUrl())) {
       const expectedEndpoint = getEndpoint(dbUrl);
-      if (changedChild || connectedUrl !== expectedEndpoint) {
+      const sharedBase = getSharedCatalogBaseUrl();
+      const expectedCatEndpoint =
+        sharedBase && !isUsingUnifiedEndpoint(dbUrl) ? `${sharedBase}/catalog.json` : "";
+      if (
+        changedChild ||
+        connectedUrl !== expectedEndpoint ||
+        connectedCatalogUrl !== expectedCatEndpoint
+      ) {
         refresh({ silent: true }).then(() => {
           connectStream();
+          connectCatalogStream();
         });
       }
-    } else if (!connect || !dbUrl) {
-      closeStream();
+    } else if (!connect || (!dbUrl && !getSharedCatalogBaseUrl())) {
+      closeAllStreams();
     }
   }
 
@@ -635,15 +937,16 @@ export function createRewardsController({
   }
 
   function seedCatalogIfNeeded(patch) {
-    if (tree.catalogInitialized) return;
-    tree.catalogInitialized = true;
+    if (sharedCatalog.catalogInitialized) return;
+    sharedCatalog.catalogInitialized = true;
     patch.catalogInitialized = true;
-    if (Object.keys(tree.catalog).length === 0) {
+    if (Object.keys(sharedCatalog.catalog).length === 0) {
       DEFAULT_REWARD_CATALOG.forEach((item) => {
-        tree.catalog[item.id] = { ...item };
+        sharedCatalog.catalog[item.id] = { ...item };
         patch[`catalog/${item.id}`] = { ...item };
       });
     }
+    syncCatalogIntoTree();
   }
 
   function handleRequestReward(item) {
@@ -726,10 +1029,11 @@ export function createRewardsController({
     }
     const patch = {};
     seedCatalogIfNeeded(patch);
-    const maxOrder = Object.values(tree.catalog).reduce(
+    const maxOrder = Object.values(sharedCatalog.catalog).reduce(
       (max, it) => Math.max(max, it ? Number(it.order) || 0 : 0),
       0
     );
+    const nowIso = new Date().toISOString();
     const id = `item-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
     const newItem = {
       id,
@@ -739,14 +1043,19 @@ export function createRewardsController({
       order: maxOrder + 1,
       active: true
     };
-    tree.catalog[id] = newItem;
+    sharedCatalog.catalog[id] = newItem;
+    sharedCatalog.updatedAt = nowIso;
     patch[`catalog/${id}`] = newItem;
-    tree.updatedAt = new Date().toISOString();
+    syncCatalogIntoTree();
+    tree.updatedAt = nowIso;
     addDraft = { emoji: "🎁", title: "", cost: "20" };
-    saveLocalRewards(childKey, tree);
-    showNotice(`"${cleanTitle}" 보상을 추가했어요!`, "success");
+    saveLocalSharedCatalog(sharedCatalog);
+    if (isUsingUnifiedEndpoint(typeof getActiveSyncUrl === "function" ? getActiveSyncUrl() : "")) {
+      saveLocalRewards(childKey, tree);
+    }
+    showNotice(`"${cleanTitle}" 상품을 추가했어요! (유하·찬하 공통 반영)`, "success");
     notifyUpdate();
-    sendPatch(patch);
+    sendSharedCatalogPatch(patch);
   }
 
   function handleSaveCatalogItem(itemId, { emoji, title, cost }) {
@@ -759,8 +1068,9 @@ export function createRewardsController({
     }
     const patch = {};
     seedCatalogIfNeeded(patch);
-    const existing = tree.catalog[itemId];
+    const existing = sharedCatalog.catalog[itemId];
     if (!existing) return;
+    const nowIso = new Date().toISOString();
     const updated = {
       ...existing,
       emoji: cleanEmoji,
@@ -768,31 +1078,42 @@ export function createRewardsController({
       cost: numCost,
       active: true
     };
-    tree.catalog[itemId] = updated;
+    sharedCatalog.catalog[itemId] = updated;
+    sharedCatalog.updatedAt = nowIso;
     patch[`catalog/${itemId}`] = updated;
-    tree.updatedAt = new Date().toISOString();
-    saveLocalRewards(childKey, tree);
-    showNotice(`"${cleanTitle}" 항목을 저장했어요.`, "success");
+    syncCatalogIntoTree();
+    tree.updatedAt = nowIso;
+    saveLocalSharedCatalog(sharedCatalog);
+    if (isUsingUnifiedEndpoint(typeof getActiveSyncUrl === "function" ? getActiveSyncUrl() : "")) {
+      saveLocalRewards(childKey, tree);
+    }
+    showNotice(`"${cleanTitle}" 항목을 저장했어요. (유하·찬하 공통 반영)`, "success");
     notifyUpdate();
-    sendPatch(patch);
+    sendSharedCatalogPatch(patch);
   }
 
   function handleDeleteCatalogItem(itemId) {
     const currentList = getEffectiveCatalog(tree);
     const target = currentList.find((it) => it.id === itemId);
     if (!target) return;
-    if (!window.confirm(`"${target.title}" 보상 항목을 삭제할까요?`)) return;
+    if (!window.confirm(`"${target.title}" 상품을 삭제할까요? (유하·찬하 상점 모두에서 사라져요)`)) return;
     const patch = {};
     seedCatalogIfNeeded(patch);
-    if (tree.catalog[itemId]) {
-      delete tree.catalog[itemId];
+    if (sharedCatalog.catalog[itemId]) {
+      delete sharedCatalog.catalog[itemId];
       patch[`catalog/${itemId}`] = null;
     }
-    tree.updatedAt = new Date().toISOString();
-    saveLocalRewards(childKey, tree);
-    showNotice(`"${target.title}" 항목을 삭제했어요.`, "info");
+    const nowIso = new Date().toISOString();
+    sharedCatalog.updatedAt = nowIso;
+    syncCatalogIntoTree();
+    tree.updatedAt = nowIso;
+    saveLocalSharedCatalog(sharedCatalog);
+    if (isUsingUnifiedEndpoint(typeof getActiveSyncUrl === "function" ? getActiveSyncUrl() : "")) {
+      saveLocalRewards(childKey, tree);
+    }
+    showNotice(`"${target.title}" 항목을 삭제했어요. (유하·찬하 공통 반영)`, "info");
     notifyUpdate();
-    sendPatch(patch);
+    sendSharedCatalogPatch(patch);
   }
 
   function handleManualAdjust(rawAmount, memo) {
@@ -1195,7 +1516,10 @@ export function createRewardsController({
     const catTitle = document.createElement("h3");
     catTitle.className = "rewards-section-heading";
     catTitle.textContent = "🛍️ 상점 상품 추가 · 수정 · 삭제";
-    catSection.append(catTitle);
+    const sharedNote = document.createElement("p");
+    sharedNote.className = "rewards-shared-note";
+    sharedNote.textContent = "유하·찬하 공통 상품 목록이에요. 한 곳에서 수정하면 둘 다 바로 반영돼요!";
+    catSection.append(catTitle, sharedNote);
 
     const addForm = document.createElement("form");
     addForm.className = "rewards-parent-form";
@@ -1536,7 +1860,7 @@ export function createRewardsController({
 
   return {
     setStudent,
-    disconnect: closeStream,
+    disconnect: closeAllStreams,
     refresh,
     getSummary,
     awardForExamPass,

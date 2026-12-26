@@ -30,7 +30,7 @@ import {
   startEnglishRecognition,
   stopEnglishRecognition
 } from "./speech-practice.js?v=37";
-import { createRewardsController } from "./rewards-store.js?v=42";
+import { createRewardsController } from "./rewards-store.js?v=43";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -907,6 +907,7 @@ const rewardsController = createRewardsController({
   password: REWARDS_PARENT_PASSWORD,
   getActiveStudent: () => getActiveStudent(),
   getActiveSyncUrl: () => getActiveSyncUrl(),
+  getSharedCatalogSyncUrl: () => DEFAULT_FIREBASE_DB_URLS.yuha,
   onUpdate: (summary) => renderRewardHeaderBadge(summary)
 });
 
