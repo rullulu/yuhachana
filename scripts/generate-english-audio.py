@@ -46,8 +46,8 @@ def _synthesize_one(args: tuple[str, str, str, int]) -> tuple[str, int, str]:
         raise ValueError(f"Empty TTS text for hash {phrase_hash}")
 
     word_count = len(re.findall(r"[A-Za-z0-9']+", clean_text))
-    length_scale = 1.08 if word_count <= 2 else 1.02
-    syn_config = SynthesisConfig(length_scale=length_scale, normalize_audio=True)
+    length_scale = 1.06 if word_count <= 2 else 1.00
+    syn_config = SynthesisConfig(length_scale=length_scale, volume=0.95, normalize_audio=True)
 
     sample_rate = None
     pcm_parts: list[bytes] = []
@@ -97,7 +97,10 @@ def main() -> int:
     parser.add_argument("--out-dir", required=True, help="Output directory (e.g., ./audio)")
     parser.add_argument("--workers", type=int, default=2, help="Number of worker processes")
     parser.add_argument("--bitrate", type=int, default=32, help="MP3 bitrate in kbps")
-    parser.add_argument("--voice-name", default="en_US-lessac-medium", help="Voice name recorded in manifest.json")
+    parser.add_argument("--voice-name", default="en_US-amy-medium", help="Voice name recorded in manifest.json")
+    parser.add_argument("--manifest-version", type=int, default=2, help="Manifest version number for cache-busting")
+    parser.add_argument("--start", type=int, default=0, help="Start index in phrases list (inclusive)")
+    parser.add_argument("--end", type=int, default=0, help="End index in phrases list (exclusive, 0 = end)")
     parser.add_argument("--limit", type=int, default=0, help="Optional limit for smoke testing (0 = all)")
     parser.add_argument("--skip-manifest", action="store_true", help="Do not write manifest.json")
     args = parser.parse_args()
@@ -112,11 +115,12 @@ def main() -> int:
         return 1
 
     entries = json.loads(phrases_path.read_text(encoding="utf-8"))
+    entries = entries[args.start : args.end if args.end > 0 else None]
     if args.limit > 0:
         entries = entries[: args.limit]
 
     total = len(entries)
-    print(f"Starting synthesis: {total} phrases, workers={args.workers}, bitrate={args.bitrate}kbps, voice={args.voice_name}", flush=True)
+    print(f"Starting synthesis: {total} phrases (range {args.start}..{args.end or 'end'}), workers={args.workers}, bitrate={args.bitrate}kbps, voice={args.voice_name}", flush=True)
     start = time.time()
 
     tasks = [(entry["hash"], entry["text"], str(out_dir), args.bitrate) for entry in entries]
@@ -172,7 +176,7 @@ def main() -> int:
     valid_hashes.sort()
     if not args.skip_manifest:
         manifest = {
-            "v": 1,
+            "v": args.manifest_version,
             "voice": args.voice_name,
             "bitrate": args.bitrate,
             "count": len(valid_hashes),
@@ -180,7 +184,7 @@ def main() -> int:
         }
         manifest_path = out_dir / "manifest.json"
         manifest_path.write_text(json.dumps(manifest, separators=(",", ":")) + "\n", encoding="utf-8")
-        print(f"Wrote manifest: {manifest_path} ({len(valid_hashes)} hashes)", flush=True)
+        print(f"Wrote manifest: {manifest_path} ({len(valid_hashes)} hashes, v={args.manifest_version})", flush=True)
 
     elapsed = time.time() - start
     print(f"Done in {elapsed:.1f}s! total={total} generated={generated} skipped={skipped} size={total_bytes / (1024 * 1024):.2f} MiB", flush=True)

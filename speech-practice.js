@@ -1,5 +1,5 @@
 // 영어 말하기(음성인식) 연습 & 채점 헬퍼 (iPhone Safari / Chrome / Edge 지원)
-import { setIosAudioSessionType } from "./english-audio.js?v=45";
+import { setIosAudioSessionType } from "./english-audio.js?v=46";
 
 const SpeechRecognitionCtor =
   typeof window !== "undefined"

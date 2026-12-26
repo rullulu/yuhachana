@@ -53,7 +53,7 @@ export function hashSpeechText(text) {
 export function getEnglishAudioUrl(text) {
   const hash = hashSpeechText(text);
   if (!hash) return "";
-  return `./audio/${hash.slice(0, 2)}/${hash}.mp3`;
+  return `./audio/${hash.slice(0, 2)}/${hash}.mp3?v=${encodeURIComponent(audioAssetVersion)}`;
 }
 
 export function setIosAudioSessionType(type = "playback") {
@@ -78,6 +78,7 @@ if (typeof window !== "undefined") {
   setIosAudioSessionType("playback");
 }
 
+let audioAssetVersion = "2";
 let manifestPromise = null;
 let manifestLoaded = false;
 let manifestAvailable = true;
@@ -99,6 +100,9 @@ export function preloadEnglishAudioManifest(version = "1") {
       return res.json();
     })
     .then((data) => {
+      if (data?.v !== undefined && data?.v !== null) {
+        audioAssetVersion = String(data.v);
+      }
       const list = Array.isArray(data?.hashes) ? data.hashes : [];
       manifestHashes.clear();
       for (const h of list) {
@@ -348,5 +352,5 @@ export function prefetchEnglishAudio(text) {
   const hash = hashSpeechText(text);
   if (!hash || !manifestHashes.has(hash) || prefetchedHashes.has(hash)) return;
   prefetchedHashes.add(hash);
-  fetch(`./audio/${hash.slice(0, 2)}/${hash}.mp3`).catch(() => {});
+  fetch(getEnglishAudioUrl(text)).catch(() => {});
 }
