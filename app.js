@@ -30,7 +30,11 @@ import {
   startEnglishRecognition,
   stopEnglishRecognition
 } from "./speech-practice.js?v=37";
-import { createRewardsController } from "./rewards-store.js?v=43";
+import {
+  createRewardsController,
+  getLocalChildRewardSummary,
+  fetchChildRewardSummary
+} from "./rewards-store.js?v=44";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -887,8 +891,75 @@ const els = {
   rewardsModalKicker: document.getElementById("rewards-modal-kicker"),
   rewardsModalTitle: document.getElementById("rewards-modal-title"),
   btnCloseRewardsModal: document.getElementById("btn-close-rewards-modal"),
-  rewardsModalBody: document.getElementById("rewards-modal-body")
+  rewardsModalBody: document.getElementById("rewards-modal-body"),
+  btnLandingRewardsYuha: document.getElementById("btn-landing-rewards-yuha"),
+  btnLandingRewardsChana: document.getElementById("btn-landing-rewards-chana"),
+  landingStarsYuha: document.getElementById("landing-stars-yuha"),
+  landingStarsChana: document.getElementById("landing-stars-chana"),
+  landingPendingYuha: document.getElementById("landing-pending-yuha"),
+  landingPendingChana: document.getElementById("landing-pending-chana")
 };
+
+let landingRewardStudentId = null;
+
+function getSyncUrlForStudentId(studentId) {
+  const target = STUDENTS[studentId] || STUDENTS.yuha;
+  if (state.activeStudentId === target.id) {
+    return getActiveSyncUrl();
+  }
+  try {
+    const loaded = loadStateForStudent(target);
+    if (loaded && loaded.syncUrl && isValidFirebaseDbUrl(loaded.syncUrl)) {
+      return normalizeFirebaseDbUrl(loaded.syncUrl);
+    }
+  } catch {
+    // Fall back to default URL
+  }
+  return target.defaultSyncUrl && isValidFirebaseDbUrl(target.defaultSyncUrl)
+    ? normalizeFirebaseDbUrl(target.defaultSyncUrl)
+    : "";
+}
+
+function applyLandingRewardBadge(childKey, summary) {
+  if (!summary) return;
+  const isChana = childKey === "chana";
+  const starsEl = isChana ? els.landingStarsChana : els.landingStarsYuha;
+  const pendingEl = isChana ? els.landingPendingChana : els.landingPendingYuha;
+  if (starsEl) {
+    starsEl.textContent = `${Number(summary.balance) || 0}별`;
+  }
+  if (pendingEl) {
+    const pendingCount = Number(summary.pendingCount) || 0;
+    pendingEl.hidden = pendingCount <= 0;
+    pendingEl.textContent = String(pendingCount);
+  }
+}
+
+function refreshLandingRewardBadges() {
+  applyLandingRewardBadge("yuha", getLocalChildRewardSummary("yuha"));
+  applyLandingRewardBadge("chana", getLocalChildRewardSummary("chana"));
+
+  const yuhaUrl = getSyncUrlForStudentId("yuha");
+  const chanaUrl = getSyncUrlForStudentId("chana");
+  if (yuhaUrl) {
+    fetchChildRewardSummary({ childKey: "yuha", dbUrl: yuhaUrl })
+      .then((summary) => applyLandingRewardBadge("yuha", summary))
+      .catch(() => {});
+  }
+  if (chanaUrl) {
+    fetchChildRewardSummary({ childKey: "chana", dbUrl: chanaUrl })
+      .then((summary) => applyLandingRewardBadge("chana", summary))
+      .catch(() => {});
+  }
+}
+
+function openLandingRewards(childKey) {
+  landingRewardStudentId = childKey === "chana" ? "chana" : "yuha";
+  const targetStudent = STUDENTS[landingRewardStudentId] || STUDENTS.yuha;
+  const targetUrl = getSyncUrlForStudentId(landingRewardStudentId);
+  rewardsController.setStudent(targetStudent, { connect: Boolean(targetUrl) });
+  rewardsController.openModal("shop");
+}
 
 function renderRewardHeaderBadge(summaryInput) {
   if (!els.headerStarBalance) return;
@@ -905,10 +976,28 @@ function renderRewardHeaderBadge(summaryInput) {
 
 const rewardsController = createRewardsController({
   password: REWARDS_PARENT_PASSWORD,
-  getActiveStudent: () => getActiveStudent(),
-  getActiveSyncUrl: () => getActiveSyncUrl(),
+  getActiveStudent: () =>
+    state.showLanding && landingRewardStudentId
+      ? STUDENTS[landingRewardStudentId] || STUDENTS.yuha
+      : getActiveStudent(),
+  getActiveSyncUrl: () =>
+    state.showLanding && landingRewardStudentId
+      ? getSyncUrlForStudentId(landingRewardStudentId)
+      : getActiveSyncUrl(),
   getSharedCatalogSyncUrl: () => DEFAULT_FIREBASE_DB_URLS.yuha,
-  onUpdate: (summary) => renderRewardHeaderBadge(summary)
+  onUpdate: (summary) => {
+    renderRewardHeaderBadge(summary);
+    if (summary && summary.childKey) {
+      applyLandingRewardBadge(summary.childKey, summary);
+    }
+  },
+  onClose: () => {
+    if (state.showLanding) {
+      landingRewardStudentId = null;
+      rewardsController.disconnect();
+      refreshLandingRewardBadges();
+    }
+  }
 });
 
 rewardsController.bindModalDom({
@@ -921,6 +1010,12 @@ rewardsController.bindModalDom({
 
 if (els.btnOpenRewards) {
   els.btnOpenRewards.addEventListener("click", () => rewardsController.openModal("shop"));
+}
+if (els.btnLandingRewardsYuha) {
+  els.btnLandingRewardsYuha.addEventListener("click", () => openLandingRewards("yuha"));
+}
+if (els.btnLandingRewardsChana) {
+  els.btnLandingRewardsChana.addEventListener("click", () => openLandingRewards("chana"));
 }
 
 // Firebase Realtime Database Sync Engine
@@ -7979,7 +8074,15 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && getActiveSyncUrl()) {
+  if (document.visibilityState !== "visible") return;
+  if (state.showLanding) {
+    refreshLandingRewardBadges();
+    if (landingRewardStudentId) {
+      rewardsController.refresh({ silent: true });
+    }
+    return;
+  }
+  if (getActiveSyncUrl()) {
     fetchRemoteSnapshot({ silent: true });
     rewardsController.refresh({ silent: true });
     if (!state.streamConnected) {
@@ -7989,6 +8092,13 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("focus", () => {
+  if (state.showLanding) {
+    refreshLandingRewardBadges();
+    if (landingRewardStudentId) {
+      rewardsController.refresh({ silent: true });
+    }
+    return;
+  }
   if (getActiveSyncUrl()) {
     fetchRemoteSnapshot({ silent: true });
     rewardsController.refresh({ silent: true });
@@ -8016,6 +8126,7 @@ function syncLandingVisibility() {
 function enterStudentWorkspace(studentId) {
   const nextStudent = STUDENTS[studentId] || STUDENTS.yuha;
   const switching = state.activeStudentId !== nextStudent.id;
+  landingRewardStudentId = null;
   state.showLanding = false;
 
   if (switching) {
@@ -8060,16 +8171,20 @@ if (els.btnEnterChanaScience) {
 if (els.btnBackLanding) {
   els.btnBackLanding.addEventListener("click", () => {
     stopSpeech();
+    landingRewardStudentId = null;
+    state.showLanding = true;
     rewardsController.closeModal();
     rewardsController.disconnect();
-    state.showLanding = true;
     syncLandingVisibility();
+    refreshLandingRewardBadges();
   });
 }
 
 // Initialize
 syncLandingVisibility();
-if (!state.showLanding) {
+if (state.showLanding) {
+  refreshLandingRewardBadges();
+} else {
   resetCardOrderForLesson(false);
   rewardsController.setStudent(getActiveStudent(), { connect: Boolean(getActiveSyncUrl()) });
   renderAll();
@@ -8080,4 +8195,5 @@ if (!state.showLanding) {
     startFallbackPollLoop();
   }
 }
+
 

@@ -19,7 +19,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=43" />
+  <link rel="stylesheet" href="./styles.css?v=44" />
 </head>
 <body>
   <div class="app-shell">
@@ -54,6 +54,15 @@
                 <span class="subject-entry-title">과학</span>
                 <span class="subject-entry-arrow" aria-hidden="true">→</span>
               </button>
+              <button type="button" class="subject-entry-btn is-rewards" id="btn-landing-rewards-yuha" aria-haspopup="dialog">
+                <span class="subject-entry-icon" aria-hidden="true">⭐</span>
+                <span class="landing-reward-label">
+                  <span class="subject-entry-title">상점</span>
+                  <span class="landing-reward-stars" id="landing-stars-yuha">0별</span>
+                </span>
+                <span class="landing-reward-pending" id="landing-pending-yuha" hidden>0</span>
+                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+              </button>
             </div>
           </div>
 
@@ -76,6 +85,15 @@
               <button type="button" class="subject-entry-btn is-science" id="btn-enter-chana-science" data-student="chana_science">
                 <span class="subject-entry-icon" aria-hidden="true">🔬</span>
                 <span class="subject-entry-title">과학</span>
+                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="subject-entry-btn is-rewards" id="btn-landing-rewards-chana" aria-haspopup="dialog">
+                <span class="subject-entry-icon" aria-hidden="true">⭐</span>
+                <span class="landing-reward-label">
+                  <span class="subject-entry-title">상점</span>
+                  <span class="landing-reward-stars" id="landing-stars-chana">0별</span>
+                </span>
+                <span class="landing-reward-pending" id="landing-pending-chana" hidden>0</span>
                 <span class="subject-entry-arrow" aria-hidden="true">→</span>
               </button>
             </div>
@@ -706,6 +724,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=43"></script>
+  <script type="module" src="./app.js?v=44"></script>
 </body>
 </html>

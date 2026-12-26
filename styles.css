@@ -6808,6 +6808,89 @@ button:focus-visible,
   color: var(--ink-secondary);
 }
 
+.subject-entry-btn.is-rewards {
+  background: linear-gradient(135deg, #fffdf2 0%, #fef3c7 100%);
+  border-color: #f5c55e;
+}
+
+.subject-entry-btn.is-rewards:hover,
+.subject-entry-btn.is-rewards:focus-visible {
+  border-color: #d97706;
+  background: linear-gradient(135deg, #fffef7 0%, #fde68a 100%);
+}
+
+.student-subject-card.is-yuha .subject-entry-btn.is-rewards .subject-entry-arrow,
+.student-subject-card.is-chana .subject-entry-btn.is-rewards .subject-entry-arrow {
+  color: #b45309;
+}
+
+.landing-reward-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.landing-reward-label .subject-entry-title {
+  flex: 0 0 auto;
+}
+
+.landing-reward-stars {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid #fcd34d;
+  color: #b45309;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.landing-reward-pending {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .subject-entry-btn.is-rewards {
+    padding: 10px 9px;
+    gap: 5px;
+  }
+
+  .landing-reward-label {
+    gap: 4px;
+  }
+
+  .landing-reward-stars {
+    padding: 1px 6px;
+    font-size: 0.72rem;
+  }
+
+  .landing-reward-pending {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 0.64rem;
+  }
+}
+
+
 
 
 

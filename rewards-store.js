@@ -434,12 +434,44 @@ function saveLocalRewards(childKey, tree) {
   }
 }
 
+export function getLocalChildRewardSummary(targetChildKey) {
+  const key = targetChildKey === "chana" ? "chana" : "yuha";
+  const localTree = loadLocalRewards(key);
+  return {
+    childKey: key,
+    ...computeRewardStats(localTree)
+  };
+}
+
+export async function fetchChildRewardSummary({ childKey: targetChildKey, dbUrl } = {}) {
+  const key = targetChildKey === "chana" ? "chana" : "yuha";
+  const base = normalizeDbUrl(dbUrl);
+  if (!base) {
+    return getLocalChildRewardSummary(key);
+  }
+  const ns = key === "chana" ? "chana_eng3_s1/rewards" : "eng5_s1/rewards";
+  const response = await fetch(`${base}/${ns}.json`, {
+    method: "GET",
+    cache: "no-store"
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  const raw = await response.json();
+  const remoteTree = sanitizeRewardsTree(raw);
+  return {
+    childKey: key,
+    ...computeRewardStats(remoteTree)
+  };
+}
+
 export function createRewardsController({
   password = "3031",
   getActiveStudent,
   getActiveSyncUrl,
   getSharedCatalogSyncUrl,
-  onUpdate
+  onUpdate,
+  onClose
 } = {}) {
   let childKey = "yuha";
   let childName = "유하";
@@ -1841,6 +1873,7 @@ export function createRewardsController({
   }
 
   function closeModal() {
+    const wasOpen = modalOpen;
     modalOpen = false;
     parentUnlocked = false;
     focusCatalogOnUnlock = false;
@@ -1851,6 +1884,9 @@ export function createRewardsController({
     }
     if (modalEls && modalEls.modal) {
       modalEls.modal.hidden = true;
+    }
+    if (wasOpen && typeof onClose === "function") {
+      onClose();
     }
   }
 
