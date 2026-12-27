@@ -44,7 +44,7 @@ import {
   createRewardsController,
   getLocalChildRewardSummary,
   fetchChildRewardSummary
-} from "./rewards-store.js?v=44";
+} from "./rewards-store.js?v=51";
 import {
   createSpellingSession,
   renderSpellingTrainer
@@ -6152,12 +6152,28 @@ function renderExamPanel() {
       examConfig && examConfig.metaChips
         ? examConfig.metaChips
         : [`총 ${totalExamQuestions}문제 (객관식 · 주관식)`, "듣기 · 뜻 · 그림 · 스펠링 · 문장", "100점 환산"];
+    const activeStudentForMeta = getActiveStudent();
+    const examAlreadyAwarded = Boolean(
+      examConfig &&
+        (isExamConfigPassed(examConfig) ||
+          rewardsController.hasExamReward({
+            subjectKind: activeStudentForMeta.subjectKind || "english",
+            courseId: activeCourse.id,
+            examId: examConfig.examId
+          }))
+    );
     readyMetaLabels.forEach((label) => {
       const chip = document.createElement("span");
       chip.className = "exam-meta-chip";
       chip.textContent = label;
       chips.append(chip);
     });
+    const rewardChip = document.createElement("span");
+    rewardChip.className = "exam-meta-chip";
+    rewardChip.textContent = examAlreadyAwarded
+      ? "⭐ 별 지급 완료 (재응시 미지급)"
+      : "⭐ 최초 합격 1회 별 지급";
+    chips.append(rewardChip);
 
     hero.append(kicker, title, desc, chips);
 
@@ -6287,7 +6303,7 @@ function renderExamPanel() {
       rwTitle.textContent =
         rw.totalAdded > 0
           ? `⭐ +${rw.totalAdded}별 적립 완료!`
-          : "⭐ 이 시험의 통과 보상은 이미 받았어요";
+          : "⭐ 이미 통과한 시험이에요 (별은 최초 1회만 지급)";
       const rwBal = document.createElement("span");
       rwBal.className = "exam-reward-balance";
       rwBal.textContent = `현재 보유 별: ${rw.newBalance}별`;
@@ -6495,6 +6511,17 @@ function renderExamPanel() {
       patch[`quizResults/${examId}`] = nextRecord;
     } else if (!exam.finalized) {
       exam.finalized = true;
+      const matchedCfg = examConfigs.find((c) => c.examId === examId) || examConfig;
+      const entryPassPct = exam.passPct || (matchedCfg && matchedCfg.passPct) || FINAL_EXAM_PASS_PCT;
+      const wasExamPassedBefore = matchedCfg
+        ? isExamConfigPassed(matchedCfg)
+        : Boolean(
+            prev &&
+              prev.total > 0 &&
+              Math.round((prev.bestScore / prev.total) * 100) >= entryPassPct
+          );
+      const wasCoursePassedBefore = isCoursePassed(activeCourse);
+
       const nextRecord = {
         lastScore: exam.score,
         total,
@@ -6527,8 +6554,6 @@ function renderExamPanel() {
           ko: a.item.ko,
           lessonNumber: a.lessonNumber
         }));
-      const matchedCfg = examConfigs.find((c) => c.examId === examId) || examConfig;
-      const entryPassPct = exam.passPct || (matchedCfg && matchedCfg.passPct) || FINAL_EXAM_PASS_PCT;
       const historyId = `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const historyEntry = {
         id: historyId,
@@ -6568,7 +6593,9 @@ function renderExamPanel() {
           examTitle: (matchedCfg && matchedCfg.shortTitle) || exam.shortTitle || "종합 시험",
           examKind,
           pct,
-          isLevelCompleted
+          isLevelCompleted,
+          alreadyPassedBefore: wasExamPassedBefore,
+          wasCourseAlreadyPassed: wasCoursePassedBefore
         });
       }
 

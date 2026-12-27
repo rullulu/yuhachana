@@ -303,6 +303,8 @@ export function buildExamPassAwardEntries(
     examKind = "comprehensive",
     pct = 0,
     isLevelCompleted = false,
+    alreadyPassedBefore = false,
+    wasCourseAlreadyPassed = false,
     nowIso = new Date().toISOString()
   } = {}
 ) {
@@ -312,28 +314,41 @@ export function buildExamPassAwardEntries(
   let totalAdded = 0;
 
   const passKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__${examId}__pass`);
-  const alreadyAwarded = Boolean(ledger[passKey]);
-  if (!alreadyAwarded) {
-    const passAmount = examKind === "mini" ? REWARD_POINTS.MINI_PASS : REWARD_POINTS.MAJOR_PASS;
-    const reason = `${subjectName} ${courseBadge} · ${examTitle} 통과`;
-    entriesToAdd[passKey] = {
-      id: passKey,
-      amount: passAmount,
-      kind: examKind === "mini" ? "mini-pass" : "major-pass",
-      reason,
-      subjectKind,
-      courseId,
-      examId,
-      createdAt: nowIso
+  const perfectKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__${examId}__perfect`);
+  const levelKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__level_complete`);
+
+  const alreadyAwarded =
+    Boolean(ledger[passKey]) ||
+    Boolean(ledger[perfectKey]) ||
+    Boolean(alreadyPassedBefore);
+
+  if (alreadyAwarded) {
+    return {
+      entriesToAdd: {},
+      breakdown: [],
+      totalAdded: 0,
+      alreadyAwarded: true
     };
-    breakdown.push({
-      label: examKind === "mini" ? "쪽지시험 통과" : `${examTitle} 통과`,
-      amount: passAmount
-    });
-    totalAdded += passAmount;
   }
 
-  const perfectKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__${examId}__perfect`);
+  const passAmount = examKind === "mini" ? REWARD_POINTS.MINI_PASS : REWARD_POINTS.MAJOR_PASS;
+  const passReason = `${subjectName} ${courseBadge} · ${examTitle} 통과`;
+  entriesToAdd[passKey] = {
+    id: passKey,
+    amount: passAmount,
+    kind: examKind === "mini" ? "mini-pass" : "major-pass",
+    reason: passReason,
+    subjectKind,
+    courseId,
+    examId,
+    createdAt: nowIso
+  };
+  breakdown.push({
+    label: examKind === "mini" ? "쪽지시험 통과" : `${examTitle} 통과`,
+    amount: passAmount
+  });
+  totalAdded += passAmount;
+
   if (Number(pct) === 100 && !ledger[perfectKey]) {
     const reason = `${subjectName} ${courseBadge} · ${examTitle} 100점 보너스`;
     entriesToAdd[perfectKey] = {
@@ -353,8 +368,7 @@ export function buildExamPassAwardEntries(
     totalAdded += REWARD_POINTS.PERFECT_BONUS;
   }
 
-  const levelKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__level_complete`);
-  if (isLevelCompleted === true && !ledger[levelKey]) {
+  if (isLevelCompleted === true && !wasCourseAlreadyPassed && !ledger[levelKey]) {
     const reason = `${subjectName} ${courseBadge} 레벨 완성 보너스`;
     entriesToAdd[levelKey] = {
       id: levelKey,
@@ -377,7 +391,7 @@ export function buildExamPassAwardEntries(
     entriesToAdd,
     breakdown,
     totalAdded,
-    alreadyAwarded
+    alreadyAwarded: false
   };
 }
 
@@ -943,6 +957,14 @@ export function createRewardsController({
       childName,
       ...computeRewardStats(tree)
     };
+  }
+
+  function hasExamReward({ subjectKind = "english", courseId = "", examId = "" } = {}) {
+    if (!examId) return false;
+    const ledger = (tree && tree.ledger) || {};
+    const passKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__${examId}__pass`);
+    const perfectKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__${examId}__perfect`);
+    return Boolean(ledger[passKey] || ledger[perfectKey]);
   }
 
   function awardForExamPass(params) {
@@ -1780,7 +1802,7 @@ export function createRewardsController({
 
     const ruleBar = document.createElement("p");
     ruleBar.className = "rewards-rule-bar";
-    ruleBar.textContent = "쪽지 +10별 · 중간/기말 +30별 · 100점 +10별 · 레벨 완성 +50별";
+    ruleBar.textContent = "쪽지 +10별 · 중간/기말 +30별 · 100점 +10별 · 레벨 완성 +50별 (최초 1회만 지급)";
 
     hero.append(mainRow, chips, ruleBar);
     body.append(hero);
@@ -1899,6 +1921,7 @@ export function createRewardsController({
     disconnect: closeAllStreams,
     refresh,
     getSummary,
+    hasExamReward,
     awardForExamPass,
     bindModalDom,
     openModal,
