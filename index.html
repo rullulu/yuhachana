@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" id="meta-theme-color" content="#faf7f2" />
   <title>한신휴플러스 공부방</title>
   <meta
     name="description"
@@ -19,11 +20,25 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=49" />
+  <link rel="stylesheet" href="./styles.css?v=52" />
 </head>
 <body>
+  <div id="landing-weather-backdrop" class="landing-weather-backdrop" aria-hidden="true" hidden>
+    <div class="weather-sky-glow"></div>
+    <div class="weather-particles"></div>
+  </div>
   <div class="app-shell">
     <section id="student-landing" class="student-landing" aria-label="학생 및 과목 선택 화면">
+      <button
+        type="button"
+        id="landing-weather-pill"
+        class="landing-weather-pill"
+        title="인천 서해구 현재 날씨 (눌러서 새로고침)"
+        aria-live="polite"
+      >
+        <span class="landing-weather-icon" aria-hidden="true">☀️</span>
+        <span class="landing-weather-text">인천 서해구 날씨 불러오는 중...</span>
+      </button>
       <div class="student-landing-card">
         <div class="student-landing-mascot">
           <img src="./assets/tuny.png" alt="튜니 사진" class="student-landing-photo" />
@@ -745,6 +760,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=51"></script>
+  <script type="module" src="./app.js?v=52"></script>
 </body>
 </html>

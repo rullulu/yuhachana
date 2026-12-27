@@ -49,6 +49,7 @@ import {
   createSpellingSession,
   renderSpellingTrainer
 } from "./spelling-trainer.js?v=49";
+import { initLandingWeather } from "./landing-weather.js?v=52";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -783,6 +784,9 @@ if (querySyncUrl) {
 
 // DOM References
 const els = {
+  landingWeatherBackdrop: document.getElementById("landing-weather-backdrop"),
+  landingWeatherPill: document.getElementById("landing-weather-pill"),
+  metaThemeColor: document.getElementById("meta-theme-color"),
   studentLanding: document.getElementById("student-landing"),
   appWorkspace: document.getElementById("app-workspace"),
   btnEnterYuha: document.getElementById("btn-enter-yuha"),
@@ -8286,6 +8290,7 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (state.showLanding) {
+    landingWeather.refresh({ force: false });
     refreshLandingRewardBadges();
     if (landingRewardStudentId) {
       rewardsController.refresh({ silent: true });
@@ -8318,6 +8323,12 @@ window.addEventListener("focus", () => {
   }
 });
 
+const landingWeather = initLandingWeather({
+  backdropEl: els.landingWeatherBackdrop,
+  pillEl: els.landingWeatherPill,
+  metaThemeEl: els.metaThemeColor
+});
+
 function syncLandingVisibility() {
   if (els.studentLanding) {
     els.studentLanding.hidden = !state.showLanding;
@@ -8325,6 +8336,7 @@ function syncLandingVisibility() {
   if (els.appWorkspace) {
     els.appWorkspace.hidden = state.showLanding;
   }
+  landingWeather.setActive(state.showLanding);
   if (state.showLanding) {
     document.title = "한신휴플러스 공부방";
   } else {
