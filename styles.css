@@ -6924,6 +6924,13 @@ button:focus-visible,
   gap: 14px;
 }
 
+.spelling-shell button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .spelling-empty {
   text-align: center;
   padding: 28px 16px;
@@ -7112,7 +7119,7 @@ button:focus-visible,
   font-size: 1.25rem;
   font-weight: 700;
   padding: 0;
-  transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease;
+  transition: transform 60ms ease, background-color 70ms ease, border-color 70ms ease;
 }
 
 .spell-slot.is-fixed {
@@ -7132,6 +7139,10 @@ button:focus-visible,
   border-color: var(--unit-accent);
   background: var(--bg-surface);
   cursor: pointer;
+}
+
+.spell-slot.is-filled.is-pressing:not(:disabled) {
+  transform: scale(0.94);
 }
 
 .spell-slot.is-correct {
@@ -7170,16 +7181,21 @@ button:focus-visible,
   font-weight: 700;
   box-shadow: 0 2px 0 hsla(220, 25%, 20%, 0.12);
   cursor: pointer;
-  transition: transform 100ms ease, opacity 120ms ease, background-color 120ms ease;
+  transition: transform 55ms ease, opacity 70ms ease, background-color 70ms ease, border-color 70ms ease;
 }
 
-.spell-tile:hover:not(:disabled) {
+@media (hover: hover) {
+  .spell-tile:hover:not(:disabled) {
+    background: var(--unit-accent-soft);
+    border-color: var(--unit-accent);
+  }
+}
+
+.spell-tile.is-pressing:not(:disabled),
+.spell-tile:active:not(:disabled) {
+  transform: translateY(1px) scale(0.95);
   background: var(--unit-accent-soft);
   border-color: var(--unit-accent);
-}
-
-.spell-tile:active:not(:disabled) {
-  transform: translateY(1px);
 }
 
 .spell-tile.is-used {

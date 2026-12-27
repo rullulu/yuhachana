@@ -48,7 +48,7 @@ import {
 import {
   createSpellingSession,
   renderSpellingTrainer
-} from "./spelling-trainer.js?v=48";
+} from "./spelling-trainer.js?v=49";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -7528,9 +7528,11 @@ function renderAll() {
   } else if (state.activeMode === "grammar") {
     renderGrammarPanel();
   } else if (state.activeMode === "spelling") {
-    const typingSpelling =
-      document.activeElement && document.activeElement.id === "spelling-stage3-input";
-    if (!typingSpelling) {
+    const activeLesson = getActiveLesson();
+    const alreadyMounted =
+      Boolean(els.spellingShell && els.spellingShell.childElementCount > 0) &&
+      Boolean(state.spelling && state.spelling.lessonId === activeLesson.id);
+    if (!alreadyMounted) {
       renderSpellingPanel();
     }
   } else if (state.activeMode === "quiz") {
