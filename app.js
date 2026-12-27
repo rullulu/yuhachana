@@ -29,7 +29,7 @@ import {
   evaluateSpokenEnglish,
   startEnglishRecognition,
   stopEnglishRecognition
-} from "./speech-practice.js?v=47";
+} from "./speech-practice.js?v=50";
 import {
   supportsAudioPlayback,
   setIosAudioSessionType,
@@ -39,7 +39,7 @@ import {
   stopEnglishAudio,
   primeSilentAudioForSpeechFallback,
   prefetchEnglishAudio
-} from "./english-audio.js?v=47";
+} from "./english-audio.js?v=50";
 import {
   createRewardsController,
   getLocalChildRewardSummary,
