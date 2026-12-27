@@ -7475,62 +7475,180 @@ button:focus-visible,
   }
 }
 
-/* Landing Live Weather Backdrop (Option 1 · Incheon Seohae-gu) */
+/* Landing Live Weather Experience (Scenic Art + 60fps Canvas + Adaptive Glassmorphism) */
 body.is-landing-view .app-shell {
   min-height: 100dvh;
+  max-width: 680px;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding-top: 18px;
-  padding-bottom: 24px;
+  padding: 16px 16px 20px;
 }
 
 body.is-landing-view .student-landing {
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
+  width: 100%;
   min-height: auto;
   padding: 0;
 }
 
+/* Remove giant opaque white slab so artwork fills edge-to-edge */
 body.is-landing-view .student-landing-card {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: 0 22px 48px -22px rgba(15, 23, 42, 0.28), 0 4px 12px rgba(15, 23, 42, 0.06);
+  width: 100%;
+  max-width: 580px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-body.is-landing-view.is-weather-dark .student-landing-card {
-  background: rgba(255, 255, 255, 0.93);
-  border-color: rgba(255, 255, 255, 0.65);
-  box-shadow: 0 24px 56px -18px rgba(2, 6, 23, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.4);
+/* Full-bleed scenic backdrop */
+.landing-weather-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #79aad3 0%, #c8e1f5 52%, #f4efe6 100%);
+  transition: background 0.6s ease;
 }
 
+.landing-weather-backdrop[data-theme="sunny-day"] {
+  background: linear-gradient(180deg, #79aad3 0%, #bddaf2 50%, #f7efe2 100%);
+}
+
+.landing-weather-backdrop[data-theme="sunset"] {
+  background: linear-gradient(180deg, #8881a3 0%, #d8a399 48%, #f5cfa0 100%);
+}
+
+.landing-weather-backdrop[data-theme="clear-night"] {
+  background: linear-gradient(180deg, #171d34 0%, #1c3159 54%, #2d4c7c 100%);
+}
+
+.landing-weather-backdrop[data-theme="partly-cloudy-day"] {
+  background: linear-gradient(180deg, #5e97cf 0%, #b5d3ee 52%, #eaf1f6 100%);
+}
+
+.landing-weather-backdrop[data-theme="cloudy-day"] {
+  background: linear-gradient(180deg, #b4c2ca 0%, #d5dee4 54%, #edf0f2 100%);
+}
+
+.landing-weather-backdrop[data-theme="cloudy-night"] {
+  background: linear-gradient(180deg, #18273c 0%, #243652 56%, #314461 100%);
+}
+
+.landing-weather-backdrop[data-theme="fog"] {
+  background: linear-gradient(180deg, #cbd3db 0%, #e1e5ea 54%, #f2f1ed 100%);
+}
+
+.landing-weather-backdrop[data-theme="fog"].is-night {
+  background: linear-gradient(180deg, #3c4654 0%, #4b5769 58%, #5e6b7d 100%);
+}
+
+.landing-weather-backdrop[data-theme="rain"] {
+  background: linear-gradient(180deg, #728ca0 0%, #a5bac9 54%, #d3dee6 100%);
+}
+
+.landing-weather-backdrop[data-theme="rain"].is-night {
+  background: linear-gradient(180deg, #2a3b50 0%, #31455f 56%, #3e526c 100%);
+}
+
+.landing-weather-backdrop[data-theme="snow"] {
+  background: linear-gradient(180deg, #afbed0 0%, #d8e2ec 54%, #f1f4f8 100%);
+}
+
+.landing-weather-backdrop[data-theme="snow"].is-night {
+  background: linear-gradient(180deg, #263756 0%, #31476d 56%, #455e82 100%);
+}
+
+.landing-weather-backdrop[data-theme="thunder"] {
+  background: linear-gradient(180deg, #1a2741 0%, #263454 58%, #344365 100%);
+}
+
+.weather-scene-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity 0.55s ease, transform 0.8s ease;
+}
+
+.weather-scene-img.is-loaded {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.landing-weather-backdrop[data-theme="fog"].is-night .weather-scene-img {
+  filter: brightness(0.42) saturate(1.15) hue-rotate(8deg);
+}
+
+.weather-scene-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(15, 23, 42, 0.08) 0%,
+    rgba(15, 23, 42, 0.02) 44%,
+    rgba(15, 23, 42, 0.14) 100%
+  );
+  pointer-events: none;
+}
+
+body.is-landing-view.is-weather-dark .weather-scene-scrim {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 6, 23, 0.16) 0%,
+    rgba(2, 6, 23, 0.06) 44%,
+    rgba(2, 6, 23, 0.28) 100%
+  );
+}
+
+.weather-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Refined Frosted Weather Chip */
 .landing-weather-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  max-width: min(100%, 420px);
-  padding: 6px 14px;
+  gap: 7px;
+  max-width: min(100%, 380px);
+  padding: 7px 15px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #1e293b;
-  font-size: 0.78rem;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  color: #0f172a;
+  font-size: 0.82rem;
   font-weight: 600;
-  line-height: 1.25;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.28);
-  transition: transform 0.14s ease, background-color 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.16s ease, background-color 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
 }
 
 .landing-weather-pill:hover {
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.78);
   transform: translateY(-1px);
 }
 
@@ -7539,367 +7657,368 @@ body.is-landing-view.is-weather-dark .student-landing-card {
 }
 
 .landing-weather-pill.is-refreshing {
-  opacity: 0.75;
+  opacity: 0.72;
 }
 
 .landing-weather-icon {
-  font-size: 0.95rem;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
+  color: #334155;
+}
+
+.landing-weather-icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .landing-weather-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.landing-weather-sep {
+  opacity: 0.45;
+  font-weight: 700;
+}
+
+.landing-weather-temp {
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 body.is-landing-view.is-weather-dark .landing-weather-pill {
-  background: rgba(15, 23, 42, 0.56);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.42);
+  border-color: rgba(255, 255, 255, 0.24);
   color: #f8fafc;
-  box-shadow: 0 8px 22px -10px rgba(2, 6, 23, 0.62);
+  box-shadow: 0 12px 28px -12px rgba(2, 6, 23, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 body.is-landing-view.is-weather-dark .landing-weather-pill:hover {
-  background: rgba(15, 23, 42, 0.72);
+  background: rgba(15, 23, 42, 0.58);
+  border-color: rgba(255, 255, 255, 0.36);
 }
 
-.landing-weather-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background: linear-gradient(180deg, #b8e1ff 0%, #e4f2ff 54%, #fef9f1 100%);
-  transition: background 0.6s ease;
+body.is-landing-view.is-weather-dark .landing-weather-icon {
+  color: #e2e8f0;
 }
 
-/* Theme Sky Gradients */
-.landing-weather-backdrop[data-theme="sunny-day"] {
-  background: linear-gradient(180deg, #9ed5ff 0%, #d4ecff 48%, #fff8eb 100%);
+/* Floating Hero Identity (Tuny + Crisp Frosted Brand Pill) */
+body.is-landing-view .student-landing-mascot {
+  margin-bottom: 10px;
 }
 
-.landing-weather-backdrop[data-theme="sunset"] {
-  background: linear-gradient(180deg, #f9b89c 0%, #ffd4ba 45%, #fff2dc 100%);
+body.is-landing-view .student-landing-photo {
+  width: 98px;
+  border-radius: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 16px 34px -10px rgba(15, 23, 42, 0.36), 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
-.landing-weather-backdrop[data-theme="clear-night"] {
-  background: linear-gradient(180deg, #0b1733 0%, #152b57 54%, #254073 100%);
+body.is-landing-view.is-weather-dark .student-landing-photo {
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 20px 42px -12px rgba(2, 6, 23, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
-.landing-weather-backdrop[data-theme="partly-cloudy-day"] {
-  background: linear-gradient(180deg, #b5d4f2 0%, #dae8f6 54%, #f8fafc 100%);
-}
-
-.landing-weather-backdrop[data-theme="cloudy-day"] {
-  background: linear-gradient(180deg, #c2cdd9 0%, #dce3ea 56%, #f4f6f8 100%);
-}
-
-.landing-weather-backdrop[data-theme="cloudy-night"] {
-  background: linear-gradient(180deg, #121c33 0%, #22304d 58%, #324364 100%);
-}
-
-.landing-weather-backdrop[data-theme="fog"] {
-  background: linear-gradient(180deg, #cfd6de 0%, #e3e7ec 55%, #f5f6f8 100%);
-}
-
-.landing-weather-backdrop[data-theme="fog"].is-night {
-  background: linear-gradient(180deg, #1d2738 0%, #313f54 58%, #475569 100%);
-}
-
-.landing-weather-backdrop[data-theme="rain"] {
-  background: linear-gradient(180deg, #a7bfd6 0%, #cbd9e7 55%, #eaf0f6 100%);
-}
-
-.landing-weather-backdrop[data-theme="rain"].is-night {
-  background: linear-gradient(180deg, #122036 0%, #1e3350 56%, #2f4666 100%);
-}
-
-.landing-weather-backdrop[data-theme="snow"] {
-  background: linear-gradient(180deg, #cfe1f2 0%, #e8f1fa 54%, #ffffff 100%);
-}
-
-.landing-weather-backdrop[data-theme="snow"].is-night {
-  background: linear-gradient(180deg, #13233d 0%, #243b5e 56%, #3f5980 100%);
-}
-
-.landing-weather-backdrop[data-theme="thunder"] {
-  background: linear-gradient(180deg, #171b31 0%, #272d4d 58%, #3c4166 100%);
-}
-
-.weather-sky-glow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.22), transparent 58%);
-}
-
-.landing-weather-backdrop[data-theme="clear-night"] .weather-sky-glow,
-.landing-weather-backdrop[data-theme="cloudy-night"] .weather-sky-glow,
-.landing-weather-backdrop[data-theme="thunder"] .weather-sky-glow {
-  background: radial-gradient(circle at 50% 10%, rgba(147, 197, 253, 0.14), transparent 60%);
-}
-
-.weather-particles {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-/* Celestial Orbs */
-.weather-orb {
-  position: absolute;
-  border-radius: 50%;
-  will-change: transform, opacity;
-}
-
-.weather-orb.is-sun {
-  top: -36px;
-  right: -28px;
-  width: 190px;
-  height: 190px;
-  background: radial-gradient(
-    circle,
-    rgba(255, 247, 204, 0.95) 0%,
-    rgba(254, 215, 117, 0.55) 42%,
-    rgba(254, 215, 117, 0) 74%
-  );
-  animation: weatherPulse 9s ease-in-out infinite;
-}
-
-.weather-orb.is-sun.is-soft {
-  opacity: 0.72;
-  width: 165px;
-  height: 165px;
-}
-
-.weather-orb.is-sunset {
-  top: 6%;
-  left: 50%;
-  width: 340px;
-  height: 340px;
-  transform: translateX(-50%);
-  background: radial-gradient(
-    circle,
-    rgba(255, 232, 184, 0.85) 0%,
-    rgba(255, 173, 133, 0.42) 44%,
-    rgba(255, 173, 133, 0) 72%
-  );
-  animation: weatherHorizonGlow 10s ease-in-out infinite;
-}
-
-.weather-orb.is-moon {
-  top: 28px;
-  right: 26px;
-  width: 64px;
-  height: 64px;
-  background: transparent;
-  box-shadow: inset -18px -10px 0 0 #fef3c7, 0 0 36px rgba(254, 243, 199, 0.42);
-  transform: rotate(-18deg);
-  opacity: 0.95;
-}
-
-.weather-orb.is-moon.is-soft {
-  opacity: 0.48;
-  box-shadow: inset -16px -9px 0 0 #e2e8f0, 0 0 28px rgba(226, 232, 240, 0.25);
-}
-
-.weather-bokeh {
-  position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 72%);
-  animation: weatherFloat 11s ease-in-out infinite;
-}
-
-/* Stars */
-.weather-star {
-  position: absolute;
-  border-radius: 50%;
-  background: #fef9c3;
-  box-shadow: 0 0 8px rgba(254, 249, 195, 0.85);
-  animation: weatherTwinkle 3.6s ease-in-out infinite;
-}
-
-/* Clouds */
-.weather-cloud {
-  position: absolute;
-  left: -260px;
+body.is-landing-view .student-landing-brand {
+  align-items: center;
+  padding: 10px 20px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: 0 12px 26px rgba(148, 163, 184, 0.16);
-  filter: blur(2px);
-  will-change: transform;
-  animation: weatherCloudDrift linear infinite;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.34), inset 0 1px 0 #ffffff;
+  margin: 0 0 16px;
 }
 
-.weather-cloud::before,
-.weather-cloud::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  background: inherit;
+body.is-landing-view .student-landing-brand-logo {
+  height: 29px;
 }
 
-.weather-cloud::before {
-  width: 52%;
-  height: 118%;
-  top: -46%;
-  left: 16%;
+body.is-landing-view .student-landing-brand-text {
+  font-size: 1.06rem;
+  padding-bottom: 0;
+  transform: translateY(3px);
 }
 
-.weather-cloud::after {
-  width: 40%;
-  height: 92%;
-  top: -32%;
-  right: 18%;
+body.is-landing-view .student-landing-grid {
+  gap: 14px;
 }
 
-.weather-cloud.is-night {
-  background: rgba(148, 163, 184, 0.24);
-  box-shadow: 0 12px 26px rgba(2, 6, 23, 0.25);
+/* Adaptive Frosted-Glass Student Cards — Light Skies */
+body.is-landing-view .student-subject-card {
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border-width: 1px;
+  border-radius: 22px;
+  padding: 18px 16px;
 }
 
-/* Fog Mist */
-.weather-mist {
-  position: absolute;
-  left: -25%;
-  width: 150%;
-  height: 120px;
-  border-radius: 999px;
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 70%);
-  filter: blur(12px);
-  animation: weatherMistDrift ease-in-out infinite alternate;
+body.is-landing-view .student-subject-card.is-yuha {
+  background: linear-gradient(165deg, rgba(232, 245, 255, 0.72) 0%, rgba(255, 255, 255, 0.64) 100%);
+  border-color: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.weather-mist.is-night {
-  background: radial-gradient(ellipse at center, rgba(148, 163, 184, 0.24) 0%, rgba(148, 163, 184, 0) 70%);
+body.is-landing-view .student-subject-card.is-chana {
+  background: linear-gradient(165deg, rgba(255, 243, 230, 0.74) 0%, rgba(255, 255, 255, 0.64) 100%);
+  border-color: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-/* Rain */
-.weather-drop {
-  position: absolute;
-  top: -32px;
-  width: 2px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(148, 197, 255, 0), rgba(59, 130, 246, 0.65));
-  will-change: transform;
-  animation: weatherRainFall linear infinite;
+body.is-landing-view .subject-entry-btn {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 15px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1px 0 #ffffff;
+  transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
-.landing-weather-backdrop.is-night .weather-drop,
-.landing-weather-backdrop[data-theme="thunder"] .weather-drop {
-  background: linear-gradient(180deg, rgba(191, 219, 254, 0), rgba(191, 219, 254, 0.62));
-}
-
-/* Snow */
-.weather-flake {
-  position: absolute;
-  top: -16px;
-  border-radius: 50%;
+body.is-landing-view .subject-entry-btn:hover {
+  transform: translateY(-1px);
   background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.72);
-  will-change: transform;
-  animation: weatherSnowFall linear infinite;
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
 }
 
-/* Thunder Subtle Flash */
-.weather-flash {
-  position: absolute;
-  inset: 0;
-  background: rgba(224, 242, 254, 0.16);
-  opacity: 0;
-  animation: weatherThunderFlash 11s ease-in-out infinite;
+body.is-landing-view .subject-entry-btn:active {
+  transform: scale(0.985);
 }
 
-@keyframes weatherPulse {
-  0%, 100% { transform: scale(1); opacity: 0.92; }
-  50% { transform: scale(1.08); opacity: 1; }
+body.is-landing-view .subject-entry-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 1.15rem;
 }
 
-@keyframes weatherHorizonGlow {
-  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.85; }
-  50% { transform: translateX(-50%) scale(1.06); opacity: 1; }
+body.is-landing-view .subject-entry-btn.is-rewards {
+  background: linear-gradient(135deg, rgba(255, 252, 235, 0.9), rgba(254, 243, 199, 0.84));
+  border-color: rgba(245, 197, 94, 0.7);
 }
 
-@keyframes weatherFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
+body.is-landing-view .subject-entry-btn.is-rewards:hover,
+body.is-landing-view .subject-entry-btn.is-rewards:focus-visible {
+  background: linear-gradient(135deg, rgba(255, 254, 245, 0.96), rgba(253, 230, 138, 0.92));
+  border-color: rgba(217, 119, 6, 0.72);
 }
 
-@keyframes weatherTwinkle {
-  0%, 100% { opacity: 0.25; transform: scale(0.85); }
-  50% { opacity: 0.95; transform: scale(1.15); }
+/* Adaptive Frosted-Glass Student Cards — Dark / Night Skies */
+body.is-landing-view.is-weather-dark .student-subject-card.is-yuha {
+  background: linear-gradient(165deg, rgba(28, 62, 126, 0.44) 0%, rgba(12, 24, 52, 0.6) 100%);
+  border-color: rgba(147, 197, 253, 0.3);
+  box-shadow: 0 22px 46px -16px rgba(2, 6, 23, 0.64), inset 0 1px 0 rgba(191, 219, 254, 0.28);
 }
 
-@keyframes weatherCloudDrift {
-  from { transform: translateX(0); }
-  to { transform: translateX(calc(100vw + 540px)); }
+body.is-landing-view.is-weather-dark .student-subject-card.is-yuha .student-entry-badge {
+  background: rgba(96, 165, 250, 0.24);
+  color: #dbeafe;
+  border: 1px solid rgba(147, 197, 253, 0.22);
 }
 
-@keyframes weatherMistDrift {
-  from { transform: translateX(-6%); }
-  to { transform: translateX(6%); }
+body.is-landing-view.is-weather-dark .student-subject-card.is-yuha .student-entry-name {
+  color: #f8fafc;
 }
 
-@keyframes weatherRainFall {
-  from { transform: translate3d(0, 0, 0) rotate(12deg); }
-  to { transform: translate3d(-44px, calc(100dvh + 60px), 0) rotate(12deg); }
+body.is-landing-view.is-weather-dark .student-subject-card.is-chana {
+  background: linear-gradient(165deg, rgba(132, 62, 34, 0.42) 0%, rgba(42, 20, 24, 0.6) 100%);
+  border-color: rgba(253, 186, 116, 0.3);
+  box-shadow: 0 22px 46px -16px rgba(2, 6, 23, 0.64), inset 0 1px 0 rgba(254, 215, 170, 0.26);
 }
 
-@keyframes weatherSnowFall {
-  0% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(var(--flake-drift, 14px), 52dvh, 0); }
-  100% { transform: translate3d(calc(var(--flake-drift, 14px) * -0.4), calc(100dvh + 32px), 0); }
+body.is-landing-view.is-weather-dark .student-subject-card.is-chana .student-entry-badge {
+  background: rgba(251, 146, 60, 0.24);
+  color: #ffedd5;
+  border: 1px solid rgba(253, 186, 116, 0.22);
 }
 
-@keyframes weatherThunderFlash {
-  0%, 88%, 94%, 100% { opacity: 0; }
-  90% { opacity: 0.7; }
-  92% { opacity: 0.15; }
-  93% { opacity: 0.55; }
+body.is-landing-view.is-weather-dark .student-subject-card.is-chana .student-entry-name {
+  color: #fff7ed;
 }
 
+body.is-landing-view.is-weather-dark .subject-entry-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  box-shadow: 0 4px 14px -6px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-btn:hover,
+body.is-landing-view.is-weather-dark .subject-entry-btn:focus-visible {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow: 0 10px 22px -8px rgba(2, 6, 23, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-icon {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-title {
+  color: #f8fafc;
+}
+
+body.is-landing-view.is-weather-dark .student-subject-card.is-yuha .subject-entry-arrow {
+  color: #93c5fd;
+}
+
+body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-entry-arrow {
+  color: #fdba74;
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-rewards {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.24), rgba(217, 119, 6, 0.18));
+  border-color: rgba(252, 211, 77, 0.44);
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-rewards:hover,
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-rewards:focus-visible {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.34), rgba(217, 119, 6, 0.26));
+  border-color: rgba(253, 224, 71, 0.62);
+}
+
+body.is-landing-view.is-weather-dark .landing-reward-stars {
+  background: rgba(254, 243, 199, 0.2);
+  border-color: rgba(253, 224, 71, 0.46);
+  color: #fde68a;
+}
+
+body.is-landing-view.is-weather-dark .student-subject-card.is-yuha .subject-entry-btn.is-rewards .subject-entry-arrow,
+body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-entry-btn.is-rewards .subject-entry-arrow {
+  color: #fcd34d;
+}
+
+/* Responsive 1-Screen Mobile Fit */
 @media (max-width: 640px) {
   body.is-landing-view .app-shell {
-    padding: 12px 12px 18px;
+    padding: 10px 12px 14px;
   }
 
   body.is-landing-view .student-landing {
-    gap: 8px;
-    min-height: calc(100dvh - 30px);
+    gap: 10px;
   }
 
   .landing-weather-pill {
-    font-size: 0.74rem;
-    padding: 5px 12px;
+    font-size: 0.78rem;
+    padding: 6px 13px;
+    gap: 6px;
   }
 
-  .weather-orb.is-moon {
-    top: 18px;
-    right: 18px;
-    width: 48px;
-    height: 48px;
-    box-shadow: inset -14px -8px 0 0 #fef3c7, 0 0 26px rgba(254, 243, 199, 0.38);
+  body.is-landing-view .student-landing-mascot {
+    margin-bottom: 8px;
   }
 
-  .weather-orb.is-sun {
-    width: 148px;
-    height: 148px;
+  body.is-landing-view .student-landing-photo {
+    width: 80px;
+    border-radius: 16px;
+  }
+
+  body.is-landing-view .student-landing-brand {
+    padding: 9px 17px;
+    gap: 6px;
+    margin: 0 0 12px;
+  }
+
+  body.is-landing-view .student-landing-brand-logo {
+    height: 24px;
+  }
+
+  body.is-landing-view .student-landing-brand-text {
+    font-size: 0.94rem;
+    transform: translateY(2.5px);
+  }
+
+  body.is-landing-view .student-landing-grid {
+    gap: 10px;
+  }
+
+  body.is-landing-view .student-subject-card {
+    padding: 13px 10px;
+    gap: 9px;
+    border-radius: 18px;
+  }
+
+  body.is-landing-view .subject-entry-btn {
+    padding: 10px 9px;
+    gap: 7px;
+    border-radius: 13px;
+  }
+
+  body.is-landing-view .subject-entry-icon {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    font-size: 1.05rem;
+  }
+
+  body.is-landing-view .subject-entry-btn.is-rewards {
+    padding: 10px 8px;
+    gap: 5px;
+  }
+}
+
+@media (max-height: 700px) {
+  body.is-landing-view .app-shell {
+    padding: 8px 12px 10px;
+  }
+
+  body.is-landing-view .student-landing {
+    gap: 7px;
+  }
+
+  body.is-landing-view .student-landing-mascot {
+    margin-bottom: 6px;
+  }
+
+  body.is-landing-view .student-landing-photo {
+    width: 68px;
+    border-radius: 14px;
+  }
+
+  body.is-landing-view .student-landing-brand {
+    padding: 7px 15px;
+    margin: 0 0 9px;
+  }
+
+  body.is-landing-view .student-landing-brand-logo {
+    height: 21px;
+  }
+
+  body.is-landing-view .student-landing-brand-text {
+    font-size: 0.88rem;
+    transform: translateY(2px);
+  }
+
+  body.is-landing-view .student-subject-card {
+    padding: 11px 9px;
+    gap: 7px;
+  }
+
+  body.is-landing-view .subject-entry-list {
+    gap: 6px;
+  }
+
+  body.is-landing-view .subject-entry-btn {
+    padding: 8px 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-weather-backdrop *,
-  .landing-weather-backdrop *::before,
-  .landing-weather-backdrop *::after {
-    animation: none !important;
+  .weather-scene-img {
+    transition: opacity 0.2s ease;
+    transform: none;
   }
 }
-
-
-
-
-
-
-
-

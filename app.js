@@ -49,7 +49,7 @@ import {
   createSpellingSession,
   renderSpellingTrainer
 } from "./spelling-trainer.js?v=49";
-import { initLandingWeather } from "./landing-weather.js?v=52";
+import { initLandingWeather } from "./landing-weather.js?v=53";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
