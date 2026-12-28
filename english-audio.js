@@ -207,8 +207,9 @@ function armPlaybackSessionKeepAlive(durationMs = PLAYBACK_KEEPALIVE_MS) {
 }
 
 export function markIosAudioRouteDirty() {
+  clearMicRecoveryTimer();
   audioRouteDirty = true;
-  stopPlaybackSessionKeepAlive();
+  stopPlaybackSessionKeepAlive({ close: true });
 }
 
 export function recoverIosAudioAfterMic() {

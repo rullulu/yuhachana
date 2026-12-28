@@ -29,7 +29,7 @@ import {
   evaluateSpokenEnglish,
   startEnglishRecognition,
   stopEnglishRecognition
-} from "./speech-practice.js?v=50";
+} from "./speech-practice.js?v=55";
 import {
   supportsAudioPlayback,
   setIosAudioSessionType,
@@ -40,7 +40,7 @@ import {
   primeSilentAudioForSpeechFallback,
   getEnglishAudioProgress,
   prefetchEnglishAudio
-} from "./english-audio.js?v=54";
+} from "./english-audio.js?v=55";
 import {
   createRewardsController,
   getLocalChildRewardSummary,
@@ -2122,7 +2122,7 @@ function stopSpeech(options = {}) {
     pendingSpeakTimer = null;
   }
   stopEnglishAudio({ releaseForMic: Boolean(options.releaseForMic) });
-  stopEnglishRecognition();
+  stopEnglishRecognition({ skipAudioRecovery: Boolean(options.releaseForMic) });
   activeUtterance = null;
   if (supportsTTS && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
     window.speechSynthesis.cancel();
@@ -2486,7 +2486,11 @@ function isExamConfigPassed(examConfig) {
   if (!examConfig) return false;
   const passPct = examConfig.passPct || FINAL_EXAM_PASS_PCT;
   const examSummary = state.quizResults[examConfig.examId];
-  if (examSummary && examSummary.total > 0) {
+  const hasCompletedSummary =
+    examSummary &&
+    examSummary.total > 0 &&
+    (Number(examSummary.attempts || 0) > 0 || !examSummary.inProgress);
+  if (hasCompletedSummary) {
     const pct = Math.round((examSummary.bestScore / examSummary.total) * 100);
     if (pct >= passPct) return true;
   }
@@ -6542,7 +6546,7 @@ function renderExamPanel() {
       const nextRecord = {
         lastScore: exam.score,
         total,
-        bestScore: Math.max(prevBest, exam.score),
+        bestScore: prevBest,
         attempts: prevAttempts,
         inProgress: true,
         answered: answeredCount,
@@ -6559,6 +6563,7 @@ function renderExamPanel() {
         : Boolean(
             prev &&
               prev.total > 0 &&
+              (Number(prev.attempts || 0) > 0 || !prev.inProgress) &&
               Math.round((prev.bestScore / prev.total) * 100) >= entryPassPct
           );
       const wasCoursePassedBefore = isCoursePassed(activeCourse);

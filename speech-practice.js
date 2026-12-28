@@ -3,7 +3,7 @@ import {
   setIosAudioSessionType,
   markIosAudioRouteDirty,
   recoverIosAudioAfterMic
-} from "./english-audio.js?v=50";
+} from "./english-audio.js?v=55";
 
 const SpeechRecognitionCtor =
   typeof window !== "undefined"
@@ -262,7 +262,7 @@ export function evaluateSpokenEnglish(transcripts, targetText) {
   return best;
 }
 
-export function stopEnglishRecognition() {
+export function stopEnglishRecognition({ skipAudioRecovery = false } = {}) {
   if (!activeRecognition) return;
   const rec = activeRecognition;
   activeRecognition = null;
@@ -274,7 +274,9 @@ export function stopEnglishRecognition() {
   } catch {
     // ignore abort errors
   } finally {
-    recoverIosAudioAfterMic();
+    if (!skipAudioRecovery) {
+      recoverIosAudioAfterMic();
+    }
   }
 }
 
@@ -304,7 +306,7 @@ export function startEnglishRecognition({ onInterim, onResult, onError, onEnd } 
     return false;
   }
 
-  stopEnglishRecognition();
+  stopEnglishRecognition({ skipAudioRecovery: true });
 
   const rec = new SpeechRecognitionCtor();
   rec.lang = "en-US";
@@ -354,8 +356,8 @@ export function startEnglishRecognition({ onInterim, onResult, onError, onEnd } 
   rec.onend = () => {
     if (activeRecognition === rec) {
       activeRecognition = null;
+      recoverIosAudioAfterMic();
     }
-    recoverIosAudioAfterMic();
     // iOS Safari sometimes ends without setting isFinal on short words; deliver latest interim if present
     if (!deliveredFinal && latestTranscripts.length && onResult) {
       deliveredFinal = true;
