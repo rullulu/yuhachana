@@ -8022,3 +8022,538 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
     transform: none;
   }
 }
+
+/* ==========================================================================
+   Tuny Pronunciation Mascot Animation (Flashcard Front/Back + List Coach)
+   ========================================================================== */
+
+.card-visual-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.card-visual-stage .card-scene-frame {
+  flex: 0 1 auto;
+}
+
+.tuny-speaker-stage {
+  --tuny-size: 98px;
+  --tuny-energy: 0;
+  --tuny-tilt: 0deg;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--tuny-size) + 8px);
+  padding: 2px 0 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.tuny-speaker-stage:focus-visible {
+  outline: none;
+}
+
+.tuny-speaker-stage:focus-visible .tuny-avatar-viewport {
+  outline: 3px solid var(--unit-accent);
+  outline-offset: 3px;
+}
+
+.tuny-speaker-stage.is-card-front {
+  --tuny-size: 104px;
+}
+
+.tuny-speaker-stage.is-card-back {
+  --tuny-size: 66px;
+  padding-bottom: 10px;
+}
+
+.tuny-speaker-stage.is-list-coach {
+  --tuny-size: 74px;
+  padding-bottom: 10px;
+}
+
+.tuny-avatar-viewport {
+  position: relative;
+  z-index: 2;
+  width: var(--tuny-size);
+  height: var(--tuny-size);
+  border-radius: 50%;
+  overflow: hidden;
+  background: #dff0ff;
+  border: 3px solid #ffffff;
+  box-shadow:
+    0 10px 22px -12px hsla(212, 55%, 24%, 0.38),
+    0 0 0 1.5px hsla(206, 78%, 48%, 0.24);
+  transform-origin: 50% 82%;
+  animation: tunyIdleFloat 3.6s ease-in-out infinite;
+  transition: box-shadow 180ms ease, border-color 180ms ease, transform 90ms linear;
+}
+
+.tuny-speaker-stage:hover .tuny-avatar-viewport {
+  border-color: #ffffff;
+  box-shadow:
+    0 14px 26px -12px hsla(206, 78%, 36%, 0.44),
+    0 0 0 2.5px var(--unit-accent);
+}
+
+.tuny-speaker-stage:active .tuny-avatar-viewport {
+  transform: scale(0.95);
+}
+
+.tuny-sprite-img {
+  display: block;
+  width: 500%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transform: translate3d(0%, 0, 0);
+  will-change: transform;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tuny-sprite-img[data-frame="1"] {
+  transform: translate3d(-20%, 0, 0);
+}
+
+.tuny-sprite-img[data-frame="2"] {
+  transform: translate3d(-40%, 0, 0);
+}
+
+.tuny-sprite-img[data-frame="3"] {
+  transform: translate3d(-60%, 0, 0);
+}
+
+.tuny-sprite-img[data-frame="4"] {
+  transform: translate3d(-80%, 0, 0);
+}
+
+/* Speaking live motion */
+.tuny-speaker-stage.is-speaking .tuny-avatar-viewport {
+  animation: none;
+  transform:
+    translateY(calc(var(--tuny-energy, 0) * -4.5px))
+    scale(calc(1 + var(--tuny-energy, 0) * 0.048))
+    rotate(var(--tuny-tilt, 0deg));
+  box-shadow:
+    0 12px 26px -10px hsla(206, 85%, 42%, 0.52),
+    0 0 0 2.5px var(--unit-accent);
+}
+
+/* Listening (follow-along mic active) */
+.tuny-speaker-stage.is-listening .tuny-avatar-viewport {
+  animation: tunyListenTilt 1.6s ease-in-out infinite;
+  box-shadow:
+    0 12px 24px -10px hsla(172, 74%, 34%, 0.48),
+    0 0 0 2.5px #0d9488;
+}
+
+/* Celebrating (speech matched / card mastered) */
+.tuny-speaker-stage.is-celebrating .tuny-avatar-viewport {
+  animation: tunyCelebrateHop 0.72s cubic-bezier(0.22, 1, 0.36, 1) 2;
+  box-shadow:
+    0 14px 28px -10px hsla(38, 92%, 44%, 0.55),
+    0 0 0 2.5px #f59e0b;
+}
+
+/* Expanding soundwave rings */
+.tuny-wave-rings {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: var(--tuny-size);
+  height: var(--tuny-size);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tuny-wave-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid var(--unit-accent);
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.tuny-speaker-stage.is-speaking .tuny-wave-ring.r1 {
+  animation: tunyWavePulse 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-wave-ring.r2 {
+  animation: tunyWavePulse 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.58s infinite;
+}
+
+.tuny-speaker-stage.is-listening .tuny-wave-ring {
+  border-color: #0d9488;
+}
+
+.tuny-speaker-stage.is-listening .tuny-wave-ring.r1 {
+  animation: tunyWavePulse 1.6s ease-out infinite;
+}
+
+.tuny-speaker-stage.is-celebrating .tuny-wave-ring {
+  border-color: #f59e0b;
+}
+
+.tuny-speaker-stage.is-celebrating .tuny-wave-ring.r1 {
+  animation: tunyWavePulse 0.9s ease-out infinite;
+}
+
+/* Floating musical notes */
+.tuny-sound-notes {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.tuny-note {
+  position: absolute;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--unit-accent);
+  opacity: 0;
+  text-shadow: 0 2px 6px rgba(255, 255, 255, 0.95);
+}
+
+.tuny-note.n1 {
+  right: 8px;
+  top: 6px;
+}
+
+.tuny-note.n2 {
+  right: -2px;
+  top: 14px;
+  font-size: 0.8rem;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-note.n1 {
+  animation: tunyNoteFloat 1.25s ease-out infinite;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-note.n2 {
+  animation: tunyNoteFloat 1.25s ease-out 0.55s infinite;
+}
+
+/* Mini equalizer dots on flashcard front */
+.tuny-mini-eq {
+  position: absolute;
+  top: 8px;
+  left: -2px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 16px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid hsla(206, 78%, 48%, 0.28);
+  box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.25);
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 160ms ease, transform 160ms ease;
+  pointer-events: none;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-mini-eq {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tuny-speaker-stage.is-celebrating .tuny-mini-eq {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.tuny-mini-eq i {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--unit-accent);
+}
+
+.tuny-speaker-stage.is-speaking .tuny-mini-eq i:nth-child(1) {
+  animation: tunyEqBar 0.56s ease-in-out infinite;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-mini-eq i:nth-child(2) {
+  animation: tunyEqBar 0.48s ease-in-out 0.14s infinite;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-mini-eq i:nth-child(3) {
+  animation: tunyEqBar 0.62s ease-in-out 0.26s infinite;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-mini-eq i:nth-child(4) {
+  animation: tunyEqBar 0.52s ease-in-out 0.08s infinite;
+}
+
+/* Crisp overlapping micro badge */
+.tuny-stage-badge {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid hsla(206, 78%, 48%, 0.3);
+  color: var(--unit-accent-ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.18);
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.tuny-speaker-stage.is-speaking .tuny-stage-badge {
+  background: var(--unit-accent);
+  border-color: var(--unit-accent);
+  color: #ffffff;
+}
+
+.tuny-speaker-stage.is-listening .tuny-stage-badge {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #ffffff;
+}
+
+.tuny-speaker-stage.is-celebrating .tuny-stage-badge {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #ffffff;
+}
+
+.tuny-speaker-stage.is-card-back .tuny-stage-badge {
+  font-size: 0.66rem;
+  padding: 1.5px 7px;
+}
+
+/* Sticky Tuny Coach Bar at Top of List Panel */
+.tuny-list-coach-bar {
+  position: sticky;
+  top: 8px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-line);
+  box-shadow: 0 8px 20px -14px rgba(15, 23, 42, 0.28);
+}
+
+.tuny-list-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 9px 13px;
+  border-radius: 13px;
+  background: var(--bg-paper);
+  border: 1px solid var(--border-line);
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.tuny-list-bubble::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-left: 1px solid var(--border-line);
+  border-bottom: 1px solid var(--border-line);
+  transform: translateY(-50%) rotate(45deg);
+  transition: border-color 180ms ease;
+}
+
+.tuny-list-bubble.is-speaking {
+  background: var(--unit-accent-soft);
+  border-color: var(--unit-accent);
+  box-shadow: 0 6px 16px -10px hsla(206, 78%, 42%, 0.35);
+}
+
+.tuny-list-bubble.is-speaking::before {
+  border-color: var(--unit-accent);
+}
+
+.tuny-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+
+.tuny-bubble-name {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.tuny-bubble-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--unit-accent);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.tuny-bubble-text {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.tuny-list-bubble.is-speaking .tuny-bubble-text {
+  font-family: var(--font-en);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--unit-accent-ink);
+}
+
+@keyframes tunyIdleFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.012); }
+}
+
+@keyframes tunyListenTilt {
+  0%, 100% { transform: rotate(-4deg) scale(1.02); }
+  50% { transform: rotate(3deg) scale(1.03); }
+}
+
+@keyframes tunyCelebrateHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  38% { transform: translateY(-9px) scale(1.07); }
+  70% { transform: translateY(-2px) scale(0.98); }
+}
+
+@keyframes tunyWavePulse {
+  0% { opacity: 0.68; transform: scale(0.98); }
+  100% { opacity: 0; transform: scale(1.36); }
+}
+
+@keyframes tunyNoteFloat {
+  0% { opacity: 0; transform: translate(0, 6px) scale(0.75); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translate(10px, -16px) scale(1.1); }
+}
+
+@keyframes tunyEqBar {
+  0%, 100% { height: 3px; }
+  50% { height: 10px; }
+}
+
+@media (max-width: 640px) {
+  .card-visual-stage {
+    gap: 12px;
+  }
+
+  .card-visual-stage .card-scene-frame {
+    width: min(56vw, 182px);
+  }
+
+  .flashcard.is-image-training .card-visual-stage .card-scene-frame {
+    width: min(58vw, 198px);
+  }
+
+  .tuny-speaker-stage.is-card-front {
+    --tuny-size: 86px;
+    padding-bottom: 10px;
+  }
+
+  /* Clean 2-row back header on mobile so titles never squeeze or push tip off-card */
+  .card-back-head {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 14px;
+  }
+
+  .card-scene-back-thumb {
+    grid-column: 1;
+    grid-row: 1;
+    width: 96px;
+  }
+
+  .tuny-speaker-stage.is-card-back {
+    grid-column: 2;
+    grid-row: 1;
+    --tuny-size: 58px;
+    padding-bottom: 9px;
+  }
+
+  .card-back-titles {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    text-align: center;
+  }
+
+  .card-pattern-hint.is-back {
+    justify-content: center;
+  }
+
+  .tuny-list-coach-bar {
+    gap: 10px;
+    padding: 8px 11px;
+    top: 6px;
+  }
+
+  .tuny-speaker-stage.is-list-coach {
+    --tuny-size: 56px;
+    padding-bottom: 8px;
+  }
+
+  .tuny-list-bubble {
+    padding: 7px 10px;
+  }
+
+  .tuny-bubble-text {
+    font-size: 0.82rem;
+  }
+
+  .tuny-list-bubble.is-speaking .tuny-bubble-text {
+    font-size: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuny-avatar-viewport,
+  .tuny-wave-ring,
+  .tuny-note,
+  .tuny-mini-eq i {
+    animation: none !important;
+  }
+}
+

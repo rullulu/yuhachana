@@ -38,8 +38,9 @@ import {
   playEnglishAudio,
   stopEnglishAudio,
   primeSilentAudioForSpeechFallback,
+  getEnglishAudioProgress,
   prefetchEnglishAudio
-} from "./english-audio.js?v=50";
+} from "./english-audio.js?v=54";
 import {
   createRewardsController,
   getLocalChildRewardSummary,
@@ -50,6 +51,7 @@ import {
   renderSpellingTrainer
 } from "./spelling-trainer.js?v=49";
 import { initLandingWeather } from "./landing-weather.js?v=53";
+import { createTunyMascotController } from "./tuny-mascot.js?v=54";
 
 const ACTIVE_STUDENT_STORAGE_KEY = "yuhachana_active_student_v1";
 const POLL_INTERVAL_MS = 8000;
@@ -874,6 +876,7 @@ const els = {
   btnPracticeSpeakFront: document.getElementById("btn-practice-speak-front"),
   cardSpeechFeedback: document.getElementById("card-speech-feedback"),
   cardHintFront: document.getElementById("card-hint-front"),
+  tunyStageFront: document.getElementById("tuny-stage-front"),
   cardTypeBack: document.getElementById("card-type-back"),
   btnSpeakBackWord: document.getElementById("btn-speak-back-word"),
   cardSceneBackThumb: document.getElementById("card-scene-back-thumb"),
@@ -882,6 +885,7 @@ const els = {
   cardEnglishBack: document.getElementById("card-english-back"),
   cardIpaBack: document.getElementById("card-ipa-back"),
   cardKoreanBack: document.getElementById("card-korean-back"),
+  tunyStageBack: document.getElementById("tuny-stage-back"),
   btnSpeakExample: document.getElementById("btn-speak-example"),
   cardExampleEn: document.getElementById("card-example-en"),
   cardExampleKo: document.getElementById("card-example-ko"),
@@ -891,6 +895,8 @@ const els = {
   btnNextCard: document.getElementById("btn-next-card"),
   btnMarkReview: document.getElementById("btn-mark-review"),
   btnMarkMastered: document.getElementById("btn-mark-mastered"),
+  tunyStageList: document.getElementById("tuny-stage-list"),
+  tunyListBubble: document.getElementById("tuny-list-bubble"),
   btnAutoplay: document.getElementById("btn-autoplay"),
   autoplayLabel: document.getElementById("autoplay-label"),
   toggleRepeat: document.getElementById("toggle-repeat"),
@@ -2037,7 +2043,25 @@ if (!supportsPronunciation && els.ttsNotice) {
   els.ttsNotice.hidden = false;
 }
 
-function setSpeakingHighlight(targetId) {
+const tunyMascot = createTunyMascotController({
+  frontEl: els.tunyStageFront,
+  backEl: els.tunyStageBack,
+  listEl: els.tunyStageList,
+  listBubbleEl: els.tunyListBubble,
+  getAudioProgress: getEnglishAudioProgress
+});
+
+let lastListSpoken = null;
+
+function syncTunyAmbient() {
+  const active =
+    !state.showLanding &&
+    !isNativeStudySubject() &&
+    (state.activeMode === "flashcards" || state.activeMode === "list");
+  tunyMascot.setAmbientActive(active);
+}
+
+function setSpeakingHighlight(targetId, spokenText = "") {
   state.speakingTargetId = targetId;
   els.btnSpeakFront.classList.toggle("is-speaking", targetId === "card-front");
   els.btnSpeakBackWord.classList.toggle("is-speaking", targetId === "card-back-word");
@@ -2049,6 +2073,19 @@ function setSpeakingHighlight(targetId) {
   document.querySelectorAll("[data-row-id]").forEach((row) => {
     row.classList.toggle("is-speaking-row", `row-${row.dataset.rowId}` === targetId);
   });
+
+  if (targetId && !isNativeStudySubject()) {
+    if (spokenText && (targetId.startsWith("row-") || targetId.startsWith("ex-"))) {
+      lastListSpoken = { text: spokenText, targetId };
+    }
+    tunyMascot.startSpeaking({
+      targetId,
+      text: spokenText,
+      rate: state.rate || 1
+    });
+  } else {
+    tunyMascot.stopSpeaking();
+  }
 }
 
 let audioWarmupCtx = null;
@@ -2128,7 +2165,7 @@ function speakViaSpeechSynthesis(cleanedText, targetId, expectedToken, useKorean
     utterance.rate = effectiveRate;
     utterance.pitch = 1;
 
-    setSpeakingHighlight(targetId);
+    setSpeakingHighlight(targetId, cleanedText);
 
     let finished = false;
     const finish = () => {
@@ -2185,7 +2222,7 @@ function speakOnce(text, targetId, token, options = {}) {
   const expectedToken = token !== undefined ? token : state.autoplayToken;
 
   if (!useKorean && hasPrebuiltEnglishAudio(cleanedText)) {
-    setSpeakingHighlight(targetId);
+    setSpeakingHighlight(targetId, cleanedText);
     // Start <audio>.play() synchronously inside the tap gesture chain (bypasses iPhone silent switch)
     return playEnglishAudio(cleanedText, { rate: state.rate || 1 }).then((played) => {
       if (expectedToken !== state.autoplayToken) return;
@@ -7594,6 +7631,7 @@ function selectStudent(studentId) {
   const nextStudent = STUDENTS[studentId];
   if (!nextStudent || state.activeStudentId === nextStudent.id) return;
   stopSpeech();
+  lastListSpoken = null;
   closeRealtimeStream();
 
   state.activeStudentId = nextStudent.id;
@@ -7639,6 +7677,7 @@ function selectStudent(studentId) {
   resetCardOrderForLesson(false);
   rewardsController.setStudent(nextStudent, { connect: Boolean(getActiveSyncUrl()) });
   renderAll();
+  syncTunyAmbient();
 
   if (getActiveSyncUrl()) {
     fetchRemoteSnapshot({ mergeIfRemoteEmpty: true, silent: false }).then(() => {
@@ -7653,6 +7692,7 @@ function selectLevel(levelId) {
   if (!course || state.activeLevelId === course.id) return;
   if (!isCourseUnlocked(course, courses)) return;
   stopSpeech();
+  lastListSpoken = null;
   state.activeLevelId = course.id;
   state.activeLessonId = course.lessons[0].id;
   state.activeExamId = null;
@@ -7668,6 +7708,7 @@ function selectLevel(levelId) {
   resetCardOrderForLesson(false);
   saveState();
   renderAll();
+  syncTunyAmbient();
 }
 
 function setCardStudyMode(mode) {
@@ -7687,6 +7728,7 @@ function selectLesson(lessonId) {
   if (!targetLesson || !isLessonUnlocked(targetLesson, activeCourse)) return;
 
   stopSpeech();
+  lastListSpoken = null;
   state.activeLessonId = lessonId;
   state.filter = "all";
   state.sentences = null;
@@ -7699,6 +7741,7 @@ function selectLesson(lessonId) {
   resetCardOrderForLesson(false);
   saveState();
   renderAll();
+  syncTunyAmbient();
 }
 
 function switchMode(mode) {
@@ -7740,6 +7783,7 @@ function switchMode(mode) {
   } else if (mode === "records") {
     renderRecordsPanel();
   }
+  syncTunyAmbient();
 }
 
 function flipFlashcard() {
@@ -7756,6 +7800,7 @@ function moveCard(delta) {
   const nextIndex = state.cardIndex + delta;
   if (nextIndex < 0 || nextIndex >= cards.length) return;
   stopSpeech();
+  tunyMascot.setListening(false);
   state.cardIndex = nextIndex;
   state.isFlipped = false;
   renderFlashcards();
@@ -7803,6 +7848,7 @@ function markCurrentCard(status) {
   const item = cards[state.cardIndex];
   if (!item) return;
 
+  let newlyMastered = false;
   const patch = {};
   if (status === "mastered") {
     if (state.masteredSet.has(item.id)) {
@@ -7810,6 +7856,7 @@ function markCurrentCard(status) {
       patch[`mastered/${item.id}`] = null;
       patch[`review/${item.id}`] = null;
     } else {
+      newlyMastered = true;
       state.masteredSet.add(item.id);
       state.reviewSet.delete(item.id);
       patch[`mastered/${item.id}`] = true;
@@ -7833,6 +7880,9 @@ function markCurrentCard(status) {
   renderUnitBanner();
   renderFlashcards();
   renderListPanel();
+  if (newlyMastered && !isNativeStudySubject()) {
+    tunyMascot.celebrate(state.isFlipped ? "back" : "front", 1500);
+  }
   sendFirebasePatch(patch);
 }
 
@@ -8140,6 +8190,30 @@ els.btnSpeakFront.addEventListener("click", (event) => {
   if (item) speakSingle(item.en, "card-front");
 });
 
+els.tunyStageFront?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const item = getOrderedCards()[state.cardIndex];
+  if (item) speakSingle(item.en, "card-front");
+});
+
+els.tunyStageBack?.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const item = getOrderedCards()[state.cardIndex];
+  if (item) speakSingle(item.en, "card-back-word");
+});
+
+els.tunyStageList?.addEventListener("click", () => {
+  if (state.isAutoplaying) {
+    stopSpeech();
+    return;
+  }
+  if (lastListSpoken && lastListSpoken.text) {
+    speakSingle(lastListSpoken.text, lastListSpoken.targetId);
+    return;
+  }
+  startAutoplay();
+});
+
 if (els.btnPracticeSpeakFront) {
   els.btnPracticeSpeakFront.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -8154,12 +8228,14 @@ if (els.btnPracticeSpeakFront) {
     if (btn.classList.contains("is-listening")) {
       stopEnglishRecognition();
       btn.classList.remove("is-listening");
+      tunyMascot.setListening(false);
       if (labelSpan) labelSpan.textContent = "따라 말하기";
       return;
     }
 
     stopSpeech({ releaseForMic: true });
     btn.classList.add("is-listening");
+    tunyMascot.setListening(true);
     if (labelSpan) labelSpan.textContent = "듣는 중...";
     if (fb) {
       fb.hidden = false;
@@ -8176,6 +8252,7 @@ if (els.btnPracticeSpeakFront) {
       },
       onResult: (transcripts) => {
         btn.classList.remove("is-listening");
+        tunyMascot.setListening(false);
         if (labelSpan) labelSpan.textContent = "따라 말하기";
         const res = evaluateSpokenEnglish(transcripts, item.en);
         if (fb) {
@@ -8183,6 +8260,7 @@ if (els.btnPracticeSpeakFront) {
           if (res.matched) {
             fb.className = "card-speech-feedback is-ok";
             fb.textContent = `✅ 잘 말했어요! ("${res.transcript}")`;
+            tunyMascot.celebrate("front", 2200);
           } else {
             fb.className = "card-speech-feedback is-retry";
             fb.textContent = `🔄 들은 말: "${res.transcript}" — 다시 말해 보세요!`;
@@ -8191,6 +8269,7 @@ if (els.btnPracticeSpeakFront) {
       },
       onError: (msg) => {
         btn.classList.remove("is-listening");
+        tunyMascot.setListening(false);
         if (labelSpan) labelSpan.textContent = "따라 말하기";
         if (fb) {
           fb.hidden = false;
@@ -8200,12 +8279,14 @@ if (els.btnPracticeSpeakFront) {
       },
       onEnd: () => {
         btn.classList.remove("is-listening");
+        tunyMascot.setListening(false);
         if (labelSpan) labelSpan.textContent = "따라 말하기";
       }
     });
 
     if (!started) {
       btn.classList.remove("is-listening");
+      tunyMascot.setListening(false);
       if (labelSpan) labelSpan.textContent = "따라 말하기";
     }
   });
@@ -8337,6 +8418,7 @@ function syncLandingVisibility() {
     els.appWorkspace.hidden = state.showLanding;
   }
   landingWeather.setActive(state.showLanding);
+  syncTunyAmbient();
   if (state.showLanding) {
     document.title = "한신휴플러스 공부방";
   } else {

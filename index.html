@@ -20,7 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=53" />
+  <link rel="stylesheet" href="./styles.css?v=54" />
 </head>
 <body>
   <div id="landing-weather-backdrop" class="landing-weather-backdrop" aria-hidden="true" hidden>
@@ -409,7 +409,38 @@
                 </div>
 
                 <div class="card-center-front">
-                  <div class="card-scene-frame" id="card-scene-front"></div>
+                  <div class="card-visual-stage">
+                    <div class="card-scene-frame" id="card-scene-front"></div>
+                    <button
+                      type="button"
+                      class="tuny-speaker-stage is-card-front"
+                      id="tuny-stage-front"
+                      aria-label="튜니 눌러서 영어 발음 듣기"
+                      title="튜니를 눌러도 발음을 들을 수 있어요"
+                    >
+                      <span class="tuny-wave-rings" aria-hidden="true">
+                        <span class="tuny-wave-ring r1"></span>
+                        <span class="tuny-wave-ring r2"></span>
+                      </span>
+                      <span class="tuny-avatar-viewport" aria-hidden="true">
+                        <img
+                          src="./assets/tuny-sprite.webp?v=54"
+                          alt=""
+                          class="tuny-sprite-img"
+                          data-frame="0"
+                          decoding="async"
+                        />
+                      </span>
+                      <span class="tuny-sound-notes" aria-hidden="true">
+                        <span class="tuny-note n1">♪</span>
+                        <span class="tuny-note n2">♫</span>
+                      </span>
+                      <span class="tuny-mini-eq" aria-hidden="true">
+                        <i></i><i></i><i></i><i></i>
+                      </span>
+                      <span class="tuny-stage-badge" id="tuny-badge-front">튜니</span>
+                    </button>
+                  </div>
                   <p class="card-scene-cue" id="card-scene-cue-front" hidden></p>
                   <p class="card-pattern-hint" id="card-pattern-front" hidden></p>
                   <p class="card-english" id="card-english-front">Where are you from?</p>
@@ -468,6 +499,32 @@
                       <p class="card-korean" id="card-korean-back">어느 나라에서 왔니?</p>
                       <p class="card-scene-back-cue" id="card-scene-back-cue"></p>
                     </div>
+                    <button
+                      type="button"
+                      class="tuny-speaker-stage is-card-back"
+                      id="tuny-stage-back"
+                      aria-label="튜니 눌러서 단어 발음 다시 듣기"
+                      title="튜니를 눌러도 단어 발음을 들을 수 있어요"
+                    >
+                      <span class="tuny-wave-rings" aria-hidden="true">
+                        <span class="tuny-wave-ring r1"></span>
+                        <span class="tuny-wave-ring r2"></span>
+                      </span>
+                      <span class="tuny-avatar-viewport" aria-hidden="true">
+                        <img
+                          src="./assets/tuny-sprite.webp?v=54"
+                          alt=""
+                          class="tuny-sprite-img"
+                          data-frame="0"
+                          decoding="async"
+                        />
+                      </span>
+                      <span class="tuny-sound-notes" aria-hidden="true">
+                        <span class="tuny-note n1">♪</span>
+                        <span class="tuny-note n2">♫</span>
+                      </span>
+                      <span class="tuny-stage-badge" id="tuny-badge-back">튜니</span>
+                    </button>
                   </div>
 
                   <div class="example-box">
@@ -531,6 +588,42 @@
       >
         <div id="social-activity-shell" class="social-panel-shell" hidden></div>
         <div id="list-english-wrap">
+        <div class="tuny-list-coach-bar" id="tuny-list-coach-bar">
+          <button
+            type="button"
+            class="tuny-speaker-stage is-list-coach"
+            id="tuny-stage-list"
+            aria-label="튜니 눌러서 발음 듣기"
+            title="튜니를 누르면 마지막 발음이나 전체 이어 듣기를 재생해요"
+          >
+            <span class="tuny-wave-rings" aria-hidden="true">
+              <span class="tuny-wave-ring r1"></span>
+              <span class="tuny-wave-ring r2"></span>
+            </span>
+            <span class="tuny-avatar-viewport" aria-hidden="true">
+              <img
+                src="./assets/tuny-sprite.webp?v=54"
+                alt=""
+                class="tuny-sprite-img"
+                data-frame="0"
+                decoding="async"
+              />
+            </span>
+            <span class="tuny-sound-notes" aria-hidden="true">
+              <span class="tuny-note n1">♪</span>
+              <span class="tuny-note n2">♫</span>
+            </span>
+            <span class="tuny-stage-badge" id="tuny-badge-list">발음 코치</span>
+          </button>
+          <div class="tuny-list-bubble" id="tuny-list-bubble" aria-live="polite">
+            <div class="tuny-bubble-head">
+              <span class="tuny-bubble-name">튜니 선생님</span>
+              <span class="tuny-bubble-tag" hidden>단어 발음</span>
+            </div>
+            <p class="tuny-bubble-text">단어나 예문 소리를 누르면 튜니가 함께 읽어 줘요!</p>
+          </div>
+        </div>
+
         <div class="list-audio-bar">
           <div class="audio-bar-actions">
             <button type="button" class="autoplay-btn" id="btn-autoplay">
@@ -761,6 +854,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=53"></script>
+  <script type="module" src="./app.js?v=54"></script>
 </body>
 </html>

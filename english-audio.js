@@ -558,6 +558,22 @@ export function primeSilentAudioForSpeechFallback() {
   }
 }
 
+export function getEnglishAudioProgress() {
+  if (!englishAudioEl || englishAudioEl.paused || englishAudioEl.ended) {
+    return { active: false, currentTime: 0, duration: 0, rate: 1 };
+  }
+  const duration =
+    Number.isFinite(englishAudioEl.duration) && englishAudioEl.duration > 0
+      ? englishAudioEl.duration
+      : 0;
+  return {
+    active: true,
+    currentTime: Number(englishAudioEl.currentTime) || 0,
+    duration,
+    rate: Number(englishAudioEl.playbackRate) || 1
+  };
+}
+
 export function prefetchEnglishAudio(text) {
   if (!supportsAudioPlayback || !manifestLoaded || typeof fetch !== "function") return;
   const hash = hashSpeechText(text);
