@@ -1,4 +1,5 @@
 export const REWARD_POINTS = {
+  HOMEWORK_PASS: 5,
   MINI_PASS: 10,
   MAJOR_PASS: 30,
   PERFECT_BONUS: 10,
@@ -392,6 +393,60 @@ export function buildExamPassAwardEntries(
     entriesToAdd,
     breakdown,
     totalAdded,
+    alreadyAwarded: false
+  };
+}
+
+export function buildHomeworkPassAwardEntries(
+  tree,
+  {
+    subjectKind = "english",
+    subjectName = "영어",
+    courseId = "level-1",
+    courseBadge = "Level 1",
+    lessonId = "lesson-1",
+    unitLabel = "1단원",
+    alreadyPassedBefore = false,
+    nowIso = new Date().toISOString()
+  } = {}
+) {
+  const ledger = (tree && tree.ledger) || {};
+  const hwKey = sanitizeRewardsKey(`earn__${subjectKind}__${courseId}__${lessonId}__homework`);
+  const alreadyAwarded = Boolean(ledger[hwKey]) || Boolean(alreadyPassedBefore);
+
+  if (alreadyAwarded) {
+    return {
+      entriesToAdd: {},
+      breakdown: [],
+      totalAdded: 0,
+      alreadyAwarded: true
+    };
+  }
+
+  const amount = REWARD_POINTS.HOMEWORK_PASS;
+  const reason = `${subjectName} ${courseBadge} · ${unitLabel} 숙제 완료`;
+  const entriesToAdd = {
+    [hwKey]: {
+      id: hwKey,
+      amount,
+      kind: "homework-pass",
+      reason,
+      subjectKind,
+      courseId,
+      examId: lessonId,
+      createdAt: nowIso
+    }
+  };
+
+  return {
+    entriesToAdd,
+    breakdown: [
+      {
+        label: "숙제 완료",
+        amount
+      }
+    ],
+    totalAdded: amount,
     alreadyAwarded: false
   };
 }
@@ -991,6 +1046,29 @@ export function createRewardsController({
     };
   }
 
+  function awardForHomeworkPass(params) {
+    const nowIso = new Date().toISOString();
+    const res = buildHomeworkPassAwardEntries(tree, { ...params, nowIso });
+    const patch = {};
+    Object.entries(res.entriesToAdd).forEach(([key, entry]) => {
+      tree.ledger[key] = entry;
+      patch[`ledger/${key}`] = entry;
+    });
+    if (res.totalAdded > 0) {
+      tree.updatedAt = nowIso;
+      saveLocalRewards(childKey, tree);
+      notifyUpdate();
+      sendPatch(patch);
+    }
+    const stats = computeRewardStats(tree);
+    return {
+      totalAdded: res.totalAdded,
+      breakdown: res.breakdown,
+      alreadyAwarded: res.alreadyAwarded,
+      newBalance: stats.balance
+    };
+  }
+
   function seedCatalogIfNeeded(patch) {
     if (sharedCatalog.catalogInitialized) return;
     sharedCatalog.catalogInitialized = true;
@@ -1217,7 +1295,9 @@ export function createRewardsController({
         amount: entry.amount,
         title: entry.reason,
         badge:
-          entry.kind === "mini-pass"
+          entry.kind === "homework-pass"
+            ? "숙제"
+            : entry.kind === "mini-pass"
             ? "쪽지시험"
             : entry.kind === "major-pass"
             ? "정기시험"
@@ -1393,7 +1473,7 @@ export function createRewardsController({
     if (entries.length === 0) {
       const empty = document.createElement("p");
       empty.className = "rewards-empty-note";
-      empty.textContent = "아직 별 적립·사용 내역이 없어요. 쪽지시험이나 중간·기말고사에 합격하면 자동으로 쌓여요!";
+      empty.textContent = "아직 별 적립·사용 내역이 없어요. 숙제 완료나 쪽지·중간·기말시험에 합격하면 자동으로 쌓여요!";
       container.append(empty);
       return;
     }
@@ -1803,7 +1883,7 @@ export function createRewardsController({
 
     const ruleBar = document.createElement("p");
     ruleBar.className = "rewards-rule-bar";
-    ruleBar.textContent = "쪽지 +10별 · 중간/기말 +30별 · 100점 +10별 · 영어 레벨 완성 +50별 (최초 1회만 지급)";
+    ruleBar.textContent = "숙제 +5별 · 쪽지 +10별 · 중간/기말 +30별 · 100점 +10별 · 영어 레벨 완성 +50별 (최초 1회만 지급)";
 
     hero.append(mainRow, chips, ruleBar);
     body.append(hero);
@@ -1924,6 +2004,7 @@ export function createRewardsController({
     getSummary,
     hasExamReward,
     awardForExamPass,
+    awardForHomeworkPass,
     bindModalDom,
     openModal,
     closeModal,

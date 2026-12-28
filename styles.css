@@ -6143,6 +6143,17 @@ button:focus-visible,
   color: #92400e;
 }
 
+.quiz-result .exam-reward-banner {
+  text-align: left;
+  max-width: 520px;
+  margin: 0 auto 18px;
+}
+
+.quiz-result .exam-reward-title {
+  margin: 0;
+  color: #92400e;
+}
+
 .exam-reward-balance {
   font-size: 0.86rem;
   font-weight: 600;

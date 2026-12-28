@@ -45,7 +45,7 @@ import {
   createRewardsController,
   getLocalChildRewardSummary,
   fetchChildRewardSummary
-} from "./rewards-store.js?v=56";
+} from "./rewards-store.js?v=57";
 import {
   createSpellingSession,
   renderSpellingTrainer
@@ -3672,7 +3672,8 @@ function buildQuizForLesson(lesson) {
       orderPickedIndices: [],
       spokenQuestionIndex: -1,
       finished: false,
-      finalized: false
+      finalized: false,
+      rewardSummary: null
     };
   }
 
@@ -3801,7 +3802,8 @@ function buildQuizForLesson(lesson) {
     orderPickedIndices: [],
     spokenQuestionIndex: -1,
     finished: false,
-    finalized: false
+    finalized: false,
+    rewardSummary: null
   };
 }
 
@@ -4656,6 +4658,49 @@ function renderQuizPanel() {
       ? `${unitLabel} (${lesson.titleKo}) 숙제 확인 체크와 다음 단원 잠금 해제가 반영되었어요.`
       : `맞힌 개수가 저장되었어요. ${QUIZ_QUESTION_COUNT}문제 중 ${QUIZ_PASS_SCORE}문제 이상 맞히면 숙제 확인이 완료되고 다음 단원이 열려요.`;
 
+    result.append(title, desc);
+
+    if (passed && quiz.rewardSummary) {
+      const rw = quiz.rewardSummary;
+      const rewardBanner = document.createElement("div");
+      rewardBanner.className = `exam-reward-banner${rw.totalAdded > 0 ? "" : " is-repeat"}`;
+
+      const rwHead = document.createElement("div");
+      rwHead.className = "exam-reward-head";
+      const rwTitle = document.createElement("p");
+      rwTitle.className = "exam-reward-title";
+      rwTitle.textContent =
+        rw.totalAdded > 0
+          ? `⭐ +${rw.totalAdded}별 적립 완료!`
+          : "⭐ 이미 완료한 숙제예요 (별은 최초 1회만 지급)";
+      const rwBal = document.createElement("span");
+      rwBal.className = "exam-reward-balance";
+      rwBal.textContent = `현재 보유 별: ${rw.newBalance}별`;
+      rwHead.append(rwTitle, rwBal);
+      rewardBanner.append(rwHead);
+
+      if (rw.totalAdded > 0 && Array.isArray(rw.breakdown) && rw.breakdown.length > 0) {
+        const chipsWrap = document.createElement("div");
+        chipsWrap.className = "exam-reward-chips";
+        rw.breakdown.forEach((b) => {
+          const chip = document.createElement("span");
+          chip.className = "exam-reward-chip";
+          chip.textContent = `${b.label} +${b.amount}별`;
+          chipsWrap.append(chip);
+        });
+        rewardBanner.append(chipsWrap);
+      }
+
+      const shopBtn = document.createElement("button");
+      shopBtn.type = "button";
+      shopBtn.className = "exam-reward-shop-btn";
+      shopBtn.textContent = "🎁 보상 상점 보기";
+      shopBtn.addEventListener("click", () => rewardsController.openModal("shop"));
+      rewardBanner.append(shopBtn);
+
+      result.append(rewardBanner);
+    }
+
     const retryBtn = document.createElement("button");
     retryBtn.type = "button";
     retryBtn.className = "quiz-restart-btn";
@@ -4665,7 +4710,7 @@ function renderQuizPanel() {
       renderQuizPanel();
     });
 
-    result.append(title, desc, retryBtn);
+    result.append(retryBtn);
     els.quizBox.append(result);
     return;
   }
@@ -4704,7 +4749,7 @@ function renderQuizPanel() {
       const nextRecord = {
         lastScore: quiz.score,
         total,
-        bestScore: Math.max(prevBest, quiz.score),
+        bestScore: prevBest,
         attempts: prevAttempts,
         inProgress: true,
         answered: answeredCount,
@@ -4714,6 +4759,10 @@ function renderQuizPanel() {
       patch[`quizResults/${lesson.id}`] = nextRecord;
     } else if (!quiz.finalized) {
       quiz.finalized = true;
+      const wasHomeworkPassedBefore =
+        state.quizPassedSet.has(lesson.id) ||
+        isHomeworkChecked(lesson.id) ||
+        Boolean(prev && prev.attempts > 0 && prev.bestScore >= QUIZ_PASS_SCORE);
       const nextRecord = {
         lastScore: quiz.score,
         total,
@@ -4738,6 +4787,18 @@ function renderQuizPanel() {
           state.homeworkChecks[lesson.id] = checkEntry;
           patch[`homeworkChecks/${lesson.id}`] = checkEntry;
         }
+        const activeStudent = getActiveStudent();
+        const activeCourse = getActiveCourse();
+        const unitLabel = getSubjectLabels(activeStudent, lesson).unitPrefix(lesson);
+        quiz.rewardSummary = rewardsController.awardForHomeworkPass({
+          subjectKind: activeStudent.subjectKind || "english",
+          subjectName: activeStudent.subjectName || "영어",
+          courseId: activeCourse.id,
+          courseBadge: activeCourse.badge,
+          lessonId: lesson.id,
+          unitLabel,
+          alreadyPassedBefore: wasHomeworkPassedBefore
+        });
       }
     }
 
