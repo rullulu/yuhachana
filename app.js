@@ -45,7 +45,7 @@ import {
   createRewardsController,
   getLocalChildRewardSummary,
   fetchChildRewardSummary
-} from "./rewards-store.js?v=51";
+} from "./rewards-store.js?v=56";
 import {
   createSpellingSession,
   renderSpellingTrainer
@@ -6628,10 +6628,12 @@ function renderExamPanel() {
 
       if (pct >= entryPassPct) {
         const activeStudent = getActiveStudent();
+        const subjectKind = activeStudent.subjectKind || "english";
         const examKind = exam.kind || (matchedCfg && matchedCfg.kind) || "comprehensive";
-        const isLevelCompleted = examKind !== "mini" && isCoursePassed(activeCourse);
+        const isLevelCompleted =
+          subjectKind === "english" && examKind !== "mini" && isCoursePassed(activeCourse);
         exam.rewardSummary = rewardsController.awardForExamPass({
-          subjectKind: activeStudent.subjectKind || "english",
+          subjectKind,
           subjectName: activeStudent.subjectName || "영어",
           courseId: activeCourse.id,
           courseBadge: activeCourse.badge,
