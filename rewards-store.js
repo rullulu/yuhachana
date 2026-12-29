@@ -3,7 +3,8 @@ export const REWARD_POINTS = {
   MINI_PASS: 10,
   MAJOR_PASS: 30,
   PERFECT_BONUS: 10,
-  LEVEL_COMPLETE_BONUS: 50
+  LEVEL_COMPLETE_BONUS: 50,
+  OTHER_LEVEL_COMPLETE_BONUS: 30
 };
 
 export const DEFAULT_REWARD_CATALOG = [
@@ -369,12 +370,15 @@ export function buildExamPassAwardEntries(
     totalAdded += REWARD_POINTS.PERFECT_BONUS;
   }
 
-  const isLevelBonusEligible = subjectKind === "english";
-  if (isLevelBonusEligible && isLevelCompleted === true && !wasCourseAlreadyPassed && !ledger[levelKey]) {
+  const levelBonusAmount =
+    subjectKind === "english"
+      ? REWARD_POINTS.LEVEL_COMPLETE_BONUS
+      : REWARD_POINTS.OTHER_LEVEL_COMPLETE_BONUS;
+  if (isLevelCompleted === true && !wasCourseAlreadyPassed && !ledger[levelKey] && levelBonusAmount > 0) {
     const reason = `${subjectName} ${courseBadge} 레벨 완성 보너스`;
     entriesToAdd[levelKey] = {
       id: levelKey,
-      amount: REWARD_POINTS.LEVEL_COMPLETE_BONUS,
+      amount: levelBonusAmount,
       kind: "level-complete",
       reason,
       subjectKind,
@@ -384,9 +388,9 @@ export function buildExamPassAwardEntries(
     };
     breakdown.push({
       label: "레벨 완성 보너스",
-      amount: REWARD_POINTS.LEVEL_COMPLETE_BONUS
+      amount: levelBonusAmount
     });
-    totalAdded += REWARD_POINTS.LEVEL_COMPLETE_BONUS;
+    totalAdded += levelBonusAmount;
   }
 
   return {
@@ -1883,7 +1887,7 @@ export function createRewardsController({
 
     const ruleBar = document.createElement("p");
     ruleBar.className = "rewards-rule-bar";
-    ruleBar.textContent = "숙제 +5별 · 쪽지 +10별 · 중간/기말 +30별 · 100점 +10별 · 영어 레벨 완성 +50별 (최초 1회만 지급)";
+    ruleBar.textContent = "숙제 +5별 · 쪽지 +10별 · 중간/기말 +30별 · 100점 +10별 · 레벨 완성(영어 +50 / 그 외 +30별) · 최초 1회";
 
     hero.append(mainRow, chips, ruleBar);
     body.append(hero);

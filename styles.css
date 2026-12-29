@@ -8623,3 +8623,375 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   }
 }
 
+/* ==========================================================================
+   v60: Weekly Routine Landing Grid (2x4) + Auto-Highlight + Korean Accent
+   ========================================================================== */
+
+body.is-landing-view .student-landing-card {
+  max-width: 780px;
+}
+
+.landing-schedule-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0 auto 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  color: #1e293b;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+
+body.is-landing-view.is-weather-dark .landing-schedule-pill {
+  background: rgba(15, 23, 42, 0.48);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #f8fafc;
+  box-shadow: 0 10px 24px -12px rgba(2, 6, 23, 0.56);
+}
+
+.landing-coming-notice {
+  max-width: 440px;
+  margin: 0 auto 10px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.45);
+}
+
+.landing-coming-notice[hidden] {
+  display: none !important;
+}
+
+body.is-landing-view .student-landing-brand {
+  margin: 0 0 8px;
+}
+
+body.is-landing-view .subject-entry-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+body.is-landing-view .subject-entry-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 10px;
+  border-radius: 14px;
+  --subj-accent: #2563eb;
+  --subj-accent-soft: rgba(37, 99, 235, 0.12);
+}
+
+body.is-landing-view .subject-entry-btn.is-english {
+  --subj-accent: #2563eb;
+  --subj-accent-soft: rgba(37, 99, 235, 0.12);
+}
+
+body.is-landing-view .subject-entry-btn.is-chana-english {
+  --subj-accent: #ea580c;
+  --subj-accent-soft: rgba(234, 88, 12, 0.12);
+}
+
+body.is-landing-view .subject-entry-btn.is-korean {
+  --subj-accent: #be185d;
+  --subj-accent-soft: rgba(190, 24, 93, 0.12);
+}
+
+body.is-landing-view .subject-entry-btn.is-social {
+  --subj-accent: #d97706;
+  --subj-accent-soft: rgba(217, 119, 6, 0.13);
+}
+
+body.is-landing-view .subject-entry-btn.is-science {
+  --subj-accent: #0d9488;
+  --subj-accent-soft: rgba(13, 148, 136, 0.13);
+}
+
+body.is-landing-view .subject-entry-btn.is-hanja {
+  --subj-accent: #7c3aed;
+  --subj-accent-soft: rgba(124, 58, 237, 0.12);
+}
+
+body.is-landing-view .subject-entry-btn.is-economy {
+  --subj-accent: #047857;
+  --subj-accent-soft: rgba(4, 120, 87, 0.12);
+}
+
+body.is-landing-view .subject-entry-btn.is-coding {
+  --subj-accent: #4f46e5;
+  --subj-accent-soft: rgba(79, 70, 229, 0.12);
+}
+
+body.is-landing-view .subject-entry-btn.is-korean:hover,
+body.is-landing-view .subject-entry-btn.is-korean:focus-visible,
+body.is-landing-view .subject-entry-btn.is-hanja:hover,
+body.is-landing-view .subject-entry-btn.is-hanja:focus-visible,
+body.is-landing-view .subject-entry-btn.is-economy:hover,
+body.is-landing-view .subject-entry-btn.is-economy:focus-visible,
+body.is-landing-view .subject-entry-btn.is-coding:hover,
+body.is-landing-view .subject-entry-btn.is-coding:focus-visible {
+  border-color: var(--subj-accent);
+  background: #ffffff;
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-korean:hover,
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-hanja:hover,
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-economy:hover,
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-coding:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: var(--subj-accent);
+}
+
+body.is-landing-view .subject-entry-btn.is-hanja .subject-entry-icon {
+  font-family: "Noto Serif KR", "Batang", "Noto Sans KR", serif;
+  font-weight: 800;
+  color: #6d28d9;
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-hanja .subject-entry-icon {
+  color: #ddd6fe;
+}
+
+.subject-entry-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+body.is-landing-view .subject-entry-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.subject-day-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: #475569;
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+body.is-landing-view.is-weather-dark .subject-day-tag {
+  background: rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+body.is-landing-view .subject-entry-btn.is-today-active {
+  border: 2px solid var(--subj-accent);
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.2), 0 0 0 2px var(--subj-accent-soft);
+  opacity: 1;
+  filter: none;
+}
+
+body.is-landing-view.is-weather-dark .subject-entry-btn.is-today-active {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: #ffffff;
+  box-shadow: 0 10px 22px -8px rgba(2, 6, 23, 0.6), 0 0 0 2px rgba(255, 255, 255, 0.34);
+}
+
+body.is-landing-view .subject-entry-btn.is-today-active .subject-day-tag {
+  background: var(--subj-accent);
+  color: #ffffff;
+}
+
+body.is-landing-view .subject-entry-btn.is-off-day {
+  opacity: 0.56;
+  filter: saturate(0.6);
+}
+
+body.is-landing-view .subject-entry-btn.is-off-day:hover,
+body.is-landing-view .subject-entry-btn.is-off-day:focus-visible {
+  opacity: 0.94;
+  filter: none;
+}
+
+body.is-landing-view .landing-reward-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+body.is-landing-view .landing-reward-stars {
+  padding: 1px 6px;
+  font-size: 0.64rem;
+  line-height: 1.3;
+}
+
+body.is-landing-view .landing-reward-pending {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  min-width: 16px;
+  height: 16px;
+  font-size: 0.62rem;
+}
+
+@media (max-width: 640px) {
+  body.is-landing-view .app-shell {
+    padding: 8px 8px 10px;
+  }
+
+  body.is-landing-view .student-landing {
+    min-height: calc(100dvh - 20px);
+    padding: 2px 0;
+    gap: 7px;
+  }
+
+  body.is-landing-view .student-landing-mascot {
+    margin-bottom: 6px;
+  }
+
+  body.is-landing-view .student-landing-photo {
+    width: 68px;
+    border-radius: 14px;
+  }
+
+  body.is-landing-view .student-landing-brand {
+    padding: 7px 14px;
+    margin: 0 0 6px;
+  }
+
+  body.is-landing-view .student-landing-brand-logo {
+    height: 21px;
+  }
+
+  body.is-landing-view .student-landing-brand-text {
+    font-size: 0.9rem;
+  }
+
+  .landing-schedule-pill {
+    font-size: 0.74rem;
+    padding: 5px 11px;
+    margin-bottom: 8px;
+  }
+
+  .landing-coming-notice {
+    font-size: 0.76rem;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+  }
+
+  body.is-landing-view .student-landing-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  body.is-landing-view .student-subject-card {
+    padding: 10px 10px;
+    gap: 7px;
+    border-radius: 16px;
+  }
+
+  body.is-landing-view .student-subject-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  body.is-landing-view .student-entry-name {
+    font-size: 1.05rem;
+  }
+
+  body.is-landing-view .subject-entry-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  body.is-landing-view .subject-entry-btn {
+    padding: 7px 8px;
+    gap: 7px;
+    border-radius: 12px;
+  }
+
+  body.is-landing-view .subject-entry-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    font-size: 0.95rem;
+  }
+
+  body.is-landing-view .subject-entry-title {
+    font-size: 0.84rem;
+  }
+
+  .subject-day-tag,
+  body.is-landing-view .landing-reward-stars {
+    font-size: 0.6rem;
+    padding: 0 5px;
+  }
+}
+
+/* Korean Subject Accent Polish */
+.social-step-shell.is-korean .social-step-kicker {
+  background: rgba(190, 24, 93, 0.11);
+  color: #be185d;
+}
+
+.social-step-shell.is-korean .social-source-box {
+  background: #fff5f8;
+  border-color: #f9a8d4;
+}
+
+.social-step-shell.is-korean .social-source-tag {
+  background: #fce7f3;
+  color: #9d174d;
+}
+
+.social-step-shell.is-korean .social-blank-chip.is-filled {
+  background: #fce7f3;
+  border-color: #ec4899;
+  color: #9d174d;
+}
+
+.social-step-shell.is-korean .social-diagram-card {
+  border-color: rgba(190, 24, 93, 0.22);
+}
+
+.social-step-shell.is-korean .social-sort-btn.is-active,
+.social-step-shell.is-korean .social-match-btn.is-active {
+  border-color: #be185d;
+  background: #fdf2f8;
+}
+
+.social-source-box.is-korean {
+  background: #fff5f8;
+  border-color: #f9a8d4;
+}
+
+.social-source-tag.is-korean {
+  background: #fce7f3;
+  color: #9d174d;
+}
+
+

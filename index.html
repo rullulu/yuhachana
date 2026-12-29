@@ -7,7 +7,7 @@
   <title>한신휴플러스 공부방</title>
   <meta
     name="description"
-    content="유하(5학년 영어·사회·과학)와 찬하(3학년 영어·사회·과학)의 핵심 단원을 과목별 맞춤 학습, 숙제 확인, 쪽지·정기 시험으로 학습하는 웹앱입니다."
+    content="유하(5학년)와 찬하(3학년)의 영어·국어·사회·과학·한자·경제금융·논리코딩을 요일별 루틴과 맞춤 학습, 숙제 확인, 쪽지·정기 시험으로 학습하는 웹앱입니다."
   />
   <link
     rel="icon"
@@ -20,7 +20,7 @@
     href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./styles.css?v=59" />
+  <link rel="stylesheet" href="./styles.css?v=60" />
 </head>
 <body>
   <div id="landing-weather-backdrop" class="landing-weather-backdrop" aria-hidden="true" hidden>
@@ -48,6 +48,10 @@
           <img src="./assets/hanshin-hyuplus.png" alt="한신휴플러스" class="student-landing-brand-logo" />
           <span class="student-landing-brand-text">공부방</span>
         </div>
+        <div id="landing-schedule-pill" class="landing-schedule-pill" aria-live="polite">
+          오늘의 학습 불러오는 중...
+        </div>
+        <div id="landing-coming-notice" class="landing-coming-notice" role="status" aria-live="polite" hidden></div>
         <div class="student-landing-grid">
           <div class="student-subject-card is-yuha">
             <div class="student-subject-head">
@@ -55,20 +59,54 @@
               <strong class="student-entry-name">유하</strong>
             </div>
             <div class="subject-entry-list">
-              <button type="button" class="subject-entry-btn is-english" id="btn-enter-yuha" data-student="yuha">
+              <button type="button" class="subject-entry-btn is-english" id="btn-enter-yuha" data-student="yuha" data-day-rule="weekday" data-day-label="평일">
                 <span class="subject-entry-icon" aria-hidden="true">📘</span>
-                <span class="subject-entry-title">영어</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">영어</span>
+                  <span class="subject-day-tag">평일</span>
+                </span>
               </button>
-              <button type="button" class="subject-entry-btn is-social" id="btn-enter-yuha-social" data-student="yuha_social">
+              <button type="button" class="subject-entry-btn is-korean" id="btn-enter-yuha-korean" data-student="yuha_korean" data-day-rule="mon" data-day-label="월">
+                <span class="subject-entry-icon" aria-hidden="true">📖</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">국어</span>
+                  <span class="subject-day-tag">월</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-social" id="btn-enter-yuha-social" data-student="yuha_social" data-day-rule="tue" data-day-label="화">
                 <span class="subject-entry-icon" aria-hidden="true">🌏</span>
-                <span class="subject-entry-title">사회</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">사회</span>
+                  <span class="subject-day-tag">화</span>
+                </span>
               </button>
-              <button type="button" class="subject-entry-btn is-science" id="btn-enter-yuha-science" data-student="yuha_science">
+              <button type="button" class="subject-entry-btn is-science" id="btn-enter-yuha-science" data-student="yuha_science" data-day-rule="wed" data-day-label="수">
                 <span class="subject-entry-icon" aria-hidden="true">🔬</span>
-                <span class="subject-entry-title">과학</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">과학</span>
+                  <span class="subject-day-tag">수</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-hanja is-coming-soon" id="btn-enter-yuha-hanja" data-coming="한자" data-day-rule="thu" data-day-label="목">
+                <span class="subject-entry-icon" aria-hidden="true">漢</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">한자</span>
+                  <span class="subject-day-tag">목</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-economy is-coming-soon" id="btn-enter-yuha-economy" data-coming="경제금융" data-day-rule="fri" data-day-label="금">
+                <span class="subject-entry-icon" aria-hidden="true">💰</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">경제금융</span>
+                  <span class="subject-day-tag">금</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-coding is-coming-soon" id="btn-enter-yuha-coding" data-coming="논리코딩" data-day-rule="weekend" data-day-label="주말">
+                <span class="subject-entry-icon" aria-hidden="true">🧩</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">논리코딩</span>
+                  <span class="subject-day-tag">주말</span>
+                </span>
               </button>
               <button type="button" class="subject-entry-btn is-rewards" id="btn-landing-rewards-yuha" aria-haspopup="dialog">
                 <span class="subject-entry-icon" aria-hidden="true">⭐</span>
@@ -77,7 +115,6 @@
                   <span class="landing-reward-stars" id="landing-stars-yuha">0별</span>
                 </span>
                 <span class="landing-reward-pending" id="landing-pending-yuha" hidden>0</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
               </button>
             </div>
           </div>
@@ -88,20 +125,54 @@
               <strong class="student-entry-name">찬하</strong>
             </div>
             <div class="subject-entry-list">
-              <button type="button" class="subject-entry-btn is-chana-english" id="btn-enter-chana" data-student="chana">
+              <button type="button" class="subject-entry-btn is-chana-english" id="btn-enter-chana" data-student="chana" data-day-rule="weekday" data-day-label="평일">
                 <span class="subject-entry-icon" aria-hidden="true">📘</span>
-                <span class="subject-entry-title">영어</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">영어</span>
+                  <span class="subject-day-tag">평일</span>
+                </span>
               </button>
-              <button type="button" class="subject-entry-btn is-social" id="btn-enter-chana-social" data-student="chana_social">
+              <button type="button" class="subject-entry-btn is-korean" id="btn-enter-chana-korean" data-student="chana_korean" data-day-rule="mon" data-day-label="월">
+                <span class="subject-entry-icon" aria-hidden="true">📖</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">국어</span>
+                  <span class="subject-day-tag">월</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-social" id="btn-enter-chana-social" data-student="chana_social" data-day-rule="tue" data-day-label="화">
                 <span class="subject-entry-icon" aria-hidden="true">🌏</span>
-                <span class="subject-entry-title">사회</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">사회</span>
+                  <span class="subject-day-tag">화</span>
+                </span>
               </button>
-              <button type="button" class="subject-entry-btn is-science" id="btn-enter-chana-science" data-student="chana_science">
+              <button type="button" class="subject-entry-btn is-science" id="btn-enter-chana-science" data-student="chana_science" data-day-rule="wed" data-day-label="수">
                 <span class="subject-entry-icon" aria-hidden="true">🔬</span>
-                <span class="subject-entry-title">과학</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">과학</span>
+                  <span class="subject-day-tag">수</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-hanja is-coming-soon" id="btn-enter-chana-hanja" data-coming="한자" data-day-rule="thu" data-day-label="목">
+                <span class="subject-entry-icon" aria-hidden="true">漢</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">한자</span>
+                  <span class="subject-day-tag">목</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-economy is-coming-soon" id="btn-enter-chana-economy" data-coming="경제금융" data-day-rule="fri" data-day-label="금">
+                <span class="subject-entry-icon" aria-hidden="true">💰</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">경제금융</span>
+                  <span class="subject-day-tag">금</span>
+                </span>
+              </button>
+              <button type="button" class="subject-entry-btn is-coding is-coming-soon" id="btn-enter-chana-coding" data-coming="논리코딩" data-day-rule="weekend" data-day-label="주말">
+                <span class="subject-entry-icon" aria-hidden="true">🧩</span>
+                <span class="subject-entry-body">
+                  <span class="subject-entry-title">논리코딩</span>
+                  <span class="subject-day-tag">주말</span>
+                </span>
               </button>
               <button type="button" class="subject-entry-btn is-rewards" id="btn-landing-rewards-chana" aria-haspopup="dialog">
                 <span class="subject-entry-icon" aria-hidden="true">⭐</span>
@@ -110,7 +181,6 @@
                   <span class="landing-reward-stars" id="landing-stars-chana">0별</span>
                 </span>
                 <span class="landing-reward-pending" id="landing-pending-chana" hidden>0</span>
-                <span class="subject-entry-arrow" aria-hidden="true">→</span>
               </button>
             </div>
           </div>
@@ -854,6 +924,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=58"></script>
+  <script type="module" src="./app.js?v=60"></script>
 </body>
 </html>

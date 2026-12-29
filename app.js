@@ -2,8 +2,10 @@ import { COURSES, LESSONS } from "./data.js?v=40";
 import { CHANA_COURSES } from "./chana-data.js?v=40";
 import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=33";
 import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=33";
+import { YUHA_KOREAN_COURSES } from "./yuha-korean-data.js?v=60";
 import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=33";
 import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=33";
+import { CHANA_KOREAN_COURSES } from "./chana-korean-data.js?v=60";
 import { getGrammarPack } from "./grammar-data.js?v=40";
 import { renderSceneSvg } from "./visuals.js?v=33";
 import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=33";
@@ -24,6 +26,14 @@ import {
   renderScienceInquiryStep,
   resetScienceSessionForLesson
 } from "./science-study.js?v=38";
+import { getKoreanStudyPack } from "./korean-study-data.js?v=60";
+import {
+  renderKoreanNotesStep,
+  renderKoreanActivityStep,
+  renderKoreanOxStep,
+  renderKoreanReadingStep,
+  resetKoreanSessionForLesson
+} from "./korean-study.js?v=60";
 import {
   supportsSpeechRecognition,
   evaluateSpokenEnglish,
@@ -45,7 +55,7 @@ import {
   createRewardsController,
   getLocalChildRewardSummary,
   fetchChildRewardSummary
-} from "./rewards-store.js?v=57";
+} from "./rewards-store.js?v=60";
 import {
   createSpellingSession,
   renderSpellingTrainer
@@ -112,6 +122,21 @@ const STUDENTS = {
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
     courses: YUHA_SCIENCE_COURSES
   },
+  yuha_korean: {
+    id: "yuha_korean",
+    name: "유하",
+    gradeLabel: "5학년",
+    subjectKind: "korean",
+    subjectName: "국어",
+    appTitle: "유하 5학년 국어 숙제",
+    courseCaption: "초등 5학년 국어 · Level 1 (12레슨) · 독해·문법·글쓰기·매체",
+    level2Label: "Level 2",
+    storageKey: "yuhachana_kor5_v1",
+    firebaseNamespace: "eng5_s1/subjects/korean",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
+    courses: YUHA_KOREAN_COURSES
+  },
   chana: {
     id: "chana",
     name: "찬하",
@@ -156,6 +181,21 @@ const STUDENTS = {
     schemaType: "eng5",
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
     courses: CHANA_SCIENCE_COURSES
+  },
+  chana_korean: {
+    id: "chana_korean",
+    name: "찬하",
+    gradeLabel: "3학년",
+    subjectKind: "korean",
+    subjectName: "국어",
+    appTitle: "찬하 3학년 국어 숙제",
+    courseCaption: "초등 3학년 국어 · Level 1 (12레슨) · 읽기·문법·일기·발표",
+    level2Label: "Level 2",
+    storageKey: "chana_kor3_v1",
+    firebaseNamespace: "chana_eng3_s1/subjects/korean",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
+    courses: CHANA_KOREAN_COURSES
   }
 };
 
@@ -184,8 +224,12 @@ function isScienceSubject(student = getActiveStudent()) {
   return Boolean(student && student.subjectKind === "science");
 }
 
+function isKoreanSubject(student = getActiveStudent()) {
+  return Boolean(student && student.subjectKind === "korean");
+}
+
 function isNativeStudySubject(student = getActiveStudent()) {
-  return isSocialSubject(student) || isScienceSubject(student);
+  return isSocialSubject(student) || isScienceSubject(student) || isKoreanSubject(student);
 }
 
 function isKnowledgeSubject(student = getActiveStudent()) {
@@ -193,15 +237,53 @@ function isKnowledgeSubject(student = getActiveStudent()) {
     student &&
       (student.subjectKind === "knowledge" ||
         student.subjectKind === "social" ||
-        student.subjectKind === "science")
+        student.subjectKind === "science" ||
+        student.subjectKind === "korean")
   );
 }
 
 function getSubjectLabels(student = getActiveStudent(), lesson = null) {
+  if (isKoreanSubject(student)) {
+    return {
+      isSocial: false,
+      isScience: false,
+      isKorean: true,
+      isNativeStudy: true,
+      isKnowledge: true,
+      flashcardsTab: "개념·구조 노트",
+      listTab: "분류·짝짓기",
+      sentencesTab: "OX 국어 판별",
+      grammarTab: "지문 독해 퀴즈",
+      exprLabel: "핵심 문장",
+      wordLabel: "핵심 낱말",
+      unitPrefix: (l) => `${l.number}단원`,
+      speakBtn: "소리 듣기",
+      speakHintBtn: "힌트",
+      speakExampleBtn: "예문",
+      imageFrontHint: "글 구조 도식과 핵심 노트를 확인하세요",
+      normalFrontHint: "핵심 낱말을 확인하세요",
+      oxPrompt: "국어 OX 판별 · 문장을 읽고 맞으면 O, 틀리면 X를 고르세요",
+      sourcePrompt: "지문 독해 · 아래 지문을 읽고 알맞은 답을 고르세요",
+      spellPrompt: "주관식 · 설명을 보고 알맞은 국어 핵심 낱말을 직접 쓰세요",
+      spellHintPrefix: "초성 힌트",
+      spellPlaceholder: (hint) => `초성(${hint}) 핵심 낱말 입력`,
+      orderPrompt: "순서 맞추기",
+      enToKoPrompt: "핵심 낱말·표현을 보고 알맞은 뜻을 고르세요",
+      koToEnPrompt: "설명을 보고 알맞은 국어 핵심 낱말·표현을 고르세요",
+      imageToEnPrompt: "핵심 낱말을 고르세요",
+      listenToKoPrompt: "핵심 표현을 고르세요",
+      listenBtn: "듣기",
+      miniDescNoun: "OX·지문독해·핵심 낱말",
+      grammarKickerSuffix: "지문 독해·어휘 퀴즈",
+      stepLockMsg:
+        "🔒 [개념·구조 노트 → 분류·짝짓기 → OX 국어 판별 → 지문 독해 퀴즈]를 모두 완료해야 숙제를 체크할 수 있어요!"
+    };
+  }
   if (isScienceSubject(student)) {
     return {
       isSocial: false,
       isScience: true,
+      isKorean: false,
       isNativeStudy: true,
       isKnowledge: true,
       flashcardsTab: "원리·도식 노트",
@@ -242,6 +324,7 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
     return {
       isSocial: true,
       isScience: false,
+      isKorean: false,
       isNativeStudy: true,
       isKnowledge: true,
       flashcardsTab: "요점·도식 노트",
@@ -790,11 +873,15 @@ const els = {
   landingWeatherPill: document.getElementById("landing-weather-pill"),
   metaThemeColor: document.getElementById("meta-theme-color"),
   studentLanding: document.getElementById("student-landing"),
+  landingSchedulePill: document.getElementById("landing-schedule-pill"),
+  landingComingNotice: document.getElementById("landing-coming-notice"),
   appWorkspace: document.getElementById("app-workspace"),
   btnEnterYuha: document.getElementById("btn-enter-yuha"),
+  btnEnterYuhaKorean: document.getElementById("btn-enter-yuha-korean"),
   btnEnterYuhaSocial: document.getElementById("btn-enter-yuha-social"),
   btnEnterYuhaScience: document.getElementById("btn-enter-yuha-science"),
   btnEnterChana: document.getElementById("btn-enter-chana"),
+  btnEnterChanaKorean: document.getElementById("btn-enter-chana-korean"),
   btnEnterChanaSocial: document.getElementById("btn-enter-chana-social"),
   btnEnterChanaScience: document.getElementById("btn-enter-chana-science"),
   btnBackLanding: document.getElementById("btn-back-landing"),
@@ -2359,7 +2446,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
       questionCount: MINI_EXAM_TOTAL_QUESTIONS,
       passPct: MINI_EXAM_PASS_PCT,
       requiresPassword: false,
-      metaChips: labels.isScience
+      metaChips: labels.isKorean
+        ? [
+            `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 지문독해 · 낱말)`,
+            "국어 OX 판별 · 지문 독해 · 초성 낱말 쓰기",
+            `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+          ]
+        : labels.isScience
         ? [
             `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 탐구해석 · 용어)`,
             "오개념 판별 · 실험 해석 · 초성 용어 쓰기",
@@ -2390,7 +2483,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
 function getCourseMajorExamConfigs(course = getActiveCourse()) {
   if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return [];
   const labels = getSubjectLabels();
-  const majorMetaChips = labels.isScience
+  const majorMetaChips = labels.isKorean
+    ? [
+        `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 지문독해 · 주관식)`,
+        "국어 OX · 지문 독해 · 핵심 개념 · 초성 낱말 쓰기",
+        `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
+      ]
+    : labels.isScience
     ? [
         `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 탐구해석 · 주관식)`,
         "과학 OX · 실험·변인통제 해석 · 핵심 원리 · 용어 쓰기",
@@ -3059,7 +3158,11 @@ function renderFlashcards() {
     if (els.socialNotesShell) {
       els.socialNotesShell.hidden = false;
       const lesson = getActiveLesson();
-      const renderFn = isScienceSubject() ? renderScienceNotesStep : renderSocialNotesStep;
+      const renderFn = isKoreanSubject()
+        ? renderKoreanNotesStep
+        : isScienceSubject()
+        ? renderScienceNotesStep
+        : renderSocialNotesStep;
       renderFn({
         container: els.socialNotesShell,
         lesson,
@@ -3373,7 +3476,11 @@ function renderListPanel() {
     if (els.socialActivityShell) {
       els.socialActivityShell.hidden = false;
       const lesson = getActiveLesson();
-      const renderFn = isScienceSubject() ? renderScienceLabStep : renderSocialActivityStep;
+      const renderFn = isKoreanSubject()
+        ? renderKoreanActivityStep
+        : isScienceSubject()
+        ? renderScienceLabStep
+        : renderSocialActivityStep;
       renderFn({
         container: els.socialActivityShell,
         lesson,
@@ -3490,7 +3597,9 @@ function buildSocialQuestionsForLessons(
   const conceptPool = [];
 
   lessons.forEach((lesson) => {
-    const pack = isScienceSubject()
+    const pack = isKoreanSubject()
+      ? getKoreanStudyPack(lesson.id)
+      : isScienceSubject()
       ? getScienceStudyPack(lesson.id)
       : getSocialStudyPack(lesson.id);
     if (pack) {
@@ -3912,7 +4021,11 @@ function renderSentencesPanel() {
   if (!els.sentencesBox) return;
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
-    const renderFn = isScienceSubject() ? renderScienceSortOxStep : renderSocialOxStep;
+    const renderFn = isKoreanSubject()
+      ? renderKoreanOxStep
+      : isScienceSubject()
+      ? renderScienceSortOxStep
+      : renderSocialOxStep;
     renderFn({
       container: els.sentencesBox,
       lesson,
@@ -4245,7 +4358,11 @@ function renderGrammarPanel() {
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
     const grammarResultId = `grammar-${lesson.id}`;
-    const renderFn = isScienceSubject() ? renderScienceInquiryStep : renderSocialSourceStep;
+    const renderFn = isKoreanSubject()
+      ? renderKoreanReadingStep
+      : isScienceSubject()
+      ? renderScienceInquiryStep
+      : renderSocialSourceStep;
     renderFn({
       container: els.grammarShell,
       lesson,
@@ -4875,10 +4992,11 @@ function renderQuizPanel() {
     promptText.textContent = q.oxStatement;
     promptCard.append(promptText);
   } else if (q.mode === "source-mc") {
+    const accentCls = isKoreanSubject() ? " is-korean" : isScienceSubject() ? " is-science" : "";
     const srcWrap = document.createElement("div");
-    srcWrap.className = "social-source-box is-inline";
+    srcWrap.className = `social-source-box is-inline${accentCls}`;
     const srcTag = document.createElement("span");
-    srcTag.className = "social-source-tag";
+    srcTag.className = `social-source-tag${accentCls}`;
     srcTag.textContent = q.sourceTag || "📋 자료";
     const srcBody = document.createElement("p");
     srcBody.className = "social-source-text";
@@ -5790,10 +5908,32 @@ const EXAM_SKILL_META = {
   sci_term: {
     label: "과학 용어 쓰기 (주관식)",
     practiceLabel: "미니 가상 실험실 →"
+  },
+  kor_ox: {
+    label: "국어 OX 판별",
+    practiceLabel: "OX 국어 판별 →"
+  },
+  kor_reading: {
+    label: "지문 독해",
+    practiceLabel: "지문 독해 퀴즈 →"
+  },
+  kor_concept: {
+    label: "핵심 개념·어휘",
+    practiceLabel: "개념·구조 노트 →"
+  },
+  kor_term: {
+    label: "핵심 낱말 쓰기 (주관식)",
+    practiceLabel: "분류·짝짓기 →"
   }
 };
 
 function mapExamModeToSkillKey(mode) {
+  if (isKoreanSubject()) {
+    if (mode === "ox-judge") return "kor_ox";
+    if (mode === "source-mc") return "kor_reading";
+    if (mode === "spell-type") return "kor_term";
+    return "kor_concept";
+  }
   if (isScienceSubject()) {
     if (mode === "ox-judge") return "sci_ox";
     if (mode === "source-mc") return "sci_inquiry";
@@ -5850,15 +5990,18 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
 
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
-    if ((skillKey === "ox" || skillKey === "sci_ox") && isTabUnlockedForLesson("sentences", lesson.id)) {
+    if (
+      (skillKey === "ox" || skillKey === "sci_ox" || skillKey === "kor_ox") &&
+      isTabUnlockedForLesson("sentences", lesson.id)
+    ) {
       switchMode("sentences");
     } else if (
-      (skillKey === "source" || skillKey === "sci_inquiry") &&
+      (skillKey === "source" || skillKey === "sci_inquiry" || skillKey === "kor_reading") &&
       isTabUnlockedForLesson("grammar", lesson.id)
     ) {
       switchMode("grammar");
     } else if (
-      (skillKey === "term" || skillKey === "sci_term") &&
+      (skillKey === "term" || skillKey === "sci_term" || skillKey === "kor_term") &&
       isTabUnlockedForLesson("list", lesson.id)
     ) {
       switchMode("list");
@@ -6713,8 +6856,7 @@ function renderExamPanel() {
         const activeStudent = getActiveStudent();
         const subjectKind = activeStudent.subjectKind || "english";
         const examKind = exam.kind || (matchedCfg && matchedCfg.kind) || "comprehensive";
-        const isLevelCompleted =
-          subjectKind === "english" && examKind !== "mini" && isCoursePassed(activeCourse);
+        const isLevelCompleted = examKind !== "mini" && isCoursePassed(activeCourse);
         exam.rewardSummary = rewardsController.awardForExamPass({
           subjectKind,
           subjectName: activeStudent.subjectName || "영어",
@@ -6831,10 +6973,11 @@ function renderExamPanel() {
     promptText.textContent = q.oxStatement;
     promptCard.append(promptText);
   } else if (q.mode === "source-mc") {
+    const accentCls = isKoreanSubject() ? " is-korean" : isScienceSubject() ? " is-science" : "";
     const srcWrap = document.createElement("div");
-    srcWrap.className = "social-source-box is-inline";
+    srcWrap.className = `social-source-box is-inline${accentCls}`;
     const srcTag = document.createElement("span");
-    srcTag.className = "social-source-tag";
+    srcTag.className = `social-source-tag${accentCls}`;
     srcTag.textContent = q.sourceTag || "📋 자료";
     const srcBody = document.createElement("p");
     srcBody.className = "social-source-text";
@@ -8218,6 +8361,7 @@ els.btnResetUnit.addEventListener("click", () => {
   delete state.stepProgress[lesson.id];
   resetSocialSessionForLesson(lesson.id);
   resetScienceSessionForLesson(lesson.id);
+  resetKoreanSessionForLesson(lesson.id);
   state.activeMode = "flashcards";
   state.sentences = null;
   state.grammar = null;
@@ -8472,6 +8616,7 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   if (state.showLanding) {
+    applyLandingWeekdaySchedule();
     landingWeather.refresh({ force: false });
     refreshLandingRewardBadges();
     if (landingRewardStudentId) {
@@ -8490,6 +8635,7 @@ document.addEventListener("visibilitychange", () => {
 
 window.addEventListener("focus", () => {
   if (state.showLanding) {
+    applyLandingWeekdaySchedule();
     refreshLandingRewardBadges();
     if (landingRewardStudentId) {
       rewardsController.refresh({ silent: true });
@@ -8511,6 +8657,85 @@ const landingWeather = initLandingWeather({
   metaThemeEl: els.metaThemeColor
 });
 
+const WEEKDAY_SCHEDULE_META = {
+  mon: { dayName: "월요일", summary: "영어 + 국어" },
+  tue: { dayName: "화요일", summary: "영어 + 사회" },
+  wed: { dayName: "수요일", summary: "영어 + 과학" },
+  thu: { dayName: "목요일", summary: "영어 + 한자" },
+  fri: { dayName: "금요일", summary: "영어 + 경제금융" },
+  sat: { dayName: "토요일", summary: "논리코딩" },
+  sun: { dayName: "일요일", summary: "논리코딩" }
+};
+
+let landingComingNoticeTimer = null;
+
+function getSeoulWeekdayKey() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const forced = String(params.get("day") || "").trim().toLowerCase();
+    if (WEEKDAY_SCHEDULE_META[forced]) {
+      return forced;
+    }
+  } catch {
+    // ignore URL parsing errors
+  }
+  try {
+    const shortName = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Seoul",
+      weekday: "short"
+    })
+      .format(new Date())
+      .toLowerCase()
+      .slice(0, 3);
+    if (WEEKDAY_SCHEDULE_META[shortName]) {
+      return shortName;
+    }
+  } catch {
+    // fallback to local clock below
+  }
+  const fallbackKeys = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+  return fallbackKeys[new Date().getDay()] || "mon";
+}
+
+function applyLandingWeekdaySchedule() {
+  const dayKey = getSeoulWeekdayKey();
+  const meta = WEEKDAY_SCHEDULE_META[dayKey] || WEEKDAY_SCHEDULE_META.mon;
+  const isWeekend = dayKey === "sat" || dayKey === "sun";
+
+  if (els.landingSchedulePill) {
+    els.landingSchedulePill.textContent = `📅 오늘(${meta.dayName}) 추천 · ${meta.summary}`;
+    els.landingSchedulePill.dataset.weekday = dayKey;
+  }
+
+  document.querySelectorAll("#student-landing .subject-entry-btn[data-day-rule]").forEach((btn) => {
+    const rule = btn.dataset.dayRule;
+    const isToday =
+      rule === "weekday" ? !isWeekend : rule === "weekend" ? isWeekend : rule === dayKey;
+    btn.classList.toggle("is-today-active", isToday);
+    btn.classList.toggle("is-off-day", !isToday);
+    const tag = btn.querySelector(".subject-day-tag");
+    if (tag) {
+      tag.textContent = isToday ? "오늘" : btn.dataset.dayLabel || "";
+    }
+  });
+}
+
+function showLandingComingNotice(subjectName) {
+  if (!els.landingComingNotice) return;
+  if (landingComingNoticeTimer) {
+    clearTimeout(landingComingNoticeTimer);
+    landingComingNoticeTimer = null;
+  }
+  els.landingComingNotice.textContent = `🛠️ ${subjectName} 과목은 순서대로 준비 중이에요! 곧 만나요.`;
+  els.landingComingNotice.hidden = false;
+  landingComingNoticeTimer = setTimeout(() => {
+    if (els.landingComingNotice) {
+      els.landingComingNotice.hidden = true;
+    }
+    landingComingNoticeTimer = null;
+  }, 3200);
+}
+
 function syncLandingVisibility() {
   if (els.studentLanding) {
     els.studentLanding.hidden = !state.showLanding;
@@ -8522,6 +8747,7 @@ function syncLandingVisibility() {
   syncTunyAmbient();
   if (state.showLanding) {
     document.title = "한신휴플러스 공부방";
+    applyLandingWeekdaySchedule();
   } else {
     const student = getActiveStudent();
     document.title = `${student.appTitle} | 한신휴플러스 공부방`;
@@ -8559,6 +8785,9 @@ function enterStudentWorkspace(studentId) {
 if (els.btnEnterYuha) {
   els.btnEnterYuha.addEventListener("click", () => enterStudentWorkspace("yuha"));
 }
+if (els.btnEnterYuhaKorean) {
+  els.btnEnterYuhaKorean.addEventListener("click", () => enterStudentWorkspace("yuha_korean"));
+}
 if (els.btnEnterYuhaSocial) {
   els.btnEnterYuhaSocial.addEventListener("click", () => enterStudentWorkspace("yuha_social"));
 }
@@ -8568,12 +8797,21 @@ if (els.btnEnterYuhaScience) {
 if (els.btnEnterChana) {
   els.btnEnterChana.addEventListener("click", () => enterStudentWorkspace("chana"));
 }
+if (els.btnEnterChanaKorean) {
+  els.btnEnterChanaKorean.addEventListener("click", () => enterStudentWorkspace("chana_korean"));
+}
 if (els.btnEnterChanaSocial) {
   els.btnEnterChanaSocial.addEventListener("click", () => enterStudentWorkspace("chana_social"));
 }
 if (els.btnEnterChanaScience) {
   els.btnEnterChanaScience.addEventListener("click", () => enterStudentWorkspace("chana_science"));
 }
+document.querySelectorAll("#student-landing [data-coming]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const subjectName = btn.dataset.coming || "해당";
+    showLandingComingNotice(subjectName);
+  });
+});
 if (els.btnBackLanding) {
   els.btnBackLanding.addEventListener("click", () => {
     stopSpeech();
@@ -8582,12 +8820,14 @@ if (els.btnBackLanding) {
     rewardsController.closeModal();
     rewardsController.disconnect();
     syncLandingVisibility();
+    applyLandingWeekdaySchedule();
     refreshLandingRewardBadges();
   });
 }
 
 // Initialize
 syncLandingVisibility();
+applyLandingWeekdaySchedule();
 if (state.showLanding) {
   refreshLandingRewardBadges();
 } else {
