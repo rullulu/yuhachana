@@ -921,10 +921,39 @@ button:focus-visible,
   -webkit-backface-visibility: hidden;
 }
 
+.card-front {
+  transform: rotateY(0deg);
+  overflow: hidden;
+  z-index: 2;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0ms linear 75ms, visibility 0ms linear 75ms;
+}
+
 .card-back {
   transform: rotateY(180deg);
   background: var(--bg-surface);
   overflow-y: auto;
+  z-index: 1;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0ms linear 75ms, visibility 0ms linear 75ms;
+}
+
+.flashcard.is-flipped .card-front {
+  z-index: 1;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flashcard.is-flipped .card-back {
+  z-index: 2;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .card-top-row {
@@ -3392,6 +3421,8 @@ button:focus-visible,
 
 @media (prefers-reduced-motion: reduce) {
   .flashcard,
+  .card-front,
+  .card-back,
   .progress-fill,
   .lesson-btn {
     transition: none;
@@ -8069,6 +8100,8 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   user-select: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .tuny-speaker-stage:focus-visible {
@@ -8109,6 +8142,8 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   transform-origin: 50% 82%;
   animation: tunyIdleFloat 3.6s ease-in-out infinite;
   transition: box-shadow 180ms ease, border-color 180ms ease, transform 90ms linear;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .tuny-speaker-stage:hover .tuny-avatar-viewport {
@@ -8128,26 +8163,38 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   height: 100%;
   max-width: none;
   object-fit: cover;
-  transform: translate3d(0%, 0, 0);
-  will-change: transform;
+  transform: translateX(0%);
   pointer-events: none;
   user-select: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .tuny-sprite-img[data-frame="1"] {
-  transform: translate3d(-20%, 0, 0);
+  transform: translateX(-20%);
 }
 
 .tuny-sprite-img[data-frame="2"] {
-  transform: translate3d(-40%, 0, 0);
+  transform: translateX(-40%);
 }
 
 .tuny-sprite-img[data-frame="3"] {
-  transform: translate3d(-60%, 0, 0);
+  transform: translateX(-60%);
 }
 
 .tuny-sprite-img[data-frame="4"] {
-  transform: translate3d(-80%, 0, 0);
+  transform: translateX(-80%);
+}
+
+.flashcard.is-flipped .card-front .tuny-avatar-viewport,
+.flashcard:not(.is-flipped) .card-back .tuny-avatar-viewport,
+.flashcard.is-flipped .card-front .tuny-wave-ring,
+.flashcard:not(.is-flipped) .card-back .tuny-wave-ring,
+.flashcard.is-flipped .card-front .tuny-note,
+.flashcard:not(.is-flipped) .card-back .tuny-note,
+.flashcard.is-flipped .card-front .tuny-mini-eq i,
+.flashcard:not(.is-flipped) .card-back .tuny-mini-eq i {
+  animation: none !important;
 }
 
 /* Speaking live motion */
@@ -8188,6 +8235,8 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   transform: translateX(-50%);
   pointer-events: none;
   z-index: 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .tuny-wave-ring {
@@ -8232,6 +8281,8 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   height: 30px;
   pointer-events: none;
   z-index: 4;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .tuny-note {
@@ -8281,6 +8332,8 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   transform: scale(0.8);
   transition: opacity 160ms ease, transform 160ms ease;
   pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .tuny-speaker-stage.is-speaking .tuny-mini-eq {
@@ -8335,6 +8388,8 @@ body.is-landing-view.is-weather-dark .student-subject-card.is-chana .subject-ent
   white-space: nowrap;
   box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.18);
   transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 .tuny-speaker-stage.is-speaking .tuny-stage-badge {
