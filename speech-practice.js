@@ -3,7 +3,7 @@ import {
   setIosAudioSessionType,
   markIosAudioRouteDirty,
   recoverIosAudioAfterMic
-} from "./english-audio.js?v=55";
+} from "./english-audio.js?v=58";
 
 const SpeechRecognitionCtor =
   typeof window !== "undefined"
@@ -13,6 +13,7 @@ const SpeechRecognitionCtor =
 export const supportsSpeechRecognition = Boolean(SpeechRecognitionCtor);
 
 let activeRecognition = null;
+let activeSession = null;
 
 const CONTRACTIONS = [
   [/\bi['’]m\b/g, "i am"],
@@ -25,8 +26,11 @@ const CONTRACTIONS = [
   [/\bthat['’]s\b/g, "that is"],
   [/\bwhat['’]s\b/g, "what is"],
   [/\bwhere['’]s\b/g, "where is"],
+  [/\bwhen['’]s\b/g, "when is"],
+  [/\bwhy['’]s\b/g, "why is"],
   [/\bwho['’]s\b/g, "who is"],
   [/\bhow['’]s\b/g, "how is"],
+  [/\bhere['’]s\b/g, "here is"],
   [/\bthere['’]s\b/g, "there is"],
   [/\blet['’]s\b/g, "let us"],
   [/\bdon['’]t\b/g, "do not"],
@@ -38,11 +42,33 @@ const CONTRACTIONS = [
   [/\baren['’]t\b/g, "are not"],
   [/\bwasn['’]t\b/g, "was not"],
   [/\bweren['’]t\b/g, "were not"],
+  [/\bcouldn['’]t\b/g, "could not"],
+  [/\bshouldn['’]t\b/g, "should not"],
+  [/\bwouldn['’]t\b/g, "would not"],
+  [/\bhaven['’]t\b/g, "have not"],
+  [/\bhasn['’]t\b/g, "has not"],
+  [/\bhadn['’]t\b/g, "had not"],
   [/\bi['’]ll\b/g, "i will"],
   [/\byou['’]ll\b/g, "you will"],
+  [/\bhe['’]ll\b/g, "he will"],
+  [/\bshe['’]ll\b/g, "she will"],
+  [/\bit['’]ll\b/g, "it will"],
   [/\bwe['’]ll\b/g, "we will"],
+  [/\bthey['’]ll\b/g, "they will"],
   [/\bi['’]ve\b/g, "i have"],
+  [/\byou['’]ve\b/g, "you have"],
+  [/\bwe['’]ve\b/g, "we have"],
+  [/\bthey['’]ve\b/g, "they have"],
   [/\bi['’]d\b/g, "i would"],
+  [/\byou['’]d\b/g, "you would"],
+  [/\bhe['’]d\b/g, "he would"],
+  [/\bshe['’]d\b/g, "she would"],
+  [/\bwe['’]d\b/g, "we would"],
+  [/\bthey['’]d\b/g, "they would"],
+  [/\bgonna\b/g, "going to"],
+  [/\bwanna\b/g, "want to"],
+  [/\bgotta\b/g, "got to"],
+  [/\bo['’]?clock\b/g, "o clock"],
   [/\bcannot\b/g, "can not"]
 ];
 
@@ -66,9 +92,84 @@ const NUMBER_WORDS = {
   "16": "sixteen",
   "17": "seventeen",
   "18": "eighteen",
-  "19": "nineteen",
-  "20": "twenty"
+  "19": "nineteen"
 };
+
+const TENS_WORDS = {
+  2: "twenty",
+  3: "thirty",
+  4: "forty",
+  5: "fifty",
+  6: "sixty",
+  7: "seventy",
+  8: "eighty",
+  9: "ninety"
+};
+
+const ORDINAL_WORDS = {
+  1: "first",
+  2: "second",
+  3: "third",
+  4: "fourth",
+  5: "fifth",
+  6: "sixth",
+  7: "seventh",
+  8: "eighth",
+  9: "ninth",
+  10: "tenth",
+  11: "eleventh",
+  12: "twelfth",
+  13: "thirteenth",
+  14: "fourteenth",
+  15: "fifteenth",
+  16: "sixteenth",
+  17: "seventeenth",
+  18: "eighteenth",
+  19: "nineteenth",
+  20: "twentieth",
+  30: "thirtieth"
+};
+
+function cardinalToWords(n) {
+  if (!Number.isFinite(n) || n < 0 || n > 100) return String(n);
+  if (n < 20) return NUMBER_WORDS[String(n)];
+  if (n === 100) return "one hundred";
+  const tens = Math.floor(n / 10);
+  const ones = n % 10;
+  return ones === 0 ? TENS_WORDS[tens] : `${TENS_WORDS[tens]} ${NUMBER_WORDS[String(ones)]}`;
+}
+
+function ordinalToWords(n) {
+  if (ORDINAL_WORDS[n]) return ORDINAL_WORDS[n];
+  if (n > 20 && n < 30) return `twenty ${ORDINAL_WORDS[n - 20]}`;
+  if (n === 31) return "thirty first";
+  return cardinalToWords(n);
+}
+
+function numberTokenToWords(tok) {
+  const ordMatch = tok.match(/^(\d{1,2})(?:st|nd|rd|th)$/);
+  if (ordMatch) {
+    const n = Number(ordMatch[1]);
+    if (n >= 1 && n <= 31) return ordinalToWords(n);
+  }
+  if (/^\d+$/.test(tok)) {
+    const n = Number(tok);
+    if (n >= 0 && n <= 100) return cardinalToWords(n);
+    if (tok.length === 4 && n >= 2000 && n <= 2099) {
+      const yy = n % 100;
+      if (yy === 0) return "two thousand";
+      if (yy < 10) return `twenty ${NUMBER_WORDS[String(yy)]}`;
+      return `twenty ${cardinalToWords(yy)}`;
+    }
+    if (tok.length === 3) {
+      return tok
+        .split("")
+        .map((ch) => NUMBER_WORDS[ch] || ch)
+        .join(" ");
+    }
+  }
+  return tok;
+}
 
 const HOMOPHONE_GROUPS = [
   ["to", "two", "too"],
@@ -97,7 +198,47 @@ const HOMOPHONE_GROUPS = [
   ["pear", "pair"],
   ["tail", "tale"],
   ["wait", "weight"],
-  ["weather", "whether"]
+  ["weather", "whether"],
+  ["jina", "gina"],
+  ["busan", "pusan"],
+  ["seoul", "soul"],
+  ["okay", "ok"],
+  ["mom", "mum"],
+  ["favorite", "favourite"],
+  ["color", "colour"],
+  ["gray", "grey"],
+  ["theater", "theatre"],
+  ["center", "centre"],
+  ["neighbor", "neighbour"],
+  ["donut", "doughnut"],
+  ["ant", "aunt"],
+  ["hall", "haul"],
+  ["waste", "waist"],
+  ["peace", "piece"],
+  ["plain", "plane"],
+  ["mail", "male"],
+  ["road", "rode"],
+  ["whole", "hole"],
+  ["wood", "would"],
+  ["knight", "night"],
+  ["rain", "reign"],
+  ["sail", "sale"],
+  ["steal", "steel"],
+  ["sum", "some"],
+  ["way", "weigh"],
+  ["bear", "bare"],
+  ["board", "bored"],
+  ["break", "brake"],
+  ["fair", "fare"],
+  ["flew", "flu"],
+  ["made", "maid"],
+  ["roll", "role"],
+  ["sight", "site"],
+  ["stair", "stare"],
+  ["sweet", "suite"],
+  ["through", "threw"],
+  ["which", "witch"],
+  ["clothes", "close"]
 ];
 
 const HOMOPHONE_MAP = new Map();
@@ -108,13 +249,19 @@ HOMOPHONE_GROUPS.forEach((group, idx) => {
 export function normalizeEnglishSpeech(raw) {
   let text = String(raw || "")
     .toLowerCase()
-    .replace(/[’`]/g, "'");
+    .replace(/[’`]/g, "'")
+    .replace(/\b(\d{1,2}):00\b/g, "$1 o clock");
 
   CONTRACTIONS.forEach(([pattern, replacement]) => {
     text = text.replace(pattern, replacement);
   });
 
   text = text
+    .replace(/\btwo thousand (?:and )?(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b/g, "twenty $1")
+    .replace(/\bone (eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b/g, (_, teen) => {
+      const idx = Object.entries(NUMBER_WORDS).find(([, w]) => w === teen)?.[0];
+      return idx ? `one ${idx.split("").map((d) => NUMBER_WORDS[d]).join(" ")}` : `one ${teen}`;
+    })
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -123,8 +270,10 @@ export function normalizeEnglishSpeech(raw) {
 
   return text
     .split(" ")
-    .map((tok) => NUMBER_WORDS[tok] || tok)
-    .join(" ");
+    .map((tok) => numberTokenToWords(tok))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function levenshtein(a, b) {
@@ -163,8 +312,16 @@ function isWordEquivalent(spokenWord, targetWord) {
   ) {
     return true;
   }
-  // Allow minor singular/plural or 1-letter ASR slip on longer words
-  if (targetWord.length >= 4 && charSimilarity(spokenWord, targetWord) >= 0.78) {
+  // Allow singular/plural -s slip when both words have length >= 3
+  if (
+    spokenWord.length >= 3 &&
+    targetWord.length >= 3 &&
+    (spokenWord === `${targetWord}s` || targetWord === `${spokenWord}s`)
+  ) {
+    return true;
+  }
+  // Allow minor 1-letter ASR slip on 4+ letter words while keeping 3-letter words strict
+  if (targetWord.length >= 4 && charSimilarity(spokenWord, targetWord) >= 0.75) {
     return true;
   }
   return false;
@@ -189,8 +346,10 @@ function evaluateSingleTranscript(rawTranscript, targetText) {
 
   const spokenWords = normSpoken.split(" ");
   const targetWords = normTarget.split(" ");
+  const noSpaceSpoken = normSpoken.replace(/\s+/g, "");
+  const noSpaceTarget = normTarget.replace(/\s+/g, "");
 
-  if (normSpoken === normTarget) {
+  if (normSpoken === normTarget || (noSpaceSpoken && noSpaceSpoken === noSpaceTarget)) {
     return {
       matched: true,
       score: 100,
@@ -213,19 +372,21 @@ function evaluateSingleTranscript(rawTranscript, targetText) {
   const matchedCount = matchedTargetFlags.filter(Boolean).length;
   const wordRatio = matchedCount / targetWords.length;
   const overallSim = charSimilarity(normSpoken, normTarget);
+  const noSpaceSim = charSimilarity(noSpaceSpoken, noSpaceTarget);
+  const bestSim = Math.max(overallSim, noSpaceSim);
 
   let matched = false;
   if (targetWords.length === 1) {
     // Single word: accept if any spoken word matches or high overall similarity
     const anyWordMatch = spokenWords.some((sw) => isWordEquivalent(sw, targetWords[0]));
-    matched = anyWordMatch || (targetWords[0].length >= 4 && overallSim >= 0.78);
+    matched = anyWordMatch || (targetWords[0].length >= 4 && bestSim >= 0.78);
   } else if (targetWords.length === 2) {
-    matched = matchedCount === 2 || overallSim >= 0.8;
+    matched = matchedCount === 2 || bestSim >= 0.8;
   } else {
-    matched = wordRatio >= 0.72 || overallSim >= 0.8;
+    matched = wordRatio >= 0.72 || bestSim >= 0.8;
   }
 
-  const score = Math.round(Math.max(wordRatio, overallSim) * 100);
+  const score = Math.round(Math.max(wordRatio, bestSim) * 100);
 
   // Map back to display words (which may have contractions like "I'm")
   const wordFeedback = displayWords.map((dw) => {
@@ -262,14 +423,104 @@ export function evaluateSpokenEnglish(transcripts, targetText) {
   return best;
 }
 
-export function stopEnglishRecognition({ skipAudioRecovery = false } = {}) {
-  if (!activeRecognition) return;
+export function extractRecognitionCandidates(results) {
+  if (!results || !results.length) {
+    return { transcripts: [], allFinal: false };
+  }
+
+  const segmentTop = [];
+  const segmentAlts = [];
+  let seenSegments = 0;
+  let allFinal = true;
+
+  for (let i = 0; i < results.length; i += 1) {
+    const result = results[i];
+    if (!result) continue;
+    seenSegments += 1;
+    if (!result.isFinal) allFinal = false;
+
+    const alts = [];
+    const maxJ = Math.min(result.length || 0, 5);
+    for (let j = 0; j < maxJ; j += 1) {
+      const text = String(result[j]?.transcript || "").trim();
+      if (text && !alts.includes(text)) {
+        alts.push(text);
+      }
+    }
+    if (alts.length) {
+      segmentTop.push(alts[0]);
+      segmentAlts.push(alts);
+    }
+  }
+
+  if (!segmentTop.length) {
+    return { transcripts: [], allFinal: false };
+  }
+
+  const transcripts = [];
+  const primary = segmentTop.join(" ").replace(/\s+/g, " ").trim();
+  if (primary) transcripts.push(primary);
+
+  for (let s = 0; s < segmentAlts.length; s += 1) {
+    const alts = segmentAlts[s];
+    for (let j = 1; j < alts.length; j += 1) {
+      const parts = segmentTop.slice();
+      parts[s] = alts[j];
+      const combined = parts.join(" ").replace(/\s+/g, " ").trim();
+      if (combined && !transcripts.includes(combined)) {
+        transcripts.push(combined);
+      }
+    }
+  }
+
+  return { transcripts, allFinal: seenSegments > 0 && allFinal };
+}
+
+const RECOGNITION_WATCHDOG_MS = 12000;
+const SILENT_END_MESSAGE =
+  "목소리가 인식되지 않았어요. 마이크 버튼을 다시 눌러 가까이서 또박또박 말해 보세요!";
+const TIMEOUT_END_MESSAGE =
+  "음성인식 응답이 지연되어 중단했어요. 마이크 버튼을 다시 눌러 말해 보세요!";
+
+function getTimerFns() {
+  const setTimer =
+    typeof window !== "undefined" && typeof window.setTimeout === "function"
+      ? window.setTimeout
+      : setTimeout;
+  const clearTimer =
+    typeof window !== "undefined" && typeof window.clearTimeout === "function"
+      ? window.clearTimeout
+      : clearTimeout;
+  return { setTimer, clearTimer };
+}
+
+function clearSessionTimer(session) {
+  if (session && session.timerId !== null) {
+    const { clearTimer } = getTimerFns();
+    clearTimer(session.timerId);
+    session.timerId = null;
+  }
+}
+
+export function stopEnglishRecognition({ skipAudioRecovery = false, deliverInterim = false } = {}) {
+  if (!activeRecognition) return false;
   const rec = activeRecognition;
+  const session = activeSession;
   activeRecognition = null;
+  activeSession = null;
+
+  clearSessionTimer(session);
+  if (session && typeof session.markUserAbort === "function") {
+    session.markUserAbort();
+  }
+
+  let delivered = false;
   try {
     rec.onresult = null;
     rec.onerror = null;
     rec.onend = null;
+    rec.onspeechstart = null;
+    rec.onaudiostart = null;
     rec.abort();
   } catch {
     // ignore abort errors
@@ -278,6 +529,11 @@ export function stopEnglishRecognition({ skipAudioRecovery = false } = {}) {
       recoverIosAudioAfterMic();
     }
   }
+
+  if (deliverInterim && session && typeof session.deliverInterimFn === "function") {
+    delivered = Boolean(session.deliverInterimFn());
+  }
+  return delivered;
 }
 
 export function formatSpeechError(errorCode) {
@@ -291,6 +547,8 @@ export function formatSpeechError(errorCode) {
       return "마이크를 찾을 수 없어요. 다른 앱이 마이크를 사용 중인지 확인해 주세요.";
     case "network":
       return "음성인식 연결이 잠시 불안정해요. 인터넷 상태를 확인하고 다시 눌러 주세요.";
+    case "timeout":
+      return TIMEOUT_END_MESSAGE;
     case "aborted":
       return "";
     default:
@@ -315,65 +573,110 @@ export function startEnglishRecognition({ onInterim, onResult, onError, onEnd } 
   rec.maxAlternatives = 5;
 
   let deliveredFinal = false;
+  let hadError = false;
+  let abortedByUser = false;
   let latestTranscripts = [];
 
-  rec.onresult = (event) => {
-    if (activeRecognition !== rec) return;
-    const alts = [];
-    let isFinal = false;
-
-    for (let i = event.resultIndex; i < event.results.length; i += 1) {
-      const result = event.results[i];
-      if (result.isFinal) isFinal = true;
-      for (let j = 0; j < result.length; j += 1) {
-        const text = String(result[j]?.transcript || "").trim();
-        if (text && !alts.includes(text)) {
-          alts.push(text);
-        }
+  const session = {
+    rec,
+    timerId: null,
+    markUserAbort: () => {
+      abortedByUser = true;
+    },
+    deliverInterimFn: () => {
+      if (deliveredFinal || !latestTranscripts.length || !onResult) {
+        return false;
       }
-    }
-
-    if (alts.length) {
-      latestTranscripts = alts;
-    }
-
-    if (isFinal) {
       deliveredFinal = true;
-      if (onResult) onResult(alts);
-    } else if (onInterim && alts.length) {
-      onInterim(alts[0]);
+      onResult(latestTranscripts);
+      return true;
+    }
+  };
+
+  const resetWatchdog = () => {
+    clearSessionTimer(session);
+    if (activeRecognition !== rec || deliveredFinal) return;
+    const { setTimer } = getTimerFns();
+    session.timerId = setTimer(() => {
+      session.timerId = null;
+      if (activeRecognition !== rec || deliveredFinal) return;
+      hadError = true;
+      const delivered = stopEnglishRecognition({ deliverInterim: true });
+      if (!delivered && onError) onError(TIMEOUT_END_MESSAGE, "timeout");
+      if (onEnd) onEnd();
+    }, RECOGNITION_WATCHDOG_MS);
+    session.timerId?.unref?.();
+  };
+
+  rec.onaudiostart = () => {
+    if (activeRecognition !== rec) return;
+    resetWatchdog();
+  };
+
+  rec.onspeechstart = () => {
+    if (activeRecognition !== rec) return;
+    resetWatchdog();
+  };
+
+  rec.onresult = (event) => {
+    if (activeRecognition !== rec || deliveredFinal) return;
+    const { transcripts, allFinal } = extractRecognitionCandidates(event?.results);
+
+    if (transcripts.length) {
+      latestTranscripts = transcripts;
+      resetWatchdog();
+    }
+
+    if (allFinal && transcripts.length) {
+      clearSessionTimer(session);
+      deliveredFinal = true;
+      if (onResult) onResult(transcripts);
+    } else if (onInterim && transcripts.length) {
+      onInterim(transcripts[0]);
     }
   };
 
   rec.onerror = (event) => {
     if (activeRecognition !== rec) return;
-    const msg = formatSpeechError(event?.error);
+    const errCode = event?.error;
+    if (errCode !== "aborted") {
+      hadError = true;
+    }
+    const msg = formatSpeechError(errCode);
     if (msg && onError) {
-      onError(msg, event?.error);
+      onError(msg, errCode);
     }
   };
 
   rec.onend = () => {
+    clearSessionTimer(session);
     if (activeRecognition === rec) {
       activeRecognition = null;
+      activeSession = null;
       recoverIosAudioAfterMic();
     }
     // iOS Safari sometimes ends without setting isFinal on short words; deliver latest interim if present
     if (!deliveredFinal && latestTranscripts.length && onResult) {
       deliveredFinal = true;
       onResult(latestTranscripts);
+    } else if (!deliveredFinal && !hadError && !abortedByUser && onError) {
+      onError(SILENT_END_MESSAGE, "no-speech");
     }
     if (onEnd) onEnd();
   };
 
   activeRecognition = rec;
+  activeSession = session;
   try {
     markIosAudioRouteDirty();
     setIosAudioSessionType("auto");
     rec.start();
+    resetWatchdog();
     return true;
   } catch {
+    clearSessionTimer(session);
     activeRecognition = null;
+    activeSession = null;
     recoverIosAudioAfterMic();
     if (onError) {
       onError("마이크를 시작하지 못했어요. 잠시 후 다시 눌러 주세요.");

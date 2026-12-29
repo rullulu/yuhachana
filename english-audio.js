@@ -376,6 +376,27 @@ export function stopEnglishAudio({ releaseForMic = false } = {}) {
     clearMicRecoveryTimer();
     stopPlaybackSessionKeepAlive({ close: true });
     audioRouteDirty = true;
+    if (silentPrimerEl) {
+      const primer = silentPrimerEl;
+      silentPrimerEl = null;
+      try {
+        primer.pause();
+      } catch {
+        // ignore pause errors
+      }
+      try {
+        if (typeof primer.removeAttribute === "function") {
+          primer.removeAttribute("src");
+        } else {
+          primer.src = "";
+        }
+        if (typeof primer.load === "function") {
+          primer.load();
+        }
+      } catch {
+        // ignore release errors
+      }
+    }
   }
   if (englishAudioEl) {
     try {

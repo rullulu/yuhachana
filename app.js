@@ -29,7 +29,7 @@ import {
   evaluateSpokenEnglish,
   startEnglishRecognition,
   stopEnglishRecognition
-} from "./speech-practice.js?v=55";
+} from "./speech-practice.js?v=58";
 import {
   supportsAudioPlayback,
   setIosAudioSessionType,
@@ -40,7 +40,7 @@ import {
   primeSilentAudioForSpeechFallback,
   getEnglishAudioProgress,
   prefetchEnglishAudio
-} from "./english-audio.js?v=55";
+} from "./english-audio.js?v=58";
 import {
   createRewardsController,
   getLocalChildRewardSummary,
@@ -2123,6 +2123,16 @@ function stopSpeech(options = {}) {
   }
   stopEnglishAudio({ releaseForMic: Boolean(options.releaseForMic) });
   stopEnglishRecognition({ skipAudioRecovery: Boolean(options.releaseForMic) });
+  if (options.releaseForMic && audioWarmupCtx) {
+    const ctx = audioWarmupCtx;
+    audioWarmupCtx = null;
+    try {
+      const p = ctx.close();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } catch {
+      // ignore close errors
+    }
+  }
   activeUtterance = null;
   if (supportsTTS && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
     window.speechSynthesis.cancel();
@@ -3040,8 +3050,11 @@ function renderPatternHintInto(el, hint) {
   el.append(enSpan, sepSpan, koSpan);
 }
 
+let lastRenderedFlashcardItemId = null;
+
 function renderFlashcards() {
   if (isNativeStudySubject()) {
+    lastRenderedFlashcardItemId = null;
     if (els.flashcardEnglishWrap) els.flashcardEnglishWrap.hidden = true;
     if (els.socialNotesShell) {
       els.socialNotesShell.hidden = false;
@@ -3132,14 +3145,18 @@ function renderFlashcards() {
   if (frontSpeakSpan) {
     frontSpeakSpan.textContent = isImageMode ? labels.speakHintBtn : labels.speakBtn;
   }
+  const cardChanged = item.id !== lastRenderedFlashcardItemId;
+  lastRenderedFlashcardItemId = item.id;
+  const showCardMic = !isKnowledgeSubject() && supportsSpeechRecognition;
   if (els.btnPracticeSpeakFront) {
-    const showCardMic = !isKnowledgeSubject() && supportsSpeechRecognition;
     els.btnPracticeSpeakFront.hidden = !showCardMic;
-    els.btnPracticeSpeakFront.classList.remove("is-listening");
-    const micLabel = els.btnPracticeSpeakFront.querySelector("span:last-child");
-    if (micLabel) micLabel.textContent = "따라 말하기";
+    if (cardChanged || !showCardMic) {
+      els.btnPracticeSpeakFront.classList.remove("is-listening");
+      const micLabel = els.btnPracticeSpeakFront.querySelector("span:last-child");
+      if (micLabel) micLabel.textContent = "따라 말하기";
+    }
   }
-  if (els.cardSpeechFeedback) {
+  if (els.cardSpeechFeedback && (cardChanged || !showCardMic)) {
     els.cardSpeechFeedback.hidden = true;
     els.cardSpeechFeedback.textContent = "";
     els.cardSpeechFeedback.className = "card-speech-feedback";
@@ -5144,18 +5161,20 @@ function renderQuizPanel() {
     micBtn.addEventListener("click", () => {
       if (answered) return;
       if (sp.listening) {
-        stopEnglishRecognition();
-        sp.listening = false;
-        renderQuizPanel();
+        const delivered = stopEnglishRecognition({ deliverInterim: true });
+        if (!delivered) {
+          sp.listening = false;
+          sp.interim = "";
+          renderQuizPanel();
+        }
         return;
       }
 
       stopSpeech({ releaseForMic: true });
-      sp.listening = true;
       sp.interim = "";
       sp.errorMsg = "";
-      renderQuizPanel();
 
+      let settledSync = false;
       const started = startEnglishRecognition({
         onInterim: (text) => {
           sp.interim = text;
@@ -5166,6 +5185,7 @@ function renderQuizPanel() {
           }
         },
         onResult: (transcripts) => {
+          settledSync = true;
           sp.listening = false;
           sp.interim = "";
           const evalRes = evaluateSpokenEnglish(transcripts, q.target.en);
@@ -5177,11 +5197,13 @@ function renderQuizPanel() {
           }
         },
         onError: (msg) => {
+          settledSync = true;
           sp.listening = false;
           sp.errorMsg = msg;
           renderQuizPanel();
         },
         onEnd: () => {
+          settledSync = true;
           if (sp.listening) {
             sp.listening = false;
             renderQuizPanel();
@@ -5189,8 +5211,8 @@ function renderQuizPanel() {
         }
       });
 
-      if (!started) {
-        sp.listening = false;
+      if (!settledSync) {
+        sp.listening = Boolean(started);
         renderQuizPanel();
       }
     });
@@ -8294,10 +8316,15 @@ if (els.btnPracticeSpeakFront) {
     const labelSpan = btn.querySelector("span:last-child");
 
     if (btn.classList.contains("is-listening")) {
-      stopEnglishRecognition();
-      btn.classList.remove("is-listening");
-      tunyMascot.setListening(false);
-      if (labelSpan) labelSpan.textContent = "따라 말하기";
+      const delivered = stopEnglishRecognition({ deliverInterim: true });
+      if (!delivered) {
+        btn.classList.remove("is-listening");
+        tunyMascot.setListening(false);
+        if (labelSpan) labelSpan.textContent = "따라 말하기";
+        if (fb && fb.classList.contains("is-listening")) {
+          fb.hidden = true;
+        }
+      }
       return;
     }
 
@@ -8349,6 +8376,9 @@ if (els.btnPracticeSpeakFront) {
         btn.classList.remove("is-listening");
         tunyMascot.setListening(false);
         if (labelSpan) labelSpan.textContent = "따라 말하기";
+        if (fb && fb.classList.contains("is-listening")) {
+          fb.hidden = true;
+        }
       }
     });
 
@@ -8356,6 +8386,9 @@ if (els.btnPracticeSpeakFront) {
       btn.classList.remove("is-listening");
       tunyMascot.setListening(false);
       if (labelSpan) labelSpan.textContent = "따라 말하기";
+      if (fb && fb.classList.contains("is-listening")) {
+        fb.hidden = true;
+      }
     }
   });
 }
@@ -8499,6 +8532,7 @@ function enterStudentWorkspace(studentId) {
   const nextStudent = STUDENTS[studentId] || STUDENTS.yuha;
   const switching = state.activeStudentId !== nextStudent.id;
   landingRewardStudentId = null;
+  lastRenderedFlashcardItemId = null;
   state.showLanding = false;
 
   if (switching) {
