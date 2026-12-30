@@ -2833,11 +2833,50 @@ function getOrderedCards() {
     .filter(Boolean);
 }
 
+const FALLBACK_UNIT_THEMES = {
+  hanja: [
+    { accent: "#4338ca", accentSoft: "#eef2ff", accentInk: "#312e81" },
+    { accent: "#3730a3", accentSoft: "#e0e7ff", accentInk: "#1e1b4b" },
+    { accent: "#4f46e5", accentSoft: "#eef2ff", accentInk: "#312e81" },
+    { accent: "#1d4ed8", accentSoft: "#eff6ff", accentInk: "#1e3a8a" }
+  ],
+  korean: [
+    { accent: "#be185d", accentSoft: "#fdf2f8", accentInk: "#831843" },
+    { accent: "#9d174d", accentSoft: "#fce7f3", accentInk: "#701a45" },
+    { accent: "#db2777", accentSoft: "#fdf2f8", accentInk: "#831843" }
+  ],
+  science: [
+    { accent: "#0f766e", accentSoft: "#f0fdfa", accentInk: "#134e4a" },
+    { accent: "#0d9488", accentSoft: "#ccfbf1", accentInk: "#115e59" },
+    { accent: "#0369a1", accentSoft: "#f0f9ff", accentInk: "#0c4a6e" }
+  ],
+  social: [
+    { accent: "#b45309", accentSoft: "#fffbeb", accentInk: "#78350f" },
+    { accent: "#c2410c", accentSoft: "#fff7ed", accentInk: "#7c2d12" },
+    { accent: "#0369a1", accentSoft: "#f0f9ff", accentInk: "#0c4a6e" }
+  ],
+  english: [
+    { accent: "#1b6fb8", accentSoft: "#eaf3fb", accentInk: "#124a7d" },
+    { accent: "#0f766e", accentSoft: "#e6f5f3", accentInk: "#0b4f4a" },
+    { accent: "#c2593a", accentSoft: "#fbede8", accentInk: "#823822" },
+    { accent: "#6d48a8", accentSoft: "#f2ecfa", accentInk: "#472c75" }
+  ]
+};
+
+function getFallbackUnitTheme(lesson, student = getActiveStudent()) {
+  const kind = (student && student.subjectKind) || "english";
+  const palette = FALLBACK_UNIT_THEMES[kind] || FALLBACK_UNIT_THEMES.english;
+  const num = Number(lesson && lesson.number);
+  const idx = Number.isFinite(num) && num > 0 ? (num - 1) % palette.length : 0;
+  return palette[idx];
+}
+
 function applyUnitTheme(lesson) {
   const root = document.documentElement.style;
-  root.setProperty("--unit-accent", lesson.accent);
-  root.setProperty("--unit-accent-soft", lesson.accentSoft);
-  root.setProperty("--unit-accent-ink", lesson.accentInk);
+  const fallback = getFallbackUnitTheme(lesson);
+  root.setProperty("--unit-accent", (lesson && lesson.accent) || fallback.accent);
+  root.setProperty("--unit-accent-soft", (lesson && lesson.accentSoft) || fallback.accentSoft);
+  root.setProperty("--unit-accent-ink", (lesson && lesson.accentInk) || fallback.accentInk);
 }
 
 // Rendering

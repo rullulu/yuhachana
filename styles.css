@@ -2202,9 +2202,10 @@ button:focus-visible,
   padding: 8px 18px;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--unit-accent);
+  background: var(--unit-accent, #1b6fb8);
   color: #fff;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .quiz-result {
