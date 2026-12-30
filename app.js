@@ -90,7 +90,7 @@ import {
   createRewardsController,
   getLocalChildRewardSummary,
   fetchChildRewardSummary
-} from "./rewards-store.js?v=70";
+} from "./rewards-store.js?v=73";
 import {
   createSpellingSession,
   renderSpellingTrainer

@@ -1852,7 +1852,7 @@ export function createRewardsController({
       modalEls.title.textContent = `⭐ ${childName}의 보상 상점`;
     }
     if (modalEls.kicker) {
-      modalEls.kicker.textContent = `${childName} 통합 별 포인트 지갑 (영어·사회·과학)`;
+      modalEls.kicker.textContent = `${childName} 통합 별 포인트 지갑`;
     }
 
     const stats = computeRewardStats(tree);
