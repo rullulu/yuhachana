@@ -8668,6 +8668,7 @@ const WEEKDAY_SCHEDULE_META = {
 };
 
 let landingComingNoticeTimer = null;
+let selectedLandingWeekday = null;
 
 function getSeoulWeekdayKey() {
   try {
@@ -8698,24 +8699,69 @@ function getSeoulWeekdayKey() {
 }
 
 function applyLandingWeekdaySchedule() {
-  const dayKey = getSeoulWeekdayKey();
+  const realTodayKey = getSeoulWeekdayKey();
+  const dayKey = selectedLandingWeekday || realTodayKey;
+  const isRealToday = dayKey === realTodayKey;
   const meta = WEEKDAY_SCHEDULE_META[dayKey] || WEEKDAY_SCHEDULE_META.mon;
   const isWeekend = dayKey === "sat" || dayKey === "sun";
 
+  document.querySelectorAll("#student-landing .week-day-pill[data-week-day]").forEach((pill) => {
+    const pillDay = pill.dataset.weekDay;
+    const isSelected = pillDay === dayKey;
+    pill.classList.toggle("is-real-today", pillDay === realTodayKey);
+    pill.classList.toggle("is-selected", isSelected);
+    pill.setAttribute("aria-selected", String(isSelected));
+  });
+
   if (els.landingSchedulePill) {
-    els.landingSchedulePill.textContent = `📅 오늘(${meta.dayName}) 추천 · ${meta.summary}`;
+    els.landingSchedulePill.textContent = isRealToday
+      ? `오늘(${meta.dayName}) · ${meta.summary}`
+      : `${meta.dayName} · ${meta.summary}`;
     els.landingSchedulePill.dataset.weekday = dayKey;
   }
 
-  document.querySelectorAll("#student-landing .subject-entry-btn[data-day-rule]").forEach((btn) => {
-    const rule = btn.dataset.dayRule;
-    const isToday =
-      rule === "weekday" ? !isWeekend : rule === "weekend" ? isWeekend : rule === dayKey;
-    btn.classList.toggle("is-today-active", isToday);
-    btn.classList.toggle("is-off-day", !isToday);
-    const tag = btn.querySelector(".subject-day-tag");
-    if (tag) {
-      tag.textContent = isToday ? "오늘" : btn.dataset.dayLabel || "";
+  document.querySelectorAll("#student-landing .student-subject-card").forEach((card) => {
+    const todayGrid = card.querySelector('[data-role="today-grid"]');
+    const otherGrid = card.querySelector('[data-role="other-grid"]');
+    const todayLabelEl = card.querySelector('[data-role="today-label"]');
+    const todayCountEl = card.querySelector('[data-role="today-count"]');
+    const buttons = Array.from(card.querySelectorAll(".subject-entry-btn[data-day-rule]")).sort(
+      (a, b) => Number(a.dataset.order || 0) - Number(b.dataset.order || 0)
+    );
+
+    const todayBtns = [];
+    const otherBtns = [];
+    buttons.forEach((btn) => {
+      const rule = btn.dataset.dayRule;
+      const isToday =
+        rule === "weekday" ? !isWeekend : rule === "weekend" ? isWeekend : rule === dayKey;
+      btn.classList.toggle("is-today-active", isToday);
+      btn.classList.toggle("is-off-day", !isToday);
+      const tag = btn.querySelector(".subject-day-tag");
+      if (tag) {
+        tag.textContent = isToday ? btn.dataset.todaySub || "오늘" : btn.dataset.dayLabel || "";
+      }
+      if (isToday) {
+        todayBtns.push(btn);
+      } else {
+        otherBtns.push(btn);
+      }
+    });
+
+    if (todayGrid) {
+      todayGrid.classList.toggle("is-single", todayBtns.length === 1);
+      todayBtns.forEach((btn) => todayGrid.append(btn));
+    }
+    if (otherGrid) {
+      otherGrid.classList.toggle("has-5", otherBtns.length === 5);
+      otherGrid.classList.toggle("has-6", otherBtns.length === 6);
+      otherBtns.forEach((btn) => otherGrid.append(btn));
+    }
+    if (todayLabelEl) {
+      todayLabelEl.textContent = isRealToday ? "오늘의 학습" : `${meta.dayName} 학습`;
+    }
+    if (todayCountEl) {
+      todayCountEl.textContent = isWeekend ? "주말 특훈" : `${todayBtns.length}과목`;
     }
   });
 }
@@ -8726,7 +8772,7 @@ function showLandingComingNotice(subjectName) {
     clearTimeout(landingComingNoticeTimer);
     landingComingNoticeTimer = null;
   }
-  els.landingComingNotice.textContent = `🛠️ ${subjectName} 과목은 순서대로 준비 중이에요! 곧 만나요.`;
+  els.landingComingNotice.textContent = `${subjectName} 과목은 순서대로 준비 중이에요. 곧 만나요!`;
   els.landingComingNotice.hidden = false;
   landingComingNoticeTimer = setTimeout(() => {
     if (els.landingComingNotice) {
@@ -8806,6 +8852,13 @@ if (els.btnEnterChanaSocial) {
 if (els.btnEnterChanaScience) {
   els.btnEnterChanaScience.addEventListener("click", () => enterStudentWorkspace("chana_science"));
 }
+document.querySelectorAll("#student-landing .week-day-pill[data-week-day]").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    const clickedDay = pill.dataset.weekDay;
+    selectedLandingWeekday = clickedDay === getSeoulWeekdayKey() ? null : clickedDay;
+    applyLandingWeekdaySchedule();
+  });
+});
 document.querySelectorAll("#student-landing [data-coming]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const subjectName = btn.dataset.coming || "해당";
@@ -8816,11 +8869,11 @@ if (els.btnBackLanding) {
   els.btnBackLanding.addEventListener("click", () => {
     stopSpeech();
     landingRewardStudentId = null;
+    selectedLandingWeekday = null;
     state.showLanding = true;
     rewardsController.closeModal();
     rewardsController.disconnect();
     syncLandingVisibility();
-    applyLandingWeekdaySchedule();
     refreshLandingRewardBadges();
   });
 }
