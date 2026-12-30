@@ -10486,6 +10486,170 @@ body.is-landing-view .landing-coming-notice {
   }
 }
 
+/* ==========================================================================
+   v68: Economy & Finance Subject Accent + Step 2 Financial Simulation
+   ========================================================================== */
+.social-step-shell.is-economy .social-step-kicker {
+  background: rgba(4, 120, 87, 0.11);
+  color: #047857;
+}
+
+.social-step-shell.is-economy .social-source-box {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.social-step-shell.is-economy .social-source-tag {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.social-step-shell.is-economy .social-blank-chip.is-hidden {
+  border-color: #34d399;
+  color: #047857;
+  background: #ecfdf5;
+}
+
+.social-step-shell.is-economy .social-blank-chip.is-revealed {
+  background: #d1fae5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.social-step-shell.is-economy .social-diagram-card {
+  border-color: rgba(4, 120, 87, 0.24);
+}
+
+.social-step-shell.is-economy .social-primary-btn {
+  background: linear-gradient(135deg, #059669, #047857);
+  border-color: #047857;
+}
+
+.social-step-shell.is-economy .social-primary-btn:hover {
+  background: linear-gradient(135deg, #047857, #065f46);
+}
+
+.social-step-shell.is-economy .social-toggle-btn.is-active {
+  background: #d1fae5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.social-source-box.is-economy {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.social-source-tag.is-economy {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.eco-sim-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #f0fdf4;
+  border: 1.5px solid #bbf7d0;
+}
+
+.eco-sim-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.eco-sim-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #047857;
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.eco-sim-situation {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.eco-sim-question {
+  margin: 2px 0 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #065f46;
+}
+
+.eco-sim-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.eco-sim-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #a7f3d0;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.eco-sim-btn:hover:not(:disabled) {
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+.eco-sim-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.eco-sim-btn.is-correct {
+  background: #d1fae5;
+  border-color: #059669;
+  color: #065f46;
+  font-weight: 700;
+}
+
+.eco-sim-btn.is-wrong {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.eco-sim-done-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #ecfdf5;
+  border: 1.5px solid #6ee7b7;
+  color: #065f46;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+
 
 
 
