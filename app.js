@@ -3,9 +3,11 @@ import { CHANA_COURSES } from "./chana-data.js?v=40";
 import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=33";
 import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=33";
 import { YUHA_KOREAN_COURSES } from "./yuha-korean-data.js?v=60";
+import { YUHA_HANJA_COURSES } from "./yuha-hanja-data.js?v=65";
 import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=33";
 import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=33";
 import { CHANA_KOREAN_COURSES } from "./chana-korean-data.js?v=60";
+import { CHANA_HANJA_COURSES } from "./chana-hanja-data.js?v=65";
 import { getGrammarPack } from "./grammar-data.js?v=40";
 import { renderSceneSvg } from "./visuals.js?v=33";
 import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=33";
@@ -34,6 +36,14 @@ import {
   renderKoreanReadingStep,
   resetKoreanSessionForLesson
 } from "./korean-study.js?v=63";
+import { getHanjaStudyPack } from "./hanja-study-data.js?v=65";
+import {
+  renderHanjaNotesStep,
+  renderHanjaTraceStep,
+  renderHanjaOxStep,
+  renderHanjaContextStep,
+  resetHanjaSessionForLesson
+} from "./hanja-study.js?v=65";
 import {
   supportsSpeechRecognition,
   evaluateSpokenEnglish,
@@ -137,6 +147,21 @@ const STUDENTS = {
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
     courses: YUHA_KOREAN_COURSES
   },
+  yuha_hanja: {
+    id: "yuha_hanja",
+    name: "유하",
+    gradeLabel: "5학년",
+    subjectKind: "hanja",
+    subjectName: "한자",
+    appTitle: "유하 5학년 한자 숙제",
+    courseCaption: "초등 5학년 한자 · Level 1 (12레슨) · 훈음·획순 따라쓰기·한자어",
+    level2Label: "Level 2",
+    storageKey: "yuhachana_han5_v1",
+    firebaseNamespace: "eng5_s1/subjects/hanja",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
+    courses: YUHA_HANJA_COURSES
+  },
   chana: {
     id: "chana",
     name: "찬하",
@@ -196,6 +221,21 @@ const STUDENTS = {
     schemaType: "eng5",
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
     courses: CHANA_KOREAN_COURSES
+  },
+  chana_hanja: {
+    id: "chana_hanja",
+    name: "찬하",
+    gradeLabel: "3학년",
+    subjectKind: "hanja",
+    subjectName: "한자",
+    appTitle: "찬하 3학년 한자 숙제",
+    courseCaption: "초등 3학년 한자 · Level 1 (12레슨) · 기초 훈음·획순 따라쓰기·한자어",
+    level2Label: "Level 2",
+    storageKey: "chana_han3_v1",
+    firebaseNamespace: "chana_eng3_s1/subjects/hanja",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
+    courses: CHANA_HANJA_COURSES
   }
 };
 
@@ -228,6 +268,10 @@ function isKoreanSubject(student = getActiveStudent()) {
   return Boolean(student && student.subjectKind === "korean");
 }
 
+function isHanjaSubject(student = getActiveStudent()) {
+  return Boolean(student && student.subjectKind === "hanja");
+}
+
 // Temporary flag: unlock all Korean steps, lessons, and exams for parent review.
 // Set to false to re-enable sequential locks for Korean.
 const KOREAN_TEMP_UNLOCK_ALL = false;
@@ -237,7 +281,12 @@ function isKoreanTempUnlocked() {
 }
 
 function isNativeStudySubject(student = getActiveStudent()) {
-  return isSocialSubject(student) || isScienceSubject(student) || isKoreanSubject(student);
+  return (
+    isSocialSubject(student) ||
+    isScienceSubject(student) ||
+    isKoreanSubject(student) ||
+    isHanjaSubject(student)
+  );
 }
 
 function isKnowledgeSubject(student = getActiveStudent()) {
@@ -246,16 +295,55 @@ function isKnowledgeSubject(student = getActiveStudent()) {
       (student.subjectKind === "knowledge" ||
         student.subjectKind === "social" ||
         student.subjectKind === "science" ||
-        student.subjectKind === "korean")
+        student.subjectKind === "korean" ||
+        student.subjectKind === "hanja")
   );
 }
 
 function getSubjectLabels(student = getActiveStudent(), lesson = null) {
+  if (isHanjaSubject(student)) {
+    return {
+      isSocial: false,
+      isScience: false,
+      isKorean: false,
+      isHanja: true,
+      isNativeStudy: true,
+      isKnowledge: true,
+      flashcardsTab: "한자·유래 노트",
+      listTab: "획순 따라쓰기",
+      sentencesTab: "OX 한자 판별",
+      grammarTab: "한자어 문맥 퀴즈",
+      exprLabel: "핵심 한자",
+      wordLabel: "핵심 한자어",
+      unitPrefix: (l) => `${l.number}단원`,
+      speakBtn: "소리 듣기",
+      speakHintBtn: "힌트",
+      speakExampleBtn: "예시",
+      imageFrontHint: "한자 도식과 글자 유래 노트를 확인하세요",
+      normalFrontHint: "한자 훈음과 한자어를 확인하세요",
+      oxPrompt: "한자 OX 판별 · 문장을 읽고 맞으면 O, 틀리면 X를 고르세요",
+      sourcePrompt: "한자어 문맥 · 아래 문장을 읽고 알맞은 한자어를 고르세요",
+      spellPrompt: "주관식 · 설명을 보고 알맞은 핵심 한자어를 한글로 직접 쓰세요",
+      spellHintPrefix: "초성 힌트",
+      spellPlaceholder: (hint) => `초성(${hint}) 한자어 한글 입력`,
+      orderPrompt: "순서 맞추기",
+      enToKoPrompt: "한자·한자어를 보고 알맞은 뜻과 훈음을 고르세요",
+      koToEnPrompt: "설명을 보고 알맞은 한자·한자어를 고르세요",
+      imageToEnPrompt: "한자어를 고르세요",
+      listenToKoPrompt: "핵심 한자를 고르세요",
+      listenBtn: "듣기",
+      miniDescNoun: "OX·문맥·한자어",
+      grammarKickerSuffix: "한자어 문맥 퀴즈",
+      stepLockMsg:
+        "🔒 [한자·유래 노트 → 획순 따라쓰기 → OX 한자 판별 → 한자어 문맥 퀴즈]를 모두 완료해야 숙제를 체크할 수 있어요!"
+    };
+  }
   if (isKoreanSubject(student)) {
     return {
       isSocial: false,
       isScience: false,
       isKorean: true,
+      isHanja: false,
       isNativeStudy: true,
       isKnowledge: true,
       flashcardsTab: "개념·구조 노트",
@@ -888,10 +976,12 @@ const els = {
   btnEnterYuhaKorean: document.getElementById("btn-enter-yuha-korean"),
   btnEnterYuhaSocial: document.getElementById("btn-enter-yuha-social"),
   btnEnterYuhaScience: document.getElementById("btn-enter-yuha-science"),
+  btnEnterYuhaHanja: document.getElementById("btn-enter-yuha-hanja"),
   btnEnterChana: document.getElementById("btn-enter-chana"),
   btnEnterChanaKorean: document.getElementById("btn-enter-chana-korean"),
   btnEnterChanaSocial: document.getElementById("btn-enter-chana-social"),
   btnEnterChanaScience: document.getElementById("btn-enter-chana-science"),
+  btnEnterChanaHanja: document.getElementById("btn-enter-chana-hanja"),
   btnBackLanding: document.getElementById("btn-back-landing"),
   listExprHeading: document.getElementById("list-expr-heading"),
   listWordHeading: document.getElementById("list-word-heading"),
@@ -2458,7 +2548,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
       questionCount: MINI_EXAM_TOTAL_QUESTIONS,
       passPct: MINI_EXAM_PASS_PCT,
       requiresPassword: false,
-      metaChips: labels.isKorean
+      metaChips: labels.isHanja
+        ? [
+            `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 문맥 · 한자어)`,
+            "훈음 OX 판별 · 한자어 문맥 · 초성 한자어 쓰기",
+            `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+          ]
+        : labels.isKorean
         ? [
             `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 지문독해 · 낱말)`,
             "국어 OX 판별 · 지문 독해 · 초성 낱말 쓰기",
@@ -2495,7 +2591,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
 function getCourseMajorExamConfigs(course = getActiveCourse()) {
   if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return [];
   const labels = getSubjectLabels();
-  const majorMetaChips = labels.isKorean
+  const majorMetaChips = labels.isHanja
+    ? [
+        `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 문맥 · 주관식)`,
+        "훈음 OX · 한자어 문맥 · 핵심 한자 · 초성 한자어 쓰기",
+        `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
+      ]
+    : labels.isKorean
     ? [
         `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 지문독해 · 주관식)`,
         "국어 OX · 지문 독해 · 핵심 개념 · 초성 낱말 쓰기",
@@ -3171,7 +3273,9 @@ function renderFlashcards() {
     if (els.socialNotesShell) {
       els.socialNotesShell.hidden = false;
       const lesson = getActiveLesson();
-      const renderFn = isKoreanSubject()
+      const renderFn = isHanjaSubject()
+        ? renderHanjaNotesStep
+        : isKoreanSubject()
         ? renderKoreanNotesStep
         : isScienceSubject()
         ? renderScienceNotesStep
@@ -3489,7 +3593,9 @@ function renderListPanel() {
     if (els.socialActivityShell) {
       els.socialActivityShell.hidden = false;
       const lesson = getActiveLesson();
-      const renderFn = isKoreanSubject()
+      const renderFn = isHanjaSubject()
+        ? renderHanjaTraceStep
+        : isKoreanSubject()
         ? renderKoreanActivityStep
         : isScienceSubject()
         ? renderScienceLabStep
@@ -3610,7 +3716,9 @@ function buildSocialQuestionsForLessons(
   const conceptPool = [];
 
   lessons.forEach((lesson) => {
-    const pack = isKoreanSubject()
+    const pack = isHanjaSubject()
+      ? getHanjaStudyPack(lesson.id)
+      : isKoreanSubject()
       ? getKoreanStudyPack(lesson.id)
       : isScienceSubject()
       ? getScienceStudyPack(lesson.id)
@@ -4034,7 +4142,9 @@ function renderSentencesPanel() {
   if (!els.sentencesBox) return;
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
-    const renderFn = isKoreanSubject()
+    const renderFn = isHanjaSubject()
+      ? renderHanjaOxStep
+      : isKoreanSubject()
       ? renderKoreanOxStep
       : isScienceSubject()
       ? renderScienceSortOxStep
@@ -4371,7 +4481,9 @@ function renderGrammarPanel() {
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
     const grammarResultId = `grammar-${lesson.id}`;
-    const renderFn = isKoreanSubject()
+    const renderFn = isHanjaSubject()
+      ? renderHanjaContextStep
+      : isKoreanSubject()
       ? renderKoreanReadingStep
       : isScienceSubject()
       ? renderScienceInquiryStep
@@ -5005,7 +5117,13 @@ function renderQuizPanel() {
     promptText.textContent = q.oxStatement;
     promptCard.append(promptText);
   } else if (q.mode === "source-mc") {
-    const accentCls = isKoreanSubject() ? " is-korean" : isScienceSubject() ? " is-science" : "";
+    const accentCls = isHanjaSubject()
+      ? " is-hanja"
+      : isKoreanSubject()
+      ? " is-korean"
+      : isScienceSubject()
+      ? " is-science"
+      : "";
     const srcWrap = document.createElement("div");
     srcWrap.className = `social-source-box is-inline${accentCls}`;
     const srcTag = document.createElement("span");
@@ -5937,10 +6055,32 @@ const EXAM_SKILL_META = {
   kor_term: {
     label: "핵심 낱말 쓰기 (주관식)",
     practiceLabel: "분류·짝짓기 →"
+  },
+  han_ox: {
+    label: "훈음·한자어 OX 판별",
+    practiceLabel: "OX 한자 판별 →"
+  },
+  han_context: {
+    label: "한자어 문맥 이해",
+    practiceLabel: "한자어 문맥 퀴즈 →"
+  },
+  han_meaning: {
+    label: "한자 훈음·유래",
+    practiceLabel: "한자·유래 노트 →"
+  },
+  han_word: {
+    label: "한자어 쓰기 (주관식)",
+    practiceLabel: "획순 따라쓰기 →"
   }
 };
 
 function mapExamModeToSkillKey(mode) {
+  if (isHanjaSubject()) {
+    if (mode === "ox-judge") return "han_ox";
+    if (mode === "source-mc") return "han_context";
+    if (mode === "spell-type") return "han_word";
+    return "han_meaning";
+  }
   if (isKoreanSubject()) {
     if (mode === "ox-judge") return "kor_ox";
     if (mode === "source-mc") return "kor_reading";
@@ -6004,17 +6144,23 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
     if (
-      (skillKey === "ox" || skillKey === "sci_ox" || skillKey === "kor_ox") &&
+      (skillKey === "ox" || skillKey === "sci_ox" || skillKey === "kor_ox" || skillKey === "han_ox") &&
       isTabUnlockedForLesson("sentences", lesson.id)
     ) {
       switchMode("sentences");
     } else if (
-      (skillKey === "source" || skillKey === "sci_inquiry" || skillKey === "kor_reading") &&
+      (skillKey === "source" ||
+        skillKey === "sci_inquiry" ||
+        skillKey === "kor_reading" ||
+        skillKey === "han_context") &&
       isTabUnlockedForLesson("grammar", lesson.id)
     ) {
       switchMode("grammar");
     } else if (
-      (skillKey === "term" || skillKey === "sci_term" || skillKey === "kor_term") &&
+      (skillKey === "term" ||
+        skillKey === "sci_term" ||
+        skillKey === "kor_term" ||
+        skillKey === "han_word") &&
       isTabUnlockedForLesson("list", lesson.id)
     ) {
       switchMode("list");
@@ -6986,7 +7132,13 @@ function renderExamPanel() {
     promptText.textContent = q.oxStatement;
     promptCard.append(promptText);
   } else if (q.mode === "source-mc") {
-    const accentCls = isKoreanSubject() ? " is-korean" : isScienceSubject() ? " is-science" : "";
+    const accentCls = isHanjaSubject()
+      ? " is-hanja"
+      : isKoreanSubject()
+      ? " is-korean"
+      : isScienceSubject()
+      ? " is-science"
+      : "";
     const srcWrap = document.createElement("div");
     srcWrap.className = `social-source-box is-inline${accentCls}`;
     const srcTag = document.createElement("span");
@@ -8375,6 +8527,7 @@ els.btnResetUnit.addEventListener("click", () => {
   resetSocialSessionForLesson(lesson.id);
   resetScienceSessionForLesson(lesson.id);
   resetKoreanSessionForLesson(lesson.id);
+  resetHanjaSessionForLesson(lesson.id);
   state.activeMode = "flashcards";
   state.sentences = null;
   state.grammar = null;
@@ -8853,6 +9006,9 @@ if (els.btnEnterYuhaSocial) {
 if (els.btnEnterYuhaScience) {
   els.btnEnterYuhaScience.addEventListener("click", () => enterStudentWorkspace("yuha_science"));
 }
+if (els.btnEnterYuhaHanja) {
+  els.btnEnterYuhaHanja.addEventListener("click", () => enterStudentWorkspace("yuha_hanja"));
+}
 if (els.btnEnterChana) {
   els.btnEnterChana.addEventListener("click", () => enterStudentWorkspace("chana"));
 }
@@ -8864,6 +9020,9 @@ if (els.btnEnterChanaSocial) {
 }
 if (els.btnEnterChanaScience) {
   els.btnEnterChanaScience.addEventListener("click", () => enterStudentWorkspace("chana_science"));
+}
+if (els.btnEnterChanaHanja) {
+  els.btnEnterChanaHanja.addEventListener("click", () => enterStudentWorkspace("chana_hanja"));
 }
 document.querySelectorAll("#student-landing .week-day-pill[data-week-day]").forEach((pill) => {
   pill.addEventListener("click", () => {
