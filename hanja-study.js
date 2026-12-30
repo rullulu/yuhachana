@@ -1,5 +1,15 @@
 import { getHanjaStudyPack } from "./hanja-study-data.js?v=65";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
+import {
+  celebrateBurst,
+  showFloatingPraise,
+  pulseElement,
+  getElementCenterOrigin
+} from "./study-fx.js?v=69";
+import {
+  getHanjaCharPictogramSvg,
+  renderHanjaIllustratedDiagramSvg
+} from "./study-visuals.js?v=69";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -134,59 +144,7 @@ function loadStrokeMap() {
 // Diagram SVG (5-tile Hanja Overview)
 // ============================================================================
 export function renderHanjaDiagramSvg(lessonId) {
-  const pack = getHanjaStudyPack(lessonId);
-  const chars = pack && Array.isArray(pack.characters) ? pack.characters.slice(0, 5) : [];
-  if (chars.length === 0) {
-    return `<svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="200" rx="16" fill="#eef2ff"/><text x="320" y="106" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="20" font-weight="700" fill="#312e81">한자 핵심 도식</text></svg>`;
-  }
-
-  const n = chars.length;
-  const padX = 20;
-  const gap = 12;
-  const cardW = (640 - padX * 2 - gap * (n - 1)) / n;
-  const cardY = 62;
-  const cardH = 158;
-  const tileAccents = [
-    { bg: "#eef2ff", border: "#c7d2fe", badge: "#4338ca", glyph: "#1e1b4b" },
-    { bg: "#f5f3ff", border: "#ddd6fe", badge: "#5b21b6", glyph: "#2e1065" },
-    { bg: "#eff6ff", border: "#bfdbfe", badge: "#1d4ed8", glyph: "#1e3a8a" },
-    { bg: "#f0f9ff", border: "#bae6fd", badge: "#0369a1", glyph: "#0c4a6e" },
-    { bg: "#eef2ff", border: "#a5b4fc", badge: "#3730a3", glyph: "#1e1b4b" }
-  ];
-
-  const tilesSvg = chars
-    .map((c, idx) => {
-      const x = padX + idx * (cardW + gap);
-      const cx = x + cardW / 2;
-      const pal = tileAccents[idx % tileAccents.length];
-      const hunEum = `${c.hun || ""} ${c.eum || ""}`.trim();
-      const radicalText = `부수 ${c.radical || ""}`;
-      const strokesText = `총 ${c.strokes || 0}획`;
-
-      return `
-        <g>
-          <rect x="${x.toFixed(1)}" y="${cardY}" width="${cardW.toFixed(1)}" height="${cardH}" rx="14" fill="${pal.bg}" stroke="${pal.border}" stroke-width="1.8" />
-          <rect x="${(cx - 26).toFixed(1)}" y="${cardY + 11}" width="52" height="20" rx="10" fill="${pal.badge}" />
-          <text x="${cx.toFixed(1)}" y="${cardY + 25}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">${escapeXml(strokesText)}</text>
-          <text x="${cx.toFixed(1)}" y="${cardY + 86}" text-anchor="middle" font-family="Georgia, 'Noto Serif KR', 'AppleMyungjo', serif" font-size="46" font-weight="700" fill="${pal.glyph}">${escapeXml(c.char || "")}</text>
-          <text x="${cx.toFixed(1)}" y="${cardY + 118}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="14" font-weight="700" fill="${pal.glyph}">${escapeXml(hunEum)}</text>
-          <text x="${cx.toFixed(1)}" y="${cardY + 140}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="11.5" font-weight="500" fill="#475569">${escapeXml(radicalText)}</text>
-        </g>`;
-    })
-    .join("");
-
-  return `<svg viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="오늘의 핵심 한자 5자">
-    <defs>
-      <linearGradient id="hanjaBgGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#f8faff" />
-        <stop offset="100%" stop-color="#eef2ff" />
-      </linearGradient>
-    </defs>
-    <rect width="640" height="240" rx="18" fill="url(#hanjaBgGrad)" stroke="#c7d2fe" stroke-width="1.5" />
-    <text x="320" y="29" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="18" font-weight="700" fill="#312e81">한눈에 보는 핵심 한자 5자</text>
-    <text x="320" y="49" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="12" font-weight="500" fill="#64748b">글자 · 훈음 · 부수 · 획수를 묶어서 익히고 2단계에서 직접 써 보세요</text>
-    ${tilesSvg}
-  </svg>`;
+  return renderHanjaIllustratedDiagramSvg(lessonId, getHanjaStudyPack(lessonId));
 }
 
 // ============================================================================
@@ -300,6 +258,11 @@ export function renderHanjaNotesStep({
     glyphEl.className = "hanja-note-glyph";
     glyphEl.textContent = ch.char;
 
+    const pictoEl = document.createElement("span");
+    pictoEl.className = "hanja-note-picto";
+    pictoEl.setAttribute("aria-hidden", "true");
+    pictoEl.innerHTML = getHanjaCharPictogramSvg(ch.char, 34);
+
     const metaCol = document.createElement("div");
     metaCol.className = "hanja-note-meta";
 
@@ -312,7 +275,7 @@ export function renderHanjaNotesStep({
     infoLine.textContent = `부수: ${ch.radical}(${ch.radicalName}) · 총 ${ch.strokes}획`;
 
     metaCol.append(h4, infoLine);
-    headRow.append(glyphEl, metaCol);
+    headRow.append(glyphEl, pictoEl, metaCol);
 
     const p = document.createElement("p");
     p.className = "social-note-item-text";
@@ -338,6 +301,7 @@ export function renderHanjaNotesStep({
             s.revealed.delete(key);
           } else {
             s.revealed.add(key);
+            showFloatingPraise({ text: "✨ 확인!", tone: "correct", anchorEl: btn });
             if (s.revealed.size >= totalBlanks && !stepState.flashcardsDone) {
               if (typeof onCompleteStep === "function") {
                 onCompleteStep(lesson);
@@ -639,13 +603,21 @@ export function renderHanjaTraceStep({
   activeHead.className = "hanja-active-head";
 
   const headLeft = document.createElement("div");
+  headLeft.className = "hanja-active-left";
+  const activePicto = document.createElement("span");
+  activePicto.className = "hanja-active-picto";
+  activePicto.setAttribute("aria-hidden", "true");
+  activePicto.innerHTML = getHanjaCharPictogramSvg(activeCharObj.char, 34);
+
+  const headTextWrap = document.createElement("div");
   const charTitle = document.createElement("h3");
   charTitle.className = "social-section-title";
   charTitle.textContent = `${activeCharObj.hun} ${activeCharObj.eum} (${activeCharObj.char})`;
   const charMeta = document.createElement("p");
   charMeta.className = "social-section-sub";
   charMeta.textContent = `부수: ${activeCharObj.radical}(${activeCharObj.radicalName}) · 총 ${activeCharObj.strokes}획`;
-  headLeft.append(charTitle, charMeta);
+  headTextWrap.append(charTitle, charMeta);
+  headLeft.append(activePicto, headTextWrap);
 
   const isActiveDone = s.completedChars.has(activeCharObj.char);
   const strokePill = document.createElement("span");
@@ -657,7 +629,7 @@ export function renderHanjaTraceStep({
 
   activeHead.append(headLeft, strokePill);
 
-  // Practice Stage (전(田)자 Box)
+  // Practice Stage (전(田)자 Box + 완성 낙관 도장)
   const stageWrap = document.createElement("div");
   stageWrap.className = "hanja-pad-stage-wrap";
 
@@ -668,7 +640,13 @@ export function renderHanjaTraceStep({
   const targetEl = document.createElement("div");
   targetEl.className = "hanja-writer-target";
   targetEl.setAttribute("aria-label", `${activeCharObj.char} 따라쓰기 칸`);
-  stage.append(targetEl);
+
+  const sealStamp = document.createElement("span");
+  sealStamp.className = `hanja-seal-stamp${isActiveDone ? " is-stamped" : ""}`;
+  sealStamp.setAttribute("aria-hidden", "true");
+  sealStamp.textContent = "완성\n印";
+
+  stage.append(targetEl, sealStamp);
   stageWrap.append(stage);
 
   // Live Feedback Bar
@@ -798,6 +776,15 @@ export function renderHanjaTraceStep({
     }
 
     setStrokePill(totalStrokes, true);
+    sealStamp.classList.remove("is-stamped");
+    void sealStamp.offsetWidth;
+    sealStamp.classList.add("is-stamped");
+    celebrateBurst({
+      intensity: "small",
+      palette: "hanja",
+      origin: getElementCenterOrigin(stage)
+    });
+    showFloatingPraise({ text: "💮 획순 완성!", tone: "correct", anchorEl: stage });
     setFeedback(
       `훌륭해요! ‘${activeCharObj.hun} ${activeCharObj.eum}(${activeCharObj.char})’을 바른 획순으로 완성했어요!`,
       "correct"
@@ -825,6 +812,7 @@ export function renderHanjaTraceStep({
         onMistake: (strokeData) => {
           if (disposed) return;
           mistakesOnStroke += 1;
+          pulseElement(stage, "wrong");
           const strokeNum = (strokeData?.strokeNum ?? currentStroke) + 1;
           if (mistakesOnStroke >= 2) {
             setFeedback(
@@ -1147,12 +1135,24 @@ export function renderHanjaOxStep({
       ox.picked = choice.val;
       if (choice.val === q.answer) {
         ox.score += 1;
+        ox.combo = (ox.combo || 0) + 1;
+        showFloatingPraise({
+          text: ox.combo >= 2 ? `🔥 ${ox.combo}연속 정답!` : "✨ 정답!",
+          tone: ox.combo >= 2 ? "gold" : "correct",
+          anchorEl: btn
+        });
       } else {
+        ox.combo = 0;
         ox.missed.push(q);
+        pulseElement(btn, "wrong");
+        showFloatingPraise({ text: "아쉬워요!", tone: "wrong", anchorEl: btn });
       }
       const isLast = ox.index + 1 >= total;
       if (isLast) {
         const passedNow = ox.missed.length === 0 || (!ox.isRetryRound && ox.score >= total - 1);
+        if (passedNow) {
+          celebrateBurst({ intensity: "small", palette: "hanja" });
+        }
         if (passedNow && !stepState.sentencesDone && typeof onCompleteStep === "function") {
           onCompleteStep(lesson, ox.score, total);
         }
@@ -1354,7 +1354,19 @@ export function renderHanjaContextStep({
     confirmBtn.addEventListener("click", () => {
       if (!s.pendingOption) return;
       s.pickedOption = s.pendingOption;
-      if (s.pickedOption === q.answer) s.score += 1;
+      if (s.pickedOption === q.answer) {
+        s.score += 1;
+        s.combo = (s.combo || 0) + 1;
+        showFloatingPraise({
+          text: s.combo >= 2 ? `🔥 ${s.combo}연속 정답!` : "✨ 정답!",
+          tone: s.combo >= 2 ? "gold" : "correct",
+          anchorEl: confirmBtn
+        });
+      } else {
+        s.combo = 0;
+        pulseElement(card, "wrong");
+        showFloatingPraise({ text: "아쉬워요!", tone: "wrong", anchorEl: confirmBtn });
+      }
       const answeredCount = s.index + 1;
       const isLast = answeredCount >= total;
       if (typeof onRecordProgress === "function") {
@@ -1368,6 +1380,7 @@ export function renderHanjaContextStep({
       }
       if (isLast && !s.finalized) {
         s.finalized = true;
+        celebrateBurst({ intensity: "small", palette: "hanja" });
         if (typeof onCompleteStep === "function") {
           onCompleteStep(lesson, s.score, total);
         }

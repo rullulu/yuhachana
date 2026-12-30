@@ -1,5 +1,15 @@
 import { getEconomyStudyPack } from "./economy-study-data.js?v=68";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
+import {
+  celebrateBurst,
+  showFloatingPraise,
+  pulseElement,
+  getElementCenterOrigin
+} from "./study-fx.js?v=69";
+import {
+  getNoteIconSvg,
+  renderEconomyIllustratedDiagramSvg
+} from "./study-visuals.js?v=69";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -59,57 +69,7 @@ const TONE_PALETTE = {
 };
 
 export function renderEconomyDiagramSvg(lessonId) {
-  const pack = getEconomyStudyPack(lessonId);
-  const diag = pack && pack.diagram;
-  if (!diag || !Array.isArray(diag.columns) || diag.columns.length === 0) {
-    return `<svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg"><rect width="640" height="200" rx="16" fill="#ecfdf5"/><text x="320" y="106" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="20" font-weight="700" fill="#065f46">경제금융 핵심 도식</text></svg>`;
-  }
-
-  const cols = diag.columns.slice(0, 4);
-  const n = cols.length;
-  const padX = 24;
-  const gap = 16;
-  const cardW = (640 - padX * 2 - gap * (n - 1)) / n;
-  const cardY = 66;
-  const cardH = 152;
-  const toneKeys = ["emerald", "gold", "sky", "teal"];
-
-  const colSvg = cols
-    .map((col, idx) => {
-      const x = padX + idx * (cardW + gap);
-      const pal = TONE_PALETTE[col.tone] || TONE_PALETTE[toneKeys[idx % toneKeys.length]];
-      const lines = Array.isArray(col.lines) ? col.lines.slice(0, 3) : [];
-      const lineSvg = lines
-        .map(
-          (line, lIdx) =>
-            `<text x="${(x + cardW / 2).toFixed(1)}" y="${cardY + 90 + lIdx * 23}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="13.5" font-weight="500" fill="#334155">${escapeXml(line)}</text>`
-        )
-        .join("");
-
-      const badgeW = Math.min(cardW - 22, Math.max(58, String(col.badge || "").length * 13 + 22));
-      return `
-        <g>
-          <rect x="${x.toFixed(1)}" y="${cardY}" width="${cardW.toFixed(1)}" height="${cardH}" rx="14" fill="${pal.bg}" stroke="${pal.border}" stroke-width="1.8" />
-          <rect x="${(x + (cardW - badgeW) / 2).toFixed(1)}" y="${cardY + 14}" width="${badgeW.toFixed(1)}" height="24" rx="12" fill="${pal.badge}" />
-          <text x="${(x + cardW / 2).toFixed(1)}" y="${cardY + 30}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">${escapeXml(col.badge || "")}</text>
-          <text x="${(x + cardW / 2).toFixed(1)}" y="${cardY + 62}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="16" font-weight="700" fill="${pal.text}">${escapeXml(col.heading || "")}</text>
-          ${lineSvg}
-        </g>`;
-    })
-    .join("");
-
-  return `<svg viewBox="0 0 640 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeXml(diag.title || "경제금융 핵심 도식")}">
-    <defs>
-      <linearGradient id="ecoBgGrad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#f0fdf4" />
-        <stop offset="100%" stop-color="#ecfdf5" />
-      </linearGradient>
-    </defs>
-    <rect width="640" height="240" rx="18" fill="url(#ecoBgGrad)" stroke="#a7f3d0" stroke-width="1.5" />
-    <text x="320" y="30" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="18" font-weight="700" fill="#065f46">${escapeXml(diag.title || "")}</text>
-    <text x="320" y="51" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="12.5" font-weight="500" fill="#64748b">${escapeXml(diag.subtitle || "")}</text>
-    ${colSvg}
-  </svg>`;
+  return renderEconomyIllustratedDiagramSvg(lessonId, getEconomyStudyPack(lessonId));
 }
 
 // ============================================================================
@@ -215,9 +175,19 @@ export function renderEconomyNotesStep({
     const itemCard = document.createElement("article");
     itemCard.className = "social-note-item";
 
+    const noteHead = document.createElement("div");
+    noteHead.className = "study-note-head";
+
+    const badgeEl = document.createElement("span");
+    badgeEl.className = "study-note-icon-badge is-economy";
+    badgeEl.setAttribute("aria-hidden", "true");
+    badgeEl.innerHTML = getNoteIconSvg("economy", nIdx);
+
     const h4 = document.createElement("h4");
     h4.className = "social-note-item-title";
     h4.textContent = `${nIdx + 1}. ${note.title}`;
+
+    noteHead.append(badgeEl, h4);
 
     const p = document.createElement("p");
     p.className = "social-note-item-text";
@@ -243,6 +213,7 @@ export function renderEconomyNotesStep({
             s.revealed.delete(key);
           } else {
             s.revealed.add(key);
+            showFloatingPraise({ text: "✨ 확인!", tone: "correct", anchorEl: btn });
             if (s.revealed.size >= totalBlanks && !stepState.flashcardsDone) {
               if (typeof onCompleteStep === "function") {
                 onCompleteStep(lesson);
@@ -258,7 +229,7 @@ export function renderEconomyNotesStep({
       p.append(btn);
     });
 
-    itemCard.append(h4, p);
+    itemCard.append(noteHead, p);
     notesList.append(itemCard);
   });
 
@@ -454,10 +425,26 @@ export function renderEconomySimStep({
   headA.append(titleWrapA, pillA);
   cardA.append(headA);
 
+  // 스마트 경제 코인 지갑 (미션당 +100 코인)
+  const earnedCoins = (sA.done ? missions.length : sA.solvedCount) * 100;
+  const maxCoins = missions.length * 100;
+  const walletPct = Math.round((earnedCoins / Math.max(1, maxCoins)) * 100);
+  const wallet = document.createElement("div");
+  wallet.className = "eco-coin-wallet";
+  wallet.innerHTML = `
+    <div class="eco-coin-wallet-top">
+      <span class="eco-coin-label">🪙 스마트 경제 지갑</span>
+      <strong class="eco-coin-amount">${earnedCoins} / ${maxCoins} 코인</strong>
+    </div>
+    <div class="eco-coin-track" aria-hidden="true">
+      <div class="eco-coin-fill" style="width:${walletPct}%"></div>
+    </div>`;
+  cardA.append(wallet);
+
   if (sA.done) {
     const doneBox = document.createElement("div");
     doneBox.className = "eco-sim-done-card";
-    doneBox.textContent = `🎉 실전 경제 선택 미션 ${missions.length}개를 모두 해결했어요!`;
+    doneBox.textContent = `🎉 실전 경제 선택 미션 ${missions.length}개를 모두 해결하고 ${maxCoins} 코인을 모았어요!`;
     const replayA = document.createElement("button");
     replayA.type = "button";
     replayA.className = "secondary-btn";
@@ -521,6 +508,15 @@ export function renderEconomySimStep({
         sA.picked = opt;
         if (opt === m.answer) {
           sA.solvedCount = Math.max(sA.solvedCount, sA.index + 1);
+          celebrateBurst({
+            intensity: "small",
+            palette: "economy",
+            origin: getElementCenterOrigin(btn)
+          });
+          showFloatingPraise({ text: "🪙 +100 코인!", tone: "gold", anchorEl: btn });
+        } else {
+          pulseElement(btn, "wrong");
+          showFloatingPraise({ text: "다시 생각해 봐요!", tone: "wrong", anchorEl: btn });
         }
         rerender();
       });
@@ -867,12 +863,24 @@ export function renderEconomyOxStep({
       ox.picked = choice.val;
       if (choice.val === q.answer) {
         ox.score += 1;
+        ox.combo = (ox.combo || 0) + 1;
+        showFloatingPraise({
+          text: ox.combo >= 2 ? `🔥 ${ox.combo}연속 정답!` : "✨ 정답!",
+          tone: ox.combo >= 2 ? "gold" : "correct",
+          anchorEl: btn
+        });
       } else {
+        ox.combo = 0;
         ox.missed.push(q);
+        pulseElement(btn, "wrong");
+        showFloatingPraise({ text: "아쉬워요!", tone: "wrong", anchorEl: btn });
       }
       const isLast = ox.index + 1 >= total;
       if (isLast) {
         const passedNow = ox.missed.length === 0 || (!ox.isRetryRound && ox.score >= total - 1);
+        if (passedNow) {
+          celebrateBurst({ intensity: "small", palette: "economy" });
+        }
         if (passedNow && !stepState.sentencesDone && typeof onCompleteStep === "function") {
           onCompleteStep(lesson, ox.score, total);
         }
@@ -1073,7 +1081,19 @@ export function renderEconomyCaseStep({
     confirmBtn.addEventListener("click", () => {
       if (!s.pendingOption) return;
       s.pickedOption = s.pendingOption;
-      if (s.pickedOption === q.answer) s.score += 1;
+      if (s.pickedOption === q.answer) {
+        s.score += 1;
+        s.combo = (s.combo || 0) + 1;
+        showFloatingPraise({
+          text: s.combo >= 2 ? `🔥 ${s.combo}연속 정답!` : "✨ 정답!",
+          tone: s.combo >= 2 ? "gold" : "correct",
+          anchorEl: confirmBtn
+        });
+      } else {
+        s.combo = 0;
+        pulseElement(card, "wrong");
+        showFloatingPraise({ text: "아쉬워요!", tone: "wrong", anchorEl: confirmBtn });
+      }
       const answeredCount = s.index + 1;
       const isLast = answeredCount >= total;
       if (typeof onRecordProgress === "function") {
@@ -1087,6 +1107,7 @@ export function renderEconomyCaseStep({
       }
       if (isLast && !s.finalized) {
         s.finalized = true;
+        celebrateBurst({ intensity: "small", palette: "economy" });
         if (typeof onCompleteStep === "function") {
           onCompleteStep(lesson, s.score, total);
         }

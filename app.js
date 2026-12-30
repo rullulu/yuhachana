@@ -37,7 +37,7 @@ import {
   renderKoreanOxStep,
   renderKoreanReadingStep,
   resetKoreanSessionForLesson
-} from "./korean-study.js?v=63";
+} from "./korean-study.js?v=69";
 import { getHanjaStudyPack } from "./hanja-study-data.js?v=65";
 import {
   renderHanjaNotesStep,
@@ -45,7 +45,7 @@ import {
   renderHanjaOxStep,
   renderHanjaContextStep,
   resetHanjaSessionForLesson
-} from "./hanja-study.js?v=65";
+} from "./hanja-study.js?v=69";
 import { getEconomyStudyPack } from "./economy-study-data.js?v=68";
 import {
   renderEconomyNotesStep,
@@ -53,7 +53,12 @@ import {
   renderEconomyOxStep,
   renderEconomyCaseStep,
   resetEconomySessionForLesson
-} from "./economy-study.js?v=68";
+} from "./economy-study.js?v=69";
+import {
+  celebrateBurst,
+  showFloatingPraise,
+  pulseElement
+} from "./study-fx.js?v=69";
 import {
   supportsSpeechRecognition,
   evaluateSpokenEnglish,
@@ -1649,6 +1654,7 @@ function markFlashcardSeen(lesson, itemId) {
 function markSocialNotesStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
+  const wasDone = Boolean(entry.flashcardsDone);
   entry.flashcardsDone = true;
   if (!entry.flashcardsDoneAt) {
     entry.flashcardsDoneAt = new Date().toISOString();
@@ -1669,6 +1675,10 @@ function markSocialNotesStepComplete(lesson) {
   renderModeTabs();
   renderFlashcards();
   sendFirebasePatch(patch);
+  if (!wasDone) {
+    celebrateBurst({ intensity: "medium", palette: getActiveStudent().subjectKind });
+    showFloatingPraise({ text: "🎉 1단계 완료!", tone: "correct" });
+  }
 }
 
 function markListItemHeard(lesson, itemId) {
@@ -1695,6 +1705,7 @@ function markListItemHeard(lesson, itemId) {
 function markListStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
+  const wasDone = Boolean(entry.listDone);
   entry.listDone = true;
   if (!entry.listDoneAt) {
     entry.listDoneAt = new Date().toISOString();
@@ -1704,12 +1715,17 @@ function markListStepComplete(lesson) {
   updateListStepUI();
   renderModeTabs();
   sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
+  if (!wasDone) {
+    celebrateBurst({ intensity: "medium", palette: getActiveStudent().subjectKind });
+    showFloatingPraise({ text: "🎉 2단계 완료!", tone: "correct" });
+  }
 }
 
 function markSentencesStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
   if (entry.sentencesDone && entry.sentencesDoneAt) return;
+  const wasDone = Boolean(entry.sentencesDone);
   entry.sentencesDone = true;
   if (!entry.sentencesDoneAt) {
     entry.sentencesDoneAt = new Date().toISOString();
@@ -1717,12 +1733,17 @@ function markSentencesStepComplete(lesson) {
   saveState();
   renderModeTabs();
   sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
+  if (!wasDone) {
+    celebrateBurst({ intensity: "medium", palette: getActiveStudent().subjectKind });
+    showFloatingPraise({ text: "🎉 3단계 완료!", tone: "correct" });
+  }
 }
 
 function markGrammarStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
   if (entry.grammarDone && entry.grammarDoneAt) return;
+  const wasDone = Boolean(entry.grammarDone);
   entry.grammarDone = true;
   if (!entry.grammarDoneAt) {
     entry.grammarDoneAt = new Date().toISOString();
@@ -1730,12 +1751,17 @@ function markGrammarStepComplete(lesson) {
   saveState();
   renderModeTabs();
   sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
+  if (!wasDone) {
+    celebrateBurst({ intensity: "medium", palette: getActiveStudent().subjectKind });
+    showFloatingPraise({ text: "🎉 4단계 완료!", tone: "correct" });
+  }
 }
 
 function markSpellingStepComplete(lesson) {
   if (!lesson) return;
   const entry = ensureStepEntry(lesson.id);
   if (entry.spellingDone && entry.spellingDoneAt) return;
+  const wasDone = Boolean(entry.spellingDone);
   entry.spellingDone = true;
   if (!entry.spellingDoneAt) {
     entry.spellingDoneAt = new Date().toISOString();
@@ -1743,6 +1769,10 @@ function markSpellingStepComplete(lesson) {
   saveState();
   renderModeTabs();
   sendFirebasePatch({ [`stepProgress/${lesson.id}`]: entry });
+  if (!wasDone) {
+    celebrateBurst({ intensity: "medium", palette: getActiveStudent().subjectKind });
+    showFloatingPraise({ text: "🎉 스펠링 완료!", tone: "correct" });
+  }
 }
 
 function areLessonStepsComplete(lessonId) {
@@ -5155,11 +5185,17 @@ function renderQuizPanel() {
     const patch = {};
     if (correct) {
       quiz.score += 1;
+      showFloatingPraise({ text: "✨ 정답!", tone: "correct" });
     } else if (q.mode !== "ox-judge" && q.mode !== "source-mc") {
       state.reviewSet.add(q.target.id);
       state.masteredSet.delete(q.target.id);
       patch[`review/${q.target.id}`] = true;
       patch[`mastered/${q.target.id}`] = null;
+      pulseElement(els.quizBox, "wrong");
+      showFloatingPraise({ text: "아쉬워요!", tone: "wrong" });
+    } else {
+      pulseElement(els.quizBox, "wrong");
+      showFloatingPraise({ text: "아쉬워요!", tone: "wrong" });
     }
 
     const answeredCount = quiz.index + 1;
@@ -5224,6 +5260,8 @@ function renderQuizPanel() {
           unitLabel,
           alreadyPassedBefore: wasHomeworkPassedBefore
         });
+        celebrateBurst({ intensity: "big", palette: activeStudent.subjectKind });
+        showFloatingPraise({ text: "🏆 숙제 통과!", tone: "gold" });
       }
     }
 
@@ -7224,6 +7262,11 @@ function renderExamPanel() {
           isLevelCompleted,
           alreadyPassedBefore: wasExamPassedBefore,
           wasCourseAlreadyPassed: wasCoursePassedBefore
+        });
+        celebrateBurst({ intensity: "big", palette: subjectKind });
+        showFloatingPraise({
+          text: pct === 100 ? "🏆 만점 합격!" : "🏅 시험 합격!",
+          tone: "gold"
         });
       }
 
