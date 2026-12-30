@@ -8,6 +8,7 @@ const FX_PALETTES = {
   social: ["#d97706", "#f59e0b", "#0284c7", "#16a34a", "#fb7185"],
   science: ["#0f766e", "#14b8a6", "#38bdf8", "#a855f7", "#facc15"],
   english: ["#2563eb", "#0ea5e9", "#f59e0b", "#10b981", "#ec4899"],
+  coding: ["#0284c7", "#06b6d4", "#38bdf8", "#4338ca", "#fbbf24"],
   default: ["#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4"]
 };
 

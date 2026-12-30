@@ -304,6 +304,7 @@ export function buildExamPassAwardEntries(
     examTitle = "종합 시험",
     examKind = "comprehensive",
     pct = 0,
+    isFirstAttempt = true,
     isLevelCompleted = false,
     alreadyPassedBefore = false,
     wasCourseAlreadyPassed = false,
@@ -351,8 +352,8 @@ export function buildExamPassAwardEntries(
   });
   totalAdded += passAmount;
 
-  if (Number(pct) === 100 && !ledger[perfectKey]) {
-    const reason = `${subjectName} ${courseBadge} · ${examTitle} 100점 보너스`;
+  if (Number(pct) === 100 && isFirstAttempt === true && !ledger[perfectKey]) {
+    const reason = `${subjectName} ${courseBadge} · ${examTitle} 첫 응시 100점 보너스`;
     entriesToAdd[perfectKey] = {
       id: perfectKey,
       amount: REWARD_POINTS.PERFECT_BONUS,
@@ -364,7 +365,7 @@ export function buildExamPassAwardEntries(
       createdAt: nowIso
     };
     breakdown.push({
-      label: "100점 보너스",
+      label: "첫 응시 100점 보너스",
       amount: REWARD_POINTS.PERFECT_BONUS
     });
     totalAdded += REWARD_POINTS.PERFECT_BONUS;
@@ -1887,7 +1888,7 @@ export function createRewardsController({
 
     const ruleBar = document.createElement("p");
     ruleBar.className = "rewards-rule-bar";
-    ruleBar.textContent = "숙제 +5별 · 쪽지 +10별 · 중간/기말 +30별 · 100점 +10별 · 레벨 완성(영어 +50 / 그 외 +30별) · 최초 1회";
+    ruleBar.textContent = "숙제 +5별 · 쪽지 +10별 · 중간/기말 +30별 · 첫 응시 100점 +10별 · 레벨 완성(영어 +50 / 그 외 +30별) · 최초 1회";
 
     hero.append(mainRow, chips, ruleBar);
     body.append(hero);

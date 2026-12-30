@@ -579,12 +579,153 @@ export function renderKoreanIllustratedDiagramSvg(lessonId, pack) {
 }
 
 // ============================================================================
-// 4. Step 1 노트 카드용 듀오톤 미니 아이콘 배지 (경제·국어 공용)
+// 4. 논리코딩 핵심 도식 (6종 CS 인포그래픽 모티프 + 3열 개념 카드)
+// ============================================================================
+function buildCodingMotifBanner(motif) {
+  switch (motif) {
+    case "loop":
+      return `
+        <g transform="translate(175, 58)">
+          <rect x="0" y="0" width="290" height="72" rx="14" fill="rgba(255,255,255,0.85)" stroke="#bae6fd" stroke-width="1.5"/>
+          <path d="M58 36a18 18 0 0 1 18-18h138a18 18 0 0 1 0 36H84" fill="none" stroke="#0284c7" stroke-width="3.6" stroke-linecap="round"/>
+          <polygon points="84,48 72,54 84,60" fill="#0284c7"/>
+          <rect x="86" y="22" width="54" height="28" rx="8" fill="#0ea5e9"/>
+          <text x="113" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">반복 ×N</text>
+          <rect x="150" y="22" width="58" height="28" rx="8" fill="#38bdf8"/>
+          <text x="179" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="#0c4a6e">실행 ▶</text>
+          <circle cx="242" cy="36" r="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+          <text x="242" y="40" text-anchor="middle" font-size="10" font-weight="800" fill="#92400e">끝?</text>
+        </g>`;
+    case "variable":
+      return `
+        <g transform="translate(175, 58)">
+          <rect x="0" y="0" width="290" height="72" rx="14" fill="rgba(255,255,255,0.85)" stroke="#bae6fd" stroke-width="1.5"/>
+          <rect x="28" y="16" width="90" height="42" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <rect x="38" y="8" width="44" height="16" rx="6" fill="#0369a1"/>
+          <text x="60" y="19.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">score</text>
+          <text x="73" y="43" text-anchor="middle" font-size="18" font-weight="800" fill="#0c4a6e">10</text>
+          <path d="M128 37h34M154 29l9 8-9 8" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="145" y="24" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0369a1">+5</text>
+          <rect x="174" y="16" width="90" height="42" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <rect x="184" y="8" width="44" height="16" rx="6" fill="#b45309"/>
+          <text x="206" y="19.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">score</text>
+          <text x="219" y="43" text-anchor="middle" font-size="18" font-weight="800" fill="#92400e">15</text>
+        </g>`;
+    case "binary":
+      return `
+        <g transform="translate(175, 58)">
+          <rect x="0" y="0" width="290" height="72" rx="14" fill="rgba(255,255,255,0.85)" stroke="#bae6fd" stroke-width="1.5"/>
+          <g font-family="Lexend, Noto Sans KR, sans-serif" text-anchor="middle">
+            <rect x="26" y="14" width="50" height="44" rx="10" fill="#0284c7"/><text x="51" y="39" font-size="20" font-weight="800" fill="#fff">1</text><text x="51" y="53" font-size="9" font-weight="700" fill="#bae6fd">켜짐·8</text>
+            <rect x="88" y="14" width="50" height="44" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.4"/><text x="113" y="39" font-size="20" font-weight="800" fill="#475569">0</text><text x="113" y="53" font-size="9" font-weight="700" fill="#64748b">꺼짐·4</text>
+            <rect x="150" y="14" width="50" height="44" rx="10" fill="#0ea5e9"/><text x="175" y="39" font-size="20" font-weight="800" fill="#fff">1</text><text x="175" y="53" font-size="9" font-weight="700" fill="#e0f2fe">켜짐·2</text>
+            <rect x="212" y="14" width="50" height="44" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.4"/><text x="237" y="39" font-size="20" font-weight="800" fill="#475569">0</text><text x="237" y="53" font-size="9" font-weight="700" fill="#64748b">꺼짐·1</text>
+          </g>
+        </g>`;
+    case "debug":
+      return `
+        <g transform="translate(175, 58)">
+          <rect x="0" y="0" width="290" height="72" rx="14" fill="rgba(255,255,255,0.85)" stroke="#bae6fd" stroke-width="1.5"/>
+          <circle cx="72" cy="36" r="21" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+          <ellipse cx="72" cy="37" rx="9" ry="11" fill="#ef4444"/>
+          <path d="M62 32l-7-4M82 32l7-4M62 41l-7 3M82 41l7 3M72 26v22" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round"/>
+          <path d="M108 36h56M156 28l9 8-9 8" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="136" cy="24" r="7" fill="none" stroke="#0369a1" stroke-width="2"/><line x1="141" y1="29" x2="146" y2="34" stroke="#0369a1" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="218" cy="36" r="21" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+          <path d="M208 36l7 7 13-15" fill="none" stroke="#15803d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>`;
+    case "ai":
+      return `
+        <g transform="translate(175, 58)">
+          <rect x="0" y="0" width="290" height="72" rx="14" fill="rgba(255,255,255,0.85)" stroke="#bae6fd" stroke-width="1.5"/>
+          <line x1="58" y1="22" x2="145" y2="36" stroke="#38bdf8" stroke-width="2"/><line x1="58" y1="50" x2="145" y2="36" stroke="#38bdf8" stroke-width="2"/>
+          <line x1="145" y1="36" x2="232" y2="22" stroke="#0ea5e9" stroke-width="2"/><line x1="145" y1="36" x2="232" y2="50" stroke="#0ea5e9" stroke-width="2"/>
+          <circle cx="58" cy="22" r="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/><circle cx="58" cy="50" r="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+          <text x="58" y="26" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0369a1">글</text><text x="58" y="54" text-anchor="middle" font-size="8.5" font-weight="800" fill="#0369a1">그림</text>
+          <circle cx="145" cy="36" r="20" fill="#0284c7"/><text x="145" y="42" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">AI</text>
+          <circle cx="232" cy="22" r="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/><circle cx="232" cy="50" r="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+          <text x="232" y="26" text-anchor="middle" font-size="8.5" font-weight="800" fill="#92400e">확인</text><text x="232" y="54" text-anchor="middle" font-size="8.5" font-weight="800" fill="#166534">안전</text>
+        </g>`;
+    case "flowchart":
+    default:
+      return `
+        <g transform="translate(175, 58)">
+          <rect x="0" y="0" width="290" height="72" rx="14" fill="rgba(255,255,255,0.85)" stroke="#bae6fd" stroke-width="1.5"/>
+          <rect x="18" y="20" width="66" height="32" rx="16" fill="#0ea5e9"/>
+          <text x="51" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">START</text>
+          <path d="M88 36h22M103 29l7 7-7 7" fill="none" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <polygon points="148,14 186,36 148,58 110,36" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+          <text x="148" y="40" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400e">판단</text>
+          <path d="M188 36h22M203 29l7 7-7 7" fill="none" stroke="#0369a1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="212" y="20" width="60" height="32" rx="8" fill="#0284c7"/>
+          <text x="242" y="40" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">결과</text>
+        </g>`;
+  }
+}
+
+export function renderCodingIllustratedDiagramSvg(lessonId, pack) {
+  const uid = safeId(lessonId);
+  const diag = (pack && pack.diagram) || { title: "논리코딩 핵심 도식", subtitle: "", motif: "flowchart", columns: [] };
+  const cols = Array.isArray(diag.columns) ? diag.columns.slice(0, 3) : [];
+  const motif = diag.motif || "flowchart";
+  const n = Math.max(1, cols.length);
+  const padX = 20;
+  const gap = 14;
+  const cardW = (640 - padX * 2 - gap * (n - 1)) / n;
+  const cardY = 142;
+  const cardH = 114;
+  const pals = [
+    { bg: "#f0f9ff", border: "#7dd3fc", badge: "#0369a1", text: "#0c4a6e" },
+    { bg: "#ecfeff", border: "#67e8f9", badge: "#0e7490", text: "#164e63" },
+    { bg: "#eef2ff", border: "#a5b4fc", badge: "#4338ca", text: "#312e81" }
+  ];
+
+  const colSvg = cols
+    .map((col, idx) => {
+      const x = padX + idx * (cardW + gap);
+      const pal = pals[idx % pals.length];
+      const badgeW = Math.min(cardW - 18, Math.max(58, String(col.badge || "").length * 11 + 22));
+      const lines = (Array.isArray(col.lines) ? col.lines : []).slice(0, 2);
+      const lineSvg = lines
+        .map(
+          (ln, li) =>
+            `<text x="${(x + cardW / 2).toFixed(1)}" y="${cardY + 76 + li * 19}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="12" font-weight="600" fill="#334155">${escapeXml(ln)}</text>`
+        )
+        .join("");
+      return `
+        <g>
+          <rect x="${x.toFixed(1)}" y="${cardY}" width="${cardW.toFixed(1)}" height="${cardH}" rx="14" fill="${pal.bg}" stroke="${pal.border}" stroke-width="1.6" />
+          <rect x="${(x + (cardW - badgeW) / 2).toFixed(1)}" y="${cardY + 10}" width="${badgeW.toFixed(1)}" height="21" rx="10.5" fill="${pal.badge}" />
+          <text x="${(x + cardW / 2).toFixed(1)}" y="${cardY + 24.5}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="10.5" font-weight="700" fill="#ffffff">${escapeXml(col.badge || "")}</text>
+          <text x="${(x + cardW / 2).toFixed(1)}" y="${cardY + 52}" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="14.5" font-weight="800" fill="${pal.text}">${escapeXml(col.heading || "")}</text>
+          ${lineSvg}
+        </g>`;
+    })
+    .join("");
+
+  return `<svg viewBox="0 0 640 274" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeXml(diag.title || "논리코딩 핵심 도식")}">
+    <defs>
+      <linearGradient id="codBg-${uid}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f0f9ff" />
+        <stop offset="100%" stop-color="#eef2ff" />
+      </linearGradient>
+    </defs>
+    <rect width="640" height="274" rx="18" fill="url(#codBg-${uid})" stroke="#bae6fd" stroke-width="1.6" />
+    <text x="320" y="28" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="18" font-weight="800" fill="#0c4a6e">${escapeXml(diag.title || "")}</text>
+    <text x="320" y="48" text-anchor="middle" font-family="Noto Sans KR, sans-serif" font-size="12" font-weight="600" fill="#64748b">${escapeXml(diag.subtitle || "")}</text>
+    ${buildCodingMotifBanner(motif)}
+    ${colSvg}
+  </svg>`;
+}
+
+// ============================================================================
+// 5. Step 1 노트 카드용 듀오톤 미니 아이콘 배지 (경제·국어·코딩 공용)
 // ============================================================================
 export function getNoteIconSvg(subject, index = 0) {
   const ecoIcons = ["coin", "scale", "shield", "bulb"];
   const korIcons = ["book", "speech", "scroll", "star"];
-  const list = subject === "economy" ? ecoIcons : korIcons;
+  const codIcons = ["bulb", "power", "scale", "shield"];
+  const list = subject === "economy" ? ecoIcons : subject === "coding" ? codIcons : korIcons;
   const key = list[index % list.length];
   return `<svg viewBox="0 0 40 40" width="26" height="26" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${PICTO_ART[key] || PICTO_ART.star}</svg>`;
 }

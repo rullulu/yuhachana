@@ -5,11 +5,13 @@ import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=33";
 import { YUHA_KOREAN_COURSES } from "./yuha-korean-data.js?v=60";
 import { YUHA_HANJA_COURSES } from "./yuha-hanja-data.js?v=65";
 import { YUHA_ECONOMY_COURSES } from "./yuha-economy-data.js?v=68";
+import { YUHA_CODING_COURSES } from "./yuha-coding-data.js?v=70";
 import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=33";
 import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=33";
 import { CHANA_KOREAN_COURSES } from "./chana-korean-data.js?v=60";
 import { CHANA_HANJA_COURSES } from "./chana-hanja-data.js?v=65";
 import { CHANA_ECONOMY_COURSES } from "./chana-economy-data.js?v=68";
+import { CHANA_CODING_COURSES } from "./chana-coding-data.js?v=70";
 import { getGrammarPack } from "./grammar-data.js?v=40";
 import { renderSceneSvg } from "./visuals.js?v=33";
 import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=33";
@@ -54,11 +56,19 @@ import {
   renderEconomyCaseStep,
   resetEconomySessionForLesson
 } from "./economy-study.js?v=69";
+import { getCodingStudyPack } from "./coding-study-data.js?v=70";
+import {
+  renderCodingNotesStep,
+  renderCodingLabStep,
+  renderCodingOxStep,
+  renderCodingLogicStep,
+  resetCodingSessionForLesson
+} from "./coding-study.js?v=70";
 import {
   celebrateBurst,
   showFloatingPraise,
   pulseElement
-} from "./study-fx.js?v=69";
+} from "./study-fx.js?v=70";
 import {
   supportsSpeechRecognition,
   evaluateSpokenEnglish,
@@ -80,7 +90,7 @@ import {
   createRewardsController,
   getLocalChildRewardSummary,
   fetchChildRewardSummary
-} from "./rewards-store.js?v=60";
+} from "./rewards-store.js?v=70";
 import {
   createSpellingSession,
   renderSpellingTrainer
@@ -192,6 +202,21 @@ const STUDENTS = {
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
     courses: YUHA_ECONOMY_COURSES
   },
+  yuha_coding: {
+    id: "yuha_coding",
+    name: "유하",
+    gradeLabel: "5학년",
+    subjectKind: "coding",
+    subjectName: "논리코딩",
+    appTitle: "유하 5학년 논리코딩 숙제",
+    courseCaption: "초등 5학년 논리코딩 · Level 1 (12레슨) · 알고리즘·조건·반복·변수·이진수·AI",
+    level2Label: "Level 2",
+    storageKey: "yuhachana_cod5_v1",
+    firebaseNamespace: "eng5_s1/subjects/coding",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.yuha,
+    courses: YUHA_CODING_COURSES
+  },
   chana: {
     id: "chana",
     name: "찬하",
@@ -281,6 +306,21 @@ const STUDENTS = {
     schemaType: "eng5",
     defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
     courses: CHANA_ECONOMY_COURSES
+  },
+  chana_coding: {
+    id: "chana_coding",
+    name: "찬하",
+    gradeLabel: "3학년",
+    subjectKind: "coding",
+    subjectName: "논리코딩",
+    appTitle: "찬하 3학년 논리코딩 숙제",
+    courseCaption: "초등 3학년 논리코딩 · Level 1 (12레슨) · 순서·패턴·조건·반복·디버깅·AI 안전",
+    level2Label: "Level 2",
+    storageKey: "chana_cod3_v1",
+    firebaseNamespace: "chana_eng3_s1/subjects/coding",
+    schemaType: "eng5",
+    defaultSyncUrl: DEFAULT_FIREBASE_DB_URLS.chana,
+    courses: CHANA_CODING_COURSES
   }
 };
 
@@ -321,6 +361,10 @@ function isEconomySubject(student = getActiveStudent()) {
   return Boolean(student && student.subjectKind === "economy");
 }
 
+function isCodingSubject(student = getActiveStudent()) {
+  return Boolean(student && student.subjectKind === "coding");
+}
+
 // Temporary flag: unlock all Korean steps, lessons, and exams for parent review.
 // Set to false to re-enable sequential locks for Korean.
 const KOREAN_TEMP_UNLOCK_ALL = false;
@@ -343,7 +387,8 @@ function isNativeStudySubject(student = getActiveStudent()) {
     isScienceSubject(student) ||
     isKoreanSubject(student) ||
     isHanjaSubject(student) ||
-    isEconomySubject(student)
+    isEconomySubject(student) ||
+    isCodingSubject(student)
   );
 }
 
@@ -355,11 +400,51 @@ function isKnowledgeSubject(student = getActiveStudent()) {
         student.subjectKind === "science" ||
         student.subjectKind === "korean" ||
         student.subjectKind === "hanja" ||
-        student.subjectKind === "economy")
+        student.subjectKind === "economy" ||
+        student.subjectKind === "coding")
   );
 }
 
 function getSubjectLabels(student = getActiveStudent(), lesson = null) {
+  if (isCodingSubject(student)) {
+    return {
+      isSocial: false,
+      isScience: false,
+      isKorean: false,
+      isHanja: false,
+      isEconomy: false,
+      isCoding: true,
+      isNativeStudy: true,
+      isKnowledge: true,
+      flashcardsTab: "코딩·논리 노트",
+      listTab: "로봇 블록 코딩",
+      sentencesTab: "OX 코딩 판별",
+      grammarTab: "알고리즘 추론 퀴즈",
+      exprLabel: "핵심 원리",
+      wordLabel: "핵심 코딩 용어",
+      unitPrefix: (l) => `${l.number}단원`,
+      speakBtn: "소리 듣기",
+      speakHintBtn: "힌트",
+      speakExampleBtn: "예시",
+      imageFrontHint: "알고리즘 도식과 핵심 코딩 노트를 확인하세요",
+      normalFrontHint: "논리코딩 핵심 용어를 확인하세요",
+      oxPrompt: "코딩 OX 판별 · 문장을 읽고 맞으면 O, 틀리면 X를 고르세요",
+      sourcePrompt: "알고리즘 추론 · 아래 코드·규칙을 읽고 알맞은 답을 고르세요",
+      spellPrompt: "주관식 · 설명을 보고 알맞은 코딩 핵심 용어를 직접 쓰세요",
+      spellHintPrefix: "초성 힌트",
+      spellPlaceholder: (hint) => `초성(${hint}) 코딩 용어 입력`,
+      orderPrompt: "순서 맞추기",
+      enToKoPrompt: "코딩 용어·원리를 보고 알맞은 뜻을 고르세요",
+      koToEnPrompt: "설명을 보고 알맞은 코딩 용어·원리를 고르세요",
+      imageToEnPrompt: "코딩 용어를 고르세요",
+      listenToKoPrompt: "핵심 원리를 고르세요",
+      listenBtn: "듣기",
+      miniDescNoun: "OX·코드추론·코딩 용어",
+      grammarKickerSuffix: "알고리즘 추론 퀴즈",
+      stepLockMsg:
+        "🔒 [코딩·논리 노트 → 로봇 블록 코딩 → OX 코딩 판별 → 알고리즘 추론 퀴즈]를 모두 완료해야 숙제를 체크할 수 있어요!"
+    };
+  }
   if (isEconomySubject(student)) {
     return {
       isSocial: false,
@@ -367,6 +452,7 @@ function getSubjectLabels(student = getActiveStudent(), lesson = null) {
       isKorean: false,
       isHanja: false,
       isEconomy: true,
+      isCoding: false,
       isNativeStudy: true,
       isKnowledge: true,
       flashcardsTab: "경제·금융 노트",
@@ -1076,12 +1162,14 @@ const els = {
   btnEnterYuhaScience: document.getElementById("btn-enter-yuha-science"),
   btnEnterYuhaHanja: document.getElementById("btn-enter-yuha-hanja"),
   btnEnterYuhaEconomy: document.getElementById("btn-enter-yuha-economy"),
+  btnEnterYuhaCoding: document.getElementById("btn-enter-yuha-coding"),
   btnEnterChana: document.getElementById("btn-enter-chana"),
   btnEnterChanaKorean: document.getElementById("btn-enter-chana-korean"),
   btnEnterChanaSocial: document.getElementById("btn-enter-chana-social"),
   btnEnterChanaScience: document.getElementById("btn-enter-chana-science"),
   btnEnterChanaHanja: document.getElementById("btn-enter-chana-hanja"),
   btnEnterChanaEconomy: document.getElementById("btn-enter-chana-economy"),
+  btnEnterChanaCoding: document.getElementById("btn-enter-chana-coding"),
   btnBackLanding: document.getElementById("btn-back-landing"),
   listExprHeading: document.getElementById("list-expr-heading"),
   listWordHeading: document.getElementById("list-word-heading"),
@@ -2676,7 +2764,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
       questionCount: MINI_EXAM_TOTAL_QUESTIONS,
       passPct: MINI_EXAM_PASS_PCT,
       requiresPassword: false,
-      metaChips: labels.isEconomy
+      metaChips: labels.isCoding
+        ? [
+            `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 추론 · 용어)`,
+            "코딩 OX 판별 · 알고리즘 추론 · 초성 용어 쓰기",
+            `${MINI_EXAM_PASS_PCT}점 이상 합격 · 바로 응시`
+          ]
+        : labels.isEconomy
         ? [
             `총 ${MINI_EXAM_TOTAL_QUESTIONS}문제 (OX · 사례 · 용어)`,
             "경제 OX 판별 · 실생활 금융 사례 · 초성 용어 쓰기",
@@ -2725,7 +2819,13 @@ function getCourseMiniExamConfigs(course = getActiveCourse()) {
 function getCourseMajorExamConfigs(course = getActiveCourse()) {
   if (!course || !Array.isArray(course.lessons) || course.lessons.length === 0) return [];
   const labels = getSubjectLabels();
-  const majorMetaChips = labels.isEconomy
+  const majorMetaChips = labels.isCoding
+    ? [
+        `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 추론 · 주관식)`,
+        "코딩 OX · 알고리즘 추론 · 핵심 원리 · 초성 용어 쓰기",
+        `${FINAL_EXAM_PASS_PCT}점 이상 합격 · 부모님 비밀번호`
+      ]
+    : labels.isEconomy
     ? [
         `총 ${FINAL_EXAM_TOTAL_QUESTIONS}문제 (OX · 사례 · 주관식)`,
         "경제 OX · 실생활 금융 사례 · 핵심 원리 · 초성 용어 쓰기",
@@ -2963,6 +3063,12 @@ function getOrderedCards() {
 }
 
 const FALLBACK_UNIT_THEMES = {
+  coding: [
+    { accent: "#0369a1", accentSoft: "#f0f9ff", accentInk: "#0c4a6e" },
+    { accent: "#0284c7", accentSoft: "#e0f2fe", accentInk: "#0c4a6e" },
+    { accent: "#0e7490", accentSoft: "#ecfeff", accentInk: "#164e63" },
+    { accent: "#4338ca", accentSoft: "#eef2ff", accentInk: "#312e81" }
+  ],
   economy: [
     { accent: "#047857", accentSoft: "#ecfdf5", accentInk: "#065f46" },
     { accent: "#059669", accentSoft: "#d1fae5", accentInk: "#065f46" },
@@ -3459,7 +3565,9 @@ function renderFlashcards() {
     if (els.socialNotesShell) {
       els.socialNotesShell.hidden = false;
       const lesson = getActiveLesson();
-      const renderFn = isEconomySubject()
+      const renderFn = isCodingSubject()
+        ? renderCodingNotesStep
+        : isEconomySubject()
         ? renderEconomyNotesStep
         : isHanjaSubject()
         ? renderHanjaNotesStep
@@ -3781,7 +3889,9 @@ function renderListPanel() {
     if (els.socialActivityShell) {
       els.socialActivityShell.hidden = false;
       const lesson = getActiveLesson();
-      const renderFn = isEconomySubject()
+      const renderFn = isCodingSubject()
+        ? renderCodingLabStep
+        : isEconomySubject()
         ? renderEconomySimStep
         : isHanjaSubject()
         ? renderHanjaTraceStep
@@ -3906,7 +4016,9 @@ function buildSocialQuestionsForLessons(
   const conceptPool = [];
 
   lessons.forEach((lesson) => {
-    const pack = isEconomySubject()
+    const pack = isCodingSubject()
+      ? getCodingStudyPack(lesson.id)
+      : isEconomySubject()
       ? getEconomyStudyPack(lesson.id)
       : isHanjaSubject()
       ? getHanjaStudyPack(lesson.id)
@@ -4334,7 +4446,9 @@ function renderSentencesPanel() {
   if (!els.sentencesBox) return;
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
-    const renderFn = isEconomySubject()
+    const renderFn = isCodingSubject()
+      ? renderCodingOxStep
+      : isEconomySubject()
       ? renderEconomyOxStep
       : isHanjaSubject()
       ? renderHanjaOxStep
@@ -4675,7 +4789,9 @@ function renderGrammarPanel() {
   const lesson = getActiveLesson();
   if (isNativeStudySubject()) {
     const grammarResultId = `grammar-${lesson.id}`;
-    const renderFn = isEconomySubject()
+    const renderFn = isCodingSubject()
+      ? renderCodingLogicStep
+      : isEconomySubject()
       ? renderEconomyCaseStep
       : isHanjaSubject()
       ? renderHanjaContextStep
@@ -5321,7 +5437,9 @@ function renderQuizPanel() {
     promptText.textContent = q.oxStatement;
     promptCard.append(promptText);
   } else if (q.mode === "source-mc") {
-    const accentCls = isEconomySubject()
+    const accentCls = isCodingSubject()
+      ? " is-coding"
+      : isEconomySubject()
       ? " is-economy"
       : isHanjaSubject()
       ? " is-hanja"
@@ -6293,10 +6411,32 @@ const EXAM_SKILL_META = {
   eco_term: {
     label: "경제 용어 쓰기 (주관식)",
     practiceLabel: "경제 시뮬레이션 →"
+  },
+  cod_ox: {
+    label: "코딩 OX 판별",
+    practiceLabel: "OX 코딩 판별 →"
+  },
+  cod_logic: {
+    label: "알고리즘 추론",
+    practiceLabel: "알고리즘 추론 퀴즈 →"
+  },
+  cod_concept: {
+    label: "코딩·논리 원리",
+    practiceLabel: "코딩·논리 노트 →"
+  },
+  cod_term: {
+    label: "코딩 용어 쓰기 (주관식)",
+    practiceLabel: "로봇 블록 코딩 →"
   }
 };
 
 function mapExamModeToSkillKey(mode) {
+  if (isCodingSubject()) {
+    if (mode === "ox-judge") return "cod_ox";
+    if (mode === "source-mc") return "cod_logic";
+    if (mode === "spell-type") return "cod_term";
+    return "cod_concept";
+  }
   if (isEconomySubject()) {
     if (mode === "ox-judge") return "eco_ox";
     if (mode === "source-mc") return "eco_case";
@@ -6376,7 +6516,8 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
         skillKey === "sci_ox" ||
         skillKey === "kor_ox" ||
         skillKey === "han_ox" ||
-        skillKey === "eco_ox") &&
+        skillKey === "eco_ox" ||
+        skillKey === "cod_ox") &&
       isTabUnlockedForLesson("sentences", lesson.id)
     ) {
       switchMode("sentences");
@@ -6385,7 +6526,8 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
         skillKey === "sci_inquiry" ||
         skillKey === "kor_reading" ||
         skillKey === "han_context" ||
-        skillKey === "eco_case") &&
+        skillKey === "eco_case" ||
+        skillKey === "cod_logic") &&
       isTabUnlockedForLesson("grammar", lesson.id)
     ) {
       switchMode("grammar");
@@ -6394,7 +6536,8 @@ function jumpToTargetedPractice({ courseId, lessonId, skillKey }) {
         skillKey === "sci_term" ||
         skillKey === "kor_term" ||
         skillKey === "han_word" ||
-        skillKey === "eco_term") &&
+        skillKey === "eco_term" ||
+        skillKey === "cod_term") &&
       isTabUnlockedForLesson("list", lesson.id)
     ) {
       switchMode("list");
@@ -7186,6 +7329,10 @@ function renderExamPanel() {
               Math.round((prev.bestScore / prev.total) * 100) >= entryPassPct
           );
       const wasCoursePassedBefore = isCoursePassed(activeCourse);
+      const hasPreviousExamAttempt =
+        prevAttempts > 0 ||
+        Object.values(state.examHistory || {}).some((h) => h && h.examId === examId);
+      const isFirstAttempt = !hasPreviousExamAttempt;
 
       const nextRecord = {
         lastScore: exam.score,
@@ -7259,6 +7406,7 @@ function renderExamPanel() {
           examTitle: (matchedCfg && matchedCfg.shortTitle) || exam.shortTitle || "종합 시험",
           examKind,
           pct,
+          isFirstAttempt,
           isLevelCompleted,
           alreadyPassedBefore: wasExamPassedBefore,
           wasCourseAlreadyPassed: wasCoursePassedBefore
@@ -7371,7 +7519,9 @@ function renderExamPanel() {
     promptText.textContent = q.oxStatement;
     promptCard.append(promptText);
   } else if (q.mode === "source-mc") {
-    const accentCls = isEconomySubject()
+    const accentCls = isCodingSubject()
+      ? " is-coding"
+      : isEconomySubject()
       ? " is-economy"
       : isHanjaSubject()
       ? " is-hanja"
@@ -8770,6 +8920,7 @@ els.btnResetUnit.addEventListener("click", () => {
   resetKoreanSessionForLesson(lesson.id);
   resetHanjaSessionForLesson(lesson.id);
   resetEconomySessionForLesson(lesson.id);
+  resetCodingSessionForLesson(lesson.id);
   state.activeMode = "flashcards";
   state.sentences = null;
   state.grammar = null;
@@ -9254,6 +9405,9 @@ if (els.btnEnterYuhaHanja) {
 if (els.btnEnterYuhaEconomy) {
   els.btnEnterYuhaEconomy.addEventListener("click", () => enterStudentWorkspace("yuha_economy"));
 }
+if (els.btnEnterYuhaCoding) {
+  els.btnEnterYuhaCoding.addEventListener("click", () => enterStudentWorkspace("yuha_coding"));
+}
 if (els.btnEnterChana) {
   els.btnEnterChana.addEventListener("click", () => enterStudentWorkspace("chana"));
 }
@@ -9271,6 +9425,9 @@ if (els.btnEnterChanaHanja) {
 }
 if (els.btnEnterChanaEconomy) {
   els.btnEnterChanaEconomy.addEventListener("click", () => enterStudentWorkspace("chana_economy"));
+}
+if (els.btnEnterChanaCoding) {
+  els.btnEnterChanaCoding.addEventListener("click", () => enterStudentWorkspace("chana_coding"));
 }
 document.querySelectorAll("#student-landing .week-day-pill[data-week-day]").forEach((pill) => {
   pill.addEventListener("click", () => {
