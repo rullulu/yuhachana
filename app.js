@@ -230,7 +230,7 @@ function isKoreanSubject(student = getActiveStudent()) {
 
 // Temporary flag: unlock all Korean steps, lessons, and exams for parent review.
 // Set to false to re-enable sequential locks for Korean.
-const KOREAN_TEMP_UNLOCK_ALL = true;
+const KOREAN_TEMP_UNLOCK_ALL = false;
 
 function isKoreanTempUnlocked() {
   return KOREAN_TEMP_UNLOCK_ALL && isKoreanSubject();
