@@ -33,7 +33,7 @@ import {
   renderKoreanOxStep,
   renderKoreanReadingStep,
   resetKoreanSessionForLesson
-} from "./korean-study.js?v=60";
+} from "./korean-study.js?v=63";
 import {
   supportsSpeechRecognition,
   evaluateSpokenEnglish,

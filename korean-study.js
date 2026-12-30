@@ -151,6 +151,9 @@ export function renderKoreanNotesStep({
   const revealedCount = allBlankKeys.filter((k) => s.revealed.has(k)).length;
   const isDone = Boolean(stepState.flashcardsDone) || revealedCount >= totalBlanks;
 
+  const rerender = () =>
+    renderKoreanNotesStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+
   const shell = document.createElement("div");
   shell.className = "social-step-shell is-korean";
 
@@ -175,7 +178,7 @@ export function renderKoreanNotesStep({
   notesSub.className = "social-section-sub";
   notesSub.textContent = s.hideMode
     ? "가려진 핵심어를 머릿속으로 떠올린 뒤 눌러서 모두 확인하면 1단계가 완료돼요!"
-    : "핵심어를 눈으로 읽은 뒤, '빈칸 가리기'로 바꿔 스스로 점검해 보세요.";
+    : "핵심어를 눈으로 읽은 뒤, '빈칸 가리기 복습'으로 바꿔 스스로 점검해 보세요.";
   notesTitleWrap.append(notesHeading, notesSub);
 
   const modeControls = document.createElement("div");
@@ -185,15 +188,22 @@ export function renderKoreanNotesStep({
   progressBadge.className = `social-progress-pill${isDone ? " is-done" : ""}`;
   progressBadge.textContent = isDone
     ? `✓ 노트 확인 완료 (${totalBlanks}/${totalBlanks})`
-    : `확인한 빈칸 ${revealedCount} / ${totalBlanks}`;
+    : `핵심어 확인 ${revealedCount} / ${totalBlanks}`;
 
   const toggleHideBtn = document.createElement("button");
   toggleHideBtn.type = "button";
-  toggleHideBtn.className = `social-mode-btn${s.hideMode ? " is-active" : ""}`;
-  toggleHideBtn.textContent = s.hideMode ? "전체 보기" : "빈칸 가리기";
+  toggleHideBtn.className = `social-toggle-btn${s.hideMode ? " is-active" : ""}`;
+  toggleHideBtn.textContent = s.hideMode ? "👀 전체 보기" : "🧠 빈칸 가리기 복습";
   toggleHideBtn.addEventListener("click", () => {
-    s.hideMode = !s.hideMode;
-    renderKoreanNotesStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+    if (s.hideMode) {
+      s.hideMode = false;
+    } else {
+      s.hideMode = true;
+      if (s.revealed.size >= totalBlanks) {
+        s.revealed.clear();
+      }
+    }
+    rerender();
   });
 
   modeControls.append(progressBadge, toggleHideBtn);
@@ -203,103 +213,145 @@ export function renderKoreanNotesStep({
   notesList.className = "social-notes-list";
 
   pack.notes.forEach((note, nIdx) => {
-    const row = document.createElement("article");
-    row.className = "social-note-item";
+    const itemCard = document.createElement("article");
+    itemCard.className = "social-note-item";
 
-    const rowTitle = document.createElement("h4");
-    rowTitle.className = "social-note-title";
-    rowTitle.textContent = `${nIdx + 1}. ${note.title}`;
+    const h4 = document.createElement("h4");
+    h4.className = "social-note-item-title";
+    h4.textContent = `${nIdx + 1}. ${note.title}`;
 
-    const rowBody = document.createElement("p");
-    rowBody.className = "social-note-text";
+    const p = document.createElement("p");
+    p.className = "social-note-item-text";
 
     let bIdx = 0;
     parseNoteTokens(note.text).forEach((tok) => {
       if (tok.type === "text") {
-        rowBody.append(document.createTextNode(tok.value));
+        p.append(document.createTextNode(tok.value));
         return;
       }
       const key = `${nIdx}-${bIdx}`;
       bIdx += 1;
-      const revealed = !s.hideMode || s.revealed.has(key);
+      const isRevealed = !s.hideMode || s.revealed.has(key);
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `social-blank-chip${revealed ? " is-revealed" : " is-hidden"}`;
-      btn.textContent = revealed ? tok.value : "터치해서 확인";
-      btn.setAttribute("aria-label", revealed ? tok.value : "가려진 핵심어 확인하기");
+      btn.className = `social-blank-chip${isRevealed ? " is-revealed" : " is-hidden"}`;
+      btn.dataset.blankKey = key;
+      btn.textContent = isRevealed ? tok.value : "???";
+      btn.setAttribute("aria-label", isRevealed ? tok.value : "가려진 핵심어 확인하기");
       btn.addEventListener("click", () => {
-        if (!s.hideMode) return;
-        s.revealed.add(key);
-        const nowDone = allBlankKeys.every((k) => s.revealed.has(k));
-        if (nowDone && !stepState.flashcardsDone && typeof onCompleteStep === "function") {
-          onCompleteStep(lesson);
+        if (s.hideMode) {
+          if (s.revealed.has(key)) {
+            s.revealed.delete(key);
+          } else {
+            s.revealed.add(key);
+            if (s.revealed.size >= totalBlanks && !stepState.flashcardsDone) {
+              if (typeof onCompleteStep === "function") {
+                onCompleteStep(lesson);
+              }
+              return;
+            }
+          }
         } else {
-          renderKoreanNotesStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+          s.revealed.add(key);
         }
+        rerender();
       });
-      rowBody.append(btn);
+      p.append(btn);
     });
 
-    row.append(rowTitle, rowBody);
-    notesList.append(row);
+    itemCard.append(h4, p);
+    notesList.append(itemCard);
   });
 
-  const actionRow = document.createElement("div");
-  actionRow.className = "social-step-footer";
+  const footerRow = document.createElement("div");
+  footerRow.className = "social-step-footer";
 
-  const glossaryBtn = document.createElement("button");
-  glossaryBtn.type = "button";
-  glossaryBtn.className = "secondary-btn";
-  glossaryBtn.textContent = s.glossaryOpen ? "핵심 어휘 사전 닫기" : `핵심 어휘 사전 (${lesson.items.length})`;
-  glossaryBtn.addEventListener("click", () => {
-    s.glossaryOpen = !s.glossaryOpen;
-    renderKoreanNotesStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
-  });
-
-  const primaryAction = document.createElement("button");
-  primaryAction.type = "button";
-  primaryAction.className = "primary-btn";
   if (isDone) {
-    primaryAction.textContent = "다음 단계(분류·짝짓기) →";
-    primaryAction.addEventListener("click", () => onGoNextStep?.());
+    const doneNote = document.createElement("span");
+    doneNote.className = "social-done-msg";
+    doneNote.textContent = "✅ 1단계 개념·구조 노트를 완료했어요!";
+
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "social-primary-btn";
+    nextBtn.textContent = "2단계: 분류·짝짓기 하러 가기 →";
+    nextBtn.addEventListener("click", () => onGoNextStep?.());
+
+    footerRow.append(doneNote, nextBtn);
   } else {
-    primaryAction.textContent = "모든 빈칸 열어 보기 (완료)";
-    primaryAction.addEventListener("click", () => {
+    const hintText = document.createElement("span");
+    hintText.className = "social-footer-hint";
+    hintText.textContent = `남은 핵심어 ${Math.max(0, totalBlanks - revealedCount)}개를 모두 눌러 확인하거나 아래 버튼으로 완료하세요.`;
+
+    const completeBtn = document.createElement("button");
+    completeBtn.type = "button";
+    completeBtn.className = "social-primary-btn";
+    completeBtn.textContent = "모든 빈칸 열어 보기 (완료)";
+    completeBtn.addEventListener("click", () => {
       allBlankKeys.forEach((k) => s.revealed.add(k));
-      s.hideMode = true;
       if (typeof onCompleteStep === "function") {
         onCompleteStep(lesson);
       }
+      rerender();
     });
+
+    footerRow.append(hintText, completeBtn);
   }
 
-  actionRow.append(glossaryBtn, primaryAction);
-  notesCard.append(notesTop, notesList, actionRow);
+  notesCard.append(notesTop, notesList, footerRow);
+
+  // Separate Glossary Card (matches social-study.js)
+  const glossaryCard = document.createElement("section");
+  glossaryCard.className = "social-glossary-card";
+
+  const glossaryToggle = document.createElement("button");
+  glossaryToggle.type = "button";
+  glossaryToggle.className = "social-glossary-toggle";
+  glossaryToggle.setAttribute("aria-expanded", String(s.glossaryOpen));
+  glossaryToggle.textContent = s.glossaryOpen
+    ? `📚 이 단원 핵심 어휘 사전 접기 (${lesson.items.length}개)`
+    : `📚 이 단원 핵심 어휘 사전 펼쳐 보기 (${lesson.items.length}개)`;
+  glossaryToggle.addEventListener("click", () => {
+    s.glossaryOpen = !s.glossaryOpen;
+    rerender();
+  });
+  glossaryCard.append(glossaryToggle);
 
   if (s.glossaryOpen) {
-    const gloss = document.createElement("div");
-    gloss.className = "social-glossary-grid";
+    const grid = document.createElement("div");
+    grid.className = "social-glossary-grid";
     lesson.items.forEach((item) => {
-      const g = document.createElement("div");
-      g.className = "social-glossary-card";
-      const term = document.createElement("strong");
-      term.textContent = `${item.emoji || "📖"} ${item.en}`;
-      const mean = document.createElement("p");
-      mean.textContent = item.ko;
-      const tip = document.createElement("span");
-      tip.textContent = item.tip || "";
-      g.append(term, mean, tip);
-      gloss.append(g);
+      const card = document.createElement("div");
+      card.className = "social-glossary-item";
+
+      const termDiv = document.createElement("div");
+      termDiv.className = "social-glossary-term";
+      const termStrong = document.createElement("strong");
+      termStrong.textContent = item.en;
+      termDiv.append(document.createTextNode(`${item.emoji || "📖"} `), termStrong);
+
+      const defP = document.createElement("p");
+      defP.className = "social-glossary-def";
+      defP.textContent = item.ko;
+
+      card.append(termDiv, defP);
+      if (item.tip) {
+        const tipP = document.createElement("p");
+        tipP.className = "social-glossary-tip";
+        tipP.textContent = `💡 ${item.tip}`;
+        card.append(tipP);
+      }
+      grid.append(card);
     });
-    notesCard.append(gloss);
+    glossaryCard.append(grid);
   }
 
-  shell.append(diagCard, notesCard);
+  shell.append(diagCard, notesCard, glossaryCard);
   container.append(shell);
 }
 
 // ============================================================================
-// STEP 2: 분류 · 짝짓기 활동
+// STEP 2: 분류 · 짝짓기 활동 (1카드씩 분류 바구니 + 4쌍 짝짓기)
 // ============================================================================
 export function renderKoreanActivityStep({
   container,
@@ -316,244 +368,319 @@ export function renderKoreanActivityStep({
   const { partA, partB } = pack.activity;
   if (!sessionStore.activity.has(lesson.id)) {
     sessionStore.activity.set(lesson.id, {
-      sorted: {},
-      selectedCardId: null,
-      sortHint: "",
-      sortHintOk: false,
-      shuffledCards: shuffle(partA.cards),
-      matchLeftOrder: shuffle(partB.pairs),
-      matchRightOrder: shuffle(partB.pairs),
-      selectedLeftId: null,
-      matchedIds: new Set(),
-      matchHint: "",
-      matchHintOk: false
+      partA: {
+        queue: shuffle(partA.cards),
+        placed: {},
+        feedback: null,
+        done: false
+      },
+      partB: {
+        leftItems: shuffle(partB.pairs.map((p) => ({ id: p.id, text: p.left }))),
+        rightItems: shuffle(partB.pairs.map((p) => ({ id: p.id, text: p.right }))),
+        selectedLeftId: null,
+        matchedIds: new Set(),
+        wrongFlash: null,
+        feedback: null,
+        done: false
+      }
     });
   }
-  const s = sessionStore.activity.get(lesson.id);
-  const partADone = partA.cards.every((c) => s.sorted[c.id] === c.bin);
-  const partBDone = partB.pairs.every((p) => s.matchedIds.has(p.id));
-  const allDone = Boolean(stepState.listDone) || (partADone && partBDone);
+  const sess = sessionStore.activity.get(lesson.id);
+  const sA = sess.partA;
+  const sB = sess.partB;
+
+  const rerender = () =>
+    renderKoreanActivityStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+
+  const allDone = Boolean(stepState.listDone) || (sA.done && sB.done);
+
+  const checkBothComplete = () => {
+    if (sA.done && sB.done && !stepState.listDone && typeof onCompleteStep === "function") {
+      onCompleteStep(lesson);
+      return true;
+    }
+    return false;
+  };
 
   const shell = document.createElement("div");
   shell.className = "social-step-shell is-korean";
 
-  const head = document.createElement("div");
-  head.className = "social-activity-banner";
-  const headText = document.createElement("div");
-  const headKicker = document.createElement("p");
-  headKicker.className = "social-kicker";
-  headKicker.textContent = "STEP 2 · 국어 어휘·맞춤법 분류 & 짝짓기";
-  const headTitle = document.createElement("h3");
-  headTitle.className = "social-section-title";
-  headTitle.textContent = `${lesson.number}단원 표현 익히기 활동`;
-  headText.append(headKicker, headTitle);
+  // Status banner
+  const statusCard = document.createElement("div");
+  statusCard.className = `social-activity-banner${allDone ? " is-done" : ""}`;
+  const doneParts = (sA.done ? 1 : 0) + (sB.done ? 1 : 0);
 
-  const donePill = document.createElement("span");
-  donePill.className = `social-progress-pill${allDone ? " is-done" : ""}`;
-  donePill.textContent = allDone
-    ? "✓ 2단계 완료!"
-    : `분류 ${Object.keys(s.sorted).length}/${partA.cards.length} · 짝짓기 ${s.matchedIds.size}/${partB.pairs.length}`;
-  head.append(headText, donePill);
-  shell.append(head);
+  const bannerInfo = document.createElement("div");
+  const kicker = document.createElement("span");
+  kicker.className = "social-step-kicker";
+  kicker.textContent = "STEP 2 · 국어 어휘·맞춤법 분류 & 짝짓기";
+  const bannerText = document.createElement("p");
+  bannerText.className = "social-banner-text";
+  bannerText.textContent = allDone
+    ? "✅ 활동 1과 활동 2를 모두 완료했어요!"
+    : `활동 1과 활동 2를 모두 완성하면 3단계(OX 국어 판별)가 열려요. (진행: ${doneParts} / 2)`;
+  bannerInfo.append(kicker, bannerText);
+  statusCard.append(bannerInfo);
 
-  // Part A: Sort
+  if (allDone) {
+    const nextBtn = document.createElement("button");
+    nextBtn.type = "button";
+    nextBtn.className = "social-primary-btn";
+    nextBtn.textContent = "3단계: OX 국어 판별 →";
+    nextBtn.addEventListener("click", () => onGoNextStep?.());
+    statusCard.append(nextBtn);
+  }
+  shell.append(statusCard);
+
+  // ---------------- PART A: SORT (1 active card -> tap bin) ----------------
   const cardA = document.createElement("section");
-  cardA.className = "social-notes-card";
-  const aTitle = document.createElement("h4");
-  aTitle.className = "social-part-title";
-  aTitle.textContent = partADone ? `✓ ${partA.title}` : partA.title;
-  const aSub = document.createElement("p");
-  aSub.className = "social-section-sub";
-  aSub.textContent = "카드를 먼저 고른 뒤, 알맞은 바구니를 눌러 분류해 보세요.";
-  cardA.append(aTitle, aSub);
+  cardA.className = `social-activity-card${sA.done ? " is-completed" : ""}`;
 
-  const remaining = s.shuffledCards.filter((c) => !s.sorted[c.id]);
-  if (remaining.length > 0) {
-    const pool = document.createElement("div");
-    pool.className = "social-chip-pool";
-    remaining.forEach((c) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `social-sort-card${s.selectedCardId === c.id ? " is-selected" : ""}`;
-      btn.textContent = c.text;
-      btn.addEventListener("click", () => {
-        s.selectedCardId = s.selectedCardId === c.id ? null : c.id;
-        s.sortHint = "";
-        renderKoreanActivityStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
-      });
-      pool.append(btn);
-    });
-    cardA.append(pool);
+  const headA = document.createElement("div");
+  headA.className = "social-activity-head";
+  const headAText = document.createElement("div");
+  const titleA = document.createElement("h3");
+  titleA.className = "social-section-title";
+  titleA.textContent = partA.title;
+  const subA = document.createElement("p");
+  subA.className = "social-section-sub";
+  subA.textContent = partA.instruction || "아래 카드를 알맞은 분류 바구니(칸)에 넣어 보세요.";
+  headAText.append(titleA, subA);
+
+  const pillA = document.createElement("span");
+  pillA.className = `social-progress-pill${sA.done ? " is-done" : ""}`;
+  pillA.textContent = sA.done
+    ? "✓ 완료"
+    : `${partA.cards.length - sA.queue.length} / ${partA.cards.length}`;
+  headA.append(headAText, pillA);
+  cardA.append(headA);
+
+  const currentCard = sA.queue[0] || null;
+  if (currentCard) {
+    const activeCardBox = document.createElement("div");
+    activeCardBox.className = "social-sort-active-card";
+
+    const counter = document.createElement("span");
+    counter.className = "social-sort-counter";
+    counter.textContent = `남은 카드 ${sA.queue.length} / ${partA.cards.length}`;
+
+    const prompt = document.createElement("p");
+    prompt.className = "social-sort-prompt";
+    prompt.textContent = currentCard.text;
+
+    const guide = document.createElement("p");
+    guide.className = "social-sort-guide";
+    guide.textContent = "아래 알맞은 분류 바구니(칸)를 눌러 담아 주세요!";
+
+    activeCardBox.append(counter, prompt, guide);
+    cardA.append(activeCardBox);
   }
 
-  const binsWrap = document.createElement("div");
-  binsWrap.className = `social-bins-grid cols-${partA.bins.length}`;
+  if (sA.feedback) {
+    const fb = document.createElement("p");
+    fb.className = `social-inline-feedback ${sA.feedback.ok ? "is-ok" : "is-err"}`;
+    fb.textContent = sA.feedback.text;
+    cardA.append(fb);
+  }
+
+  const binsGrid = document.createElement("div");
+  binsGrid.className = `social-sort-bins is-cols-${partA.bins.length}`;
+
   partA.bins.forEach((bin) => {
-    const binBtn = document.createElement("div");
-    binBtn.className = `social-bin-box${s.selectedCardId ? " is-targetable" : ""}`;
-    binBtn.setAttribute("role", "button");
-    binBtn.setAttribute("tabindex", "0");
+    const binBtn = document.createElement("button");
+    binBtn.type = "button";
+    binBtn.className = "social-sort-bin";
+    binBtn.dataset.binId = bin.id;
+    binBtn.disabled = !currentCard;
 
-    const binLabel = document.createElement("strong");
-    binLabel.className = "social-bin-label";
-    binLabel.textContent = bin.label;
+    const binTitle = document.createElement("span");
+    binTitle.className = "social-sort-bin-title";
+    binTitle.textContent = bin.label;
 
-    const placedWrap = document.createElement("div");
-    placedWrap.className = "social-bin-items";
-    partA.cards
-      .filter((c) => s.sorted[c.id] === bin.id)
-      .forEach((c) => {
-        const tag = document.createElement("span");
-        tag.className = "social-bin-item";
-        tag.textContent = `✓ ${c.text}`;
-        placedWrap.append(tag);
+    const placedList = document.createElement("div");
+    placedList.className = "social-sort-placed-list";
+    const items = sA.placed[bin.id] || [];
+    if (items.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "social-sort-bin-empty";
+      empty.textContent = currentCard ? "여기를 눌러 담기" : "비어 있음";
+      placedList.append(empty);
+    } else {
+      items.forEach((c) => {
+        const chip = document.createElement("span");
+        chip.className = "social-sort-placed-chip";
+        chip.textContent = `✓ ${c.text}`;
+        placedList.append(chip);
       });
+    }
 
-    const handlePlace = () => {
-      if (!s.selectedCardId) return;
-      const cardObj = partA.cards.find((c) => c.id === s.selectedCardId);
-      if (!cardObj) return;
-      if (cardObj.bin === bin.id) {
-        s.sorted[cardObj.id] = bin.id;
-        s.selectedCardId = null;
-        s.sortHint = `정답! ${cardObj.hint}`;
-        s.sortHintOk = true;
-        const nextADone = partA.cards.every((c) => s.sorted[c.id] === c.bin);
-        if (nextADone && partBDone && !stepState.listDone) {
-          onCompleteStep?.(lesson);
-          return;
+    binBtn.append(binTitle, placedList);
+    binBtn.addEventListener("click", () => {
+      if (!currentCard) return;
+      if (currentCard.bin === bin.id) {
+        if (!sA.placed[bin.id]) sA.placed[bin.id] = [];
+        sA.placed[bin.id].push(currentCard);
+        sA.queue.shift();
+        sA.feedback = { ok: true, text: `✓ 정답이에요! (${currentCard.hint})` };
+        if (sA.queue.length === 0) {
+          sA.done = true;
+          sA.feedback = { ok: true, text: "🎉 모든 카드를 정확하게 분류했어요!" };
+          if (checkBothComplete()) return;
         }
       } else {
-        s.sortHint = `다시 생각해 봐요! 힌트: ${cardObj.hint}`;
-        s.sortHintOk = false;
+        sA.feedback = { ok: false, text: `💡 다시 생각해 볼까요? 힌트: ${currentCard.hint}` };
       }
-      renderKoreanActivityStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
-    };
-
-    binBtn.addEventListener("click", handlePlace);
-    binBtn.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        handlePlace();
-      }
+      rerender();
     });
 
-    binBtn.append(binLabel, placedWrap);
-    binsWrap.append(binBtn);
+    binsGrid.append(binBtn);
   });
-  cardA.append(binsWrap);
-
-  if (s.sortHint) {
-    const hintEl = document.createElement("p");
-    hintEl.className = `social-inline-feedback${s.sortHintOk ? " is-ok" : " is-warn"}`;
-    hintEl.textContent = s.sortHint;
-    cardA.append(hintEl);
-  }
+  cardA.append(binsGrid);
   shell.append(cardA);
 
-  // Part B: Match
+  // ---------------- PART B: MATCH PAIRS ----------------
   const cardB = document.createElement("section");
-  cardB.className = "social-notes-card";
-  const bTitle = document.createElement("h4");
-  bTitle.className = "social-part-title";
-  bTitle.textContent = partBDone ? `✓ ${partB.title}` : partB.title;
-  const bSub = document.createElement("p");
-  bSub.className = "social-section-sub";
-  bSub.textContent = partB.instruction;
-  cardB.append(bTitle, bSub);
+  cardB.className = `social-activity-card${sB.done ? " is-completed" : ""}`;
+
+  const headB = document.createElement("div");
+  headB.className = "social-activity-head";
+  const headBText = document.createElement("div");
+  const titleB = document.createElement("h3");
+  titleB.className = "social-section-title";
+  titleB.textContent = partB.title;
+  const subB = document.createElement("p");
+  subB.className = "social-section-sub";
+  subB.textContent = partB.instruction;
+  headBText.append(titleB, subB);
+
+  const pillB = document.createElement("span");
+  pillB.className = `social-progress-pill${sB.done ? " is-done" : ""}`;
+  pillB.textContent = sB.done ? "✓ 완료" : `${sB.matchedIds.size} / ${partB.pairs.length}`;
+  headB.append(headBText, pillB);
+  cardB.append(headB);
+
+  if (sB.feedback) {
+    const fb = document.createElement("p");
+    fb.className = `social-inline-feedback ${sB.feedback.ok ? "is-ok" : "is-err"}`;
+    fb.textContent = sB.feedback.text;
+    cardB.append(fb);
+  }
 
   const matchGrid = document.createElement("div");
   matchGrid.className = "social-match-grid";
 
   const leftCol = document.createElement("div");
   leftCol.className = "social-match-col";
-  s.matchLeftOrder.forEach((pair) => {
-    const matched = s.matchedIds.has(pair.id);
+  sB.leftItems.forEach((item) => {
+    const matched = sB.matchedIds.has(item.id);
+    const selected = sB.selectedLeftId === item.id;
+    const isWrong = sB.wrongFlash && sB.wrongFlash.leftId === item.id;
+
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `social-match-btn${matched ? " is-matched" : ""}${s.selectedLeftId === pair.id ? " is-selected" : ""}`;
+    btn.className = "social-match-btn is-left";
+    btn.dataset.matchLeftId = item.id;
+    if (matched) btn.classList.add("is-matched");
+    if (selected) btn.classList.add("is-selected");
+    if (isWrong) btn.classList.add("is-wrong");
     btn.disabled = matched;
-    btn.textContent = matched ? `✓ ${pair.left}` : pair.left;
+    btn.textContent = matched ? `✓ ${item.text}` : item.text;
     btn.addEventListener("click", () => {
-      s.selectedLeftId = s.selectedLeftId === pair.id ? null : pair.id;
-      s.matchHint = "";
-      renderKoreanActivityStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+      if (matched) return;
+      sB.selectedLeftId = item.id;
+      sB.wrongFlash = null;
+      sB.feedback = null;
+      rerender();
     });
     leftCol.append(btn);
   });
 
   const rightCol = document.createElement("div");
   rightCol.className = "social-match-col";
-  s.matchRightOrder.forEach((pair) => {
-    const matched = s.matchedIds.has(pair.id);
+  sB.rightItems.forEach((item) => {
+    const matched = sB.matchedIds.has(item.id);
+    const isWrong = sB.wrongFlash && sB.wrongFlash.rightId === item.id;
+
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `social-match-btn is-right${matched ? " is-matched" : ""}`;
+    btn.className = "social-match-btn is-right";
+    btn.dataset.matchRightId = item.id;
+    if (matched) btn.classList.add("is-matched");
+    if (isWrong) btn.classList.add("is-wrong");
     btn.disabled = matched;
-    btn.textContent = matched ? `✓ ${pair.right}` : pair.right;
+    btn.textContent = matched ? `✓ ${item.text}` : item.text;
     btn.addEventListener("click", () => {
-      if (!s.selectedLeftId) {
-        s.matchHint = "먼저 왼쪽 낱말을 눌러 주세요!";
-        s.matchHintOk = false;
-        renderKoreanActivityStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+      if (matched) return;
+      if (!sB.selectedLeftId) {
+        sB.feedback = { ok: false, text: "먼저 왼쪽에서 표현을 하나 눌러 선택해 주세요!" };
+        rerender();
         return;
       }
-      if (s.selectedLeftId === pair.id) {
-        s.matchedIds.add(pair.id);
-        s.selectedLeftId = null;
-        s.matchHint = `짝꿍 성공! ${pair.left} ↔ ${pair.right}`;
-        s.matchHintOk = true;
-        const nextBDone = partB.pairs.every((p) => s.matchedIds.has(p.id));
-        if (partADone && nextBDone && !stepState.listDone) {
-          onCompleteStep?.(lesson);
-          return;
+      if (sB.selectedLeftId === item.id) {
+        sB.matchedIds.add(item.id);
+        sB.selectedLeftId = null;
+        sB.wrongFlash = null;
+        if (sB.matchedIds.size >= partB.pairs.length) {
+          sB.done = true;
+          sB.feedback = { ok: true, text: "🎉 모든 짝을 완벽하게 맞혔어요!" };
+          if (checkBothComplete()) return;
+        } else {
+          sB.feedback = { ok: true, text: "✓ 짝이 딱 맞아요!" };
         }
       } else {
-        s.matchHint = "서로 다른 짝이에요. 뜻을 다시 비교해 보세요!";
-        s.matchHintOk = false;
+        sB.wrongFlash = { leftId: sB.selectedLeftId, rightId: item.id };
+        sB.feedback = { ok: false, text: "💡 짝이 맞지 않아요. 다시 한 번 연결해 보세요!" };
       }
-      renderKoreanActivityStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+      rerender();
     });
     rightCol.append(btn);
   });
 
   matchGrid.append(leftCol, rightCol);
   cardB.append(matchGrid);
-
-  if (s.matchHint) {
-    const mh = document.createElement("p");
-    mh.className = `social-inline-feedback${s.matchHintOk ? " is-ok" : " is-warn"}`;
-    mh.textContent = s.matchHint;
-    cardB.append(mh);
-  }
   shell.append(cardB);
 
   const footer = document.createElement("div");
   footer.className = "social-step-footer";
-  const resetActBtn = document.createElement("button");
-  resetActBtn.type = "button";
-  resetActBtn.className = "secondary-btn";
-  resetActBtn.textContent = "활동 다시 풀기";
-  resetActBtn.addEventListener("click", () => {
+
+  const resetBtn = document.createElement("button");
+  resetBtn.type = "button";
+  resetBtn.className = "secondary-btn";
+  resetBtn.textContent = "활동 다시 풀기";
+  resetBtn.addEventListener("click", () => {
     sessionStore.activity.delete(lesson.id);
-    renderKoreanActivityStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+    rerender();
   });
 
-  const nextBtn = document.createElement("button");
-  nextBtn.type = "button";
-  nextBtn.className = "primary-btn";
-  nextBtn.disabled = !allDone;
-  nextBtn.textContent = allDone ? "다음 단계(맞춤법·어휘 OX) →" : "분류·짝짓기를 모두 완료해 주세요";
-  nextBtn.addEventListener("click", () => onGoNextStep?.());
-  footer.append(resetActBtn, nextBtn);
-  shell.append(footer);
+  const bottomNext = document.createElement("button");
+  bottomNext.type = "button";
+  bottomNext.className = "social-primary-btn";
+  bottomNext.disabled = !allDone;
+  bottomNext.textContent = allDone ? "다음 단계(OX 국어 판별) →" : "분류·짝짓기를 모두 완료해 주세요";
+  bottomNext.addEventListener("click", () => {
+    if (allDone) onGoNextStep?.();
+  });
 
+  footer.append(resetBtn, bottomNext);
+  shell.append(footer);
   container.append(shell);
 }
 
 // ============================================================================
-// STEP 3: 맞춤법 · 어휘 OX 깨기
+// STEP 3: 맞춤법 · 어휘 OX 판별
 // ============================================================================
+function createKoreanOxSession(pack, questionList = null) {
+  return {
+    questions: questionList || shuffle(pack.oxQuestions),
+    index: 0,
+    picked: null,
+    score: 0,
+    missed: [],
+    isRetryRound: Boolean(questionList),
+    finished: false
+  };
+}
+
 export function renderKoreanOxStep({
   container,
   lesson,
@@ -567,117 +694,162 @@ export function renderKoreanOxStep({
   if (!pack || !Array.isArray(pack.oxQuestions) || pack.oxQuestions.length === 0) return;
 
   if (!sessionStore.ox.has(lesson.id)) {
-    sessionStore.ox.set(lesson.id, {
-      questions: pack.oxQuestions,
-      index: 0,
-      score: 0,
-      picked: null,
-      finished: false
-    });
+    sessionStore.ox.set(lesson.id, createKoreanOxSession(pack));
   }
-  const s = sessionStore.ox.get(lesson.id);
-  const total = s.questions.length;
+  const ox = sessionStore.ox.get(lesson.id);
+  const total = ox.questions.length;
+
+  const rerender = () =>
+    renderKoreanOxStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
 
   const shell = document.createElement("div");
   shell.className = "social-step-shell is-korean";
-
   const card = document.createElement("div");
-  card.className = "social-notes-card social-quiz-card";
+  card.className = "social-ox-card";
 
-  if (s.finished) {
+  if (ox.finished) {
+    const passed = ox.missed.length === 0 || (!ox.isRetryRound && ox.score >= total - 1);
+
     const res = document.createElement("div");
     res.className = "quiz-result";
+
     const h3 = document.createElement("h3");
-    h3.textContent = `맞춤법·어휘 OX 완료! ${s.score} / ${total}`;
-    const p = document.createElement("p");
-    p.textContent =
-      "헷갈리기 쉬운 표현을 OX로 확실히 점검했어요. 이제 미니 문해력 독해로 넘어가 볼까요?";
+    h3.textContent =
+      ox.missed.length === 0
+        ? `🎉 맞춤법·어휘 OX 완료! (${ox.score} / ${total})`
+        : passed
+        ? `👍 잘했어요! (${ox.score} / ${total}) — 3단계 완료!`
+        : `조금만 더! (${ox.score} / ${total}) — 틀린 문제를 다시 확인해 볼까요?`;
+
+    const desc = document.createElement("p");
+    desc.textContent =
+      ox.missed.length === 0
+        ? "헷갈리기 쉬운 국어 표현을 모두 정확히 판별했어요! 이제 4단계 지문 독해 퀴즈가 열렸어요."
+        : passed
+        ? "4단계 지문 독해 퀴즈가 열렸어요. 틀린 문제도 한 번 더 복습하면 완벽해요!"
+        : `틀린 ${ox.missed.length}문제만 다시 맞히면 바로 3단계가 완료돼요!`;
+
     const actions = document.createElement("div");
     actions.className = "social-result-actions";
 
-    const retry = document.createElement("button");
-    retry.type = "button";
-    retry.className = "secondary-btn";
-    retry.textContent = "OX 다시 풀기";
-    retry.addEventListener("click", () => {
-      sessionStore.ox.delete(lesson.id);
-      renderKoreanOxStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+    if (ox.missed.length > 0) {
+      const retryMissed = document.createElement("button");
+      retryMissed.type = "button";
+      retryMissed.className = "social-primary-btn";
+      retryMissed.textContent = `틀린 ${ox.missed.length}문제만 다시 풀기`;
+      retryMissed.addEventListener("click", () => {
+        sessionStore.ox.set(lesson.id, createKoreanOxSession(pack, [...ox.missed]));
+        rerender();
+      });
+      actions.append(retryMissed);
+    }
+
+    if (passed || stepState.sentencesDone) {
+      const next = document.createElement("button");
+      next.type = "button";
+      next.className = ox.missed.length === 0 ? "social-primary-btn" : "secondary-btn";
+      next.textContent = "다음 단계(지문 독해 퀴즈) →";
+      next.addEventListener("click", () => onGoNextStep?.());
+      actions.append(next);
+    }
+
+    const restart = document.createElement("button");
+    restart.type = "button";
+    restart.className = "secondary-btn";
+    restart.textContent = "6문제 전체 다시 풀기";
+    restart.addEventListener("click", () => {
+      sessionStore.ox.set(lesson.id, createKoreanOxSession(pack));
+      rerender();
     });
+    actions.append(restart);
 
-    const next = document.createElement("button");
-    next.type = "button";
-    next.className = "primary-btn";
-    next.textContent = "다음 단계(미니 문해력 독해) →";
-    next.addEventListener("click", () => onGoNextStep?.());
-
-    actions.append(retry, next);
-    res.append(h3, p, actions);
+    res.append(h3, desc, actions);
     card.append(res);
     shell.append(card);
     container.append(shell);
     return;
   }
 
-  const q = s.questions[s.index];
-  const answered = s.picked !== null;
-  const correct = answered && s.picked === q.answer;
+  const q = ox.questions[ox.index];
+  const answered = ox.picked !== null;
+  const isCorrect = answered && ox.picked === q.answer;
 
-  const header = document.createElement("div");
-  header.className = "quiz-header";
+  const head = document.createElement("div");
+  head.className = "quiz-header";
   const prog = document.createElement("span");
   prog.className = "quiz-progress-text";
-  prog.textContent = `OX ${s.index + 1} / ${total}`;
-  const pill = document.createElement("span");
-  pill.className = "quiz-score-pill";
-  pill.textContent = `맞힌 수: ${s.score}`;
-  header.append(prog, pill);
+  prog.textContent = `${ox.isRetryRound ? "오답 재도전 " : "OX 문제 "}${ox.index + 1} / ${total}`;
+  const scorePill = document.createElement("span");
+  scorePill.className = "quiz-score-pill";
+  scorePill.textContent = `맞힌 수: ${ox.score}`;
+  head.append(prog, scorePill);
 
-  const kicker = document.createElement("p");
-  kicker.className = "social-kicker";
-  kicker.textContent = "STEP 3 · 문장이 바르면 O, 틀리면 X를 눌러 보세요";
-
+  const promptBox = document.createElement("div");
+  promptBox.className = "social-ox-prompt";
+  const kicker = document.createElement("span");
+  kicker.className = "social-step-kicker";
+  kicker.textContent = "STEP 3 · OX 국어 판별";
   const stmt = document.createElement("p");
   stmt.className = "social-ox-statement";
   stmt.textContent = q.statement;
+  promptBox.append(kicker, stmt);
 
-  const btnRow = document.createElement("div");
-  btnRow.className = "social-ox-btn-row";
+  const choices = document.createElement("div");
+  choices.className = "social-ox-choices";
 
   [
-    { id: "O", symbol: "O", label: "맞아요" },
-    { id: "X", symbol: "X", label: "틀려요" }
+    { val: "O", icon: "⭕", sub: "맞는 설명이에요" },
+    { val: "X", icon: "❌", sub: "틀린(함정) 설명이에요" }
   ].forEach((choice) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = `social-ox-btn is-${choice.id.toLowerCase()}`;
-    b.disabled = answered;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `social-ox-btn is-${choice.val.toLowerCase()}`;
+    btn.dataset.oxValue = choice.val;
+    btn.disabled = answered;
+
     if (answered) {
-      if (choice.id === q.answer) b.classList.add("is-correct");
-      else if (choice.id === s.picked) b.classList.add("is-wrong");
+      if (choice.val === q.answer) btn.classList.add("is-correct");
+      else if (choice.val === ox.picked) btn.classList.add("is-wrong");
     }
+
     const sym = document.createElement("span");
     sym.className = "social-ox-symbol";
-    sym.textContent = choice.symbol;
-    const lbl = document.createElement("span");
-    lbl.textContent = choice.label;
-    b.append(sym, lbl);
-    b.addEventListener("click", () => {
-      if (answered) return;
-      s.picked = choice.id;
-      if (choice.id === q.answer) s.score += 1;
-      renderKoreanOxStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+    sym.textContent = choice.icon;
+    const label = document.createElement("span");
+    label.className = "social-ox-label";
+    label.textContent = choice.sub;
+    btn.append(sym, label);
+
+    btn.addEventListener("click", () => {
+      if (ox.picked !== null) return;
+      ox.picked = choice.val;
+      if (choice.val === q.answer) {
+        ox.score += 1;
+      } else {
+        ox.missed.push(q);
+      }
+      const isLast = ox.index + 1 >= total;
+      if (isLast) {
+        const passedNow = ox.missed.length === 0 || (!ox.isRetryRound && ox.score >= total - 1);
+        if (passedNow && !stepState.sentencesDone && typeof onCompleteStep === "function") {
+          onCompleteStep(lesson, ox.score, total);
+        }
+      }
+      rerender();
     });
-    btnRow.append(b);
+
+    choices.append(btn);
   });
 
-  card.append(header, kicker, stmt, btnRow);
+  card.append(head, promptBox, choices);
 
   if (answered) {
     const fb = document.createElement("div");
-    fb.className = `quiz-feedback ${correct ? "is-correct" : "is-wrong"}`;
+    fb.className = `quiz-feedback ${isCorrect ? "is-correct" : "is-wrong"}`;
+
     const wrap = document.createElement("div");
     const msg = document.createElement("span");
-    msg.textContent = correct
+    msg.textContent = isCorrect
       ? `정답이에요! (${q.answer})`
       : `아쉬워요! 정답은 "${q.answer}"예요.`;
     const exp = document.createElement("p");
@@ -688,21 +860,17 @@ export function renderKoreanOxStep({
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
     nextBtn.className = "quiz-next-btn";
-    nextBtn.textContent = s.index < total - 1 ? "다음 OX" : "완료하기";
+    nextBtn.textContent = ox.index < total - 1 ? "다음 OX" : "완료하기";
     nextBtn.addEventListener("click", () => {
-      if (s.index < total - 1) {
-        s.index += 1;
-        s.picked = null;
-        renderKoreanOxStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
+      if (ox.index < total - 1) {
+        ox.index += 1;
+        ox.picked = null;
       } else {
-        s.finished = true;
-        if (!stepState.sentencesDone && typeof onCompleteStep === "function") {
-          onCompleteStep(lesson, s.score, total);
-        } else {
-          renderKoreanOxStep({ container, lesson, stepState, onCompleteStep, onGoNextStep });
-        }
+        ox.finished = true;
       }
+      rerender();
     });
+
     fb.append(wrap, nextBtn);
     card.append(fb);
   }
@@ -756,16 +924,19 @@ export function renderKoreanReadingStep({
   const shell = document.createElement("div");
   shell.className = "social-step-shell is-korean";
   const card = document.createElement("div");
-  card.className = "social-notes-card social-quiz-card";
+  card.className = "social-ox-card";
 
   if (s.finished) {
     const res = document.createElement("div");
     res.className = "quiz-result";
+
     const h3 = document.createElement("h3");
-    h3.textContent = `미니 문해력 독해 완료! ${s.score} / ${total}`;
+    h3.textContent = `미니 문해력 독해 완료! (${s.score} / ${total})`;
+
     const p = document.createElement("p");
     p.textContent =
       "4단계 학습을 모두 마쳤어요! 이제 숙제 확인 10문제를 풀고 +5별과 다음 단원을 열어 보세요.";
+
     const actions = document.createElement("div");
     actions.className = "social-result-actions";
 
@@ -780,7 +951,7 @@ export function renderKoreanReadingStep({
 
     const next = document.createElement("button");
     next.type = "button";
-    next.className = "primary-btn";
+    next.className = "social-primary-btn";
     next.textContent = "숙제 확인으로 이동 →";
     next.addEventListener("click", () => onGoNextStep?.());
 
@@ -805,6 +976,10 @@ export function renderKoreanReadingStep({
   pill.className = "quiz-score-pill";
   pill.textContent = `맞힌 수: ${s.score}`;
   header.append(prog, pill);
+
+  const kicker = document.createElement("span");
+  kicker.className = "social-step-kicker";
+  kicker.textContent = "STEP 4 · 지문 독해 퀴즈";
 
   const sourceWrap = document.createElement("div");
   sourceWrap.className = "social-source-box";
@@ -843,7 +1018,7 @@ export function renderKoreanReadingStep({
     optsWrap.append(b);
   });
 
-  card.append(header, sourceWrap, qTitle, optsWrap);
+  card.append(header, kicker, sourceWrap, qTitle, optsWrap);
 
   if (!answered) {
     const confirmRow = document.createElement("div");
