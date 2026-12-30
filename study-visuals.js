@@ -126,7 +126,33 @@ const HANJA_CHAR_PICTO_MAP = {
   // Life & Economy
   生: "sprout", 命: "heart", 物: "animal", 動: "power", 力: "power",
   保: "shield", 經: "coin", 濟: "coin", 價: "coin", 值: "coin",
-  時: "clock", 年: "clock"
+  時: "clock", 年: "clock",
+  // Level 2 Nature, Sky, Water, Animals
+  節: "clock", 宇: "star", 宙: "clock", 星: "star", 雲: "cloud", 空: "cloud",
+  海: "river", 洋: "river", 江: "river", 河: "river",
+  天: "sun", 雨: "water", 雪: "snowflake",
+  花: "flower", 草: "sprout", 林: "tree", 森: "tree", 果: "flower",
+  牛: "animal", 馬: "animal", 犬: "animal", 鳥: "wing", 魚: "water",
+  // Level 2 Directions, Numbers, Colors, Time
+  東: "arrowRight", 西: "arrowLeft", 南: "arrowDown", 北: "arrowUp", 前: "arrowUp",
+  百: "num:10", 千: "num:10", 萬: "num:10", 億: "num:10", 半: "center",
+  朝: "sun", 夕: "moon", 午: "sun", 夜: "moon", 今: "clock",
+  赤: "palette", 黃: "palette", 黑: "palette", 方: "map", 圓: "center",
+  過: "clock", 去: "arrowLeft", 現: "eye", 在: "center", 來: "arrowRight",
+  // Level 2 Virtues, Arts, Health, Emotion, Body
+  誠: "heart", 實: "sprout", 正: "scale", 勤: "power", 勉: "power",
+  詩: "scroll", 歌: "speech", 音: "speech", 畫: "palette", 美: "flower",
+  健: "shield", 身: "person", 體: "person", 病: "shield",
+  愛: "heart", 樂: "star", 笑: "sun", 怒: "fire",
+  足: "power", 面: "person", 頭: "bulb", 立: "person", 走: "power",
+  // Level 2 Places, World, Tech, Safety, Challenge, Study, Transport
+  都: "castle", 市: "coin", 農: "sprout", 村: "school", 家: "family",
+  門: "school", 祖: "family", 孫: "family", 友: "handshake",
+  世: "map", 界: "map", 交: "handshake", 外: "road",
+  發: "bulb", 明: "sun", 機: "power", 工: "power", 造: "bulb",
+  安: "shield", 全: "shield", 規: "scale", 守: "shield", 防: "shield",
+  挑: "power", 戰: "power", 成: "crown", 功: "crown", 勝: "crown",
+  寫: "scroll", 算: "bulb", 車: "road", 船: "river"
 };
 
 function buildNumberPictogram(n) {
@@ -217,7 +243,17 @@ const ECO_TEMPLATE_MAP = {
   "eco5-l1-8": "town", "eco3-l1-11": "town", "eco3-l1-12": "town",
   "eco5-l1-9": "shop", "eco3-l1-6": "shop", "eco3-l1-7": "shop",
   "eco5-l1-11": "globe", "eco3-l1-1": "globe",
-  "eco5-l1-12": "shield", "eco3-l1-9": "shield"
+  "eco5-l1-12": "shield", "eco3-l1-9": "shield",
+  // Level 2 Yuha (5th grade)
+  "eco5-l2-1": "chart", "eco5-l2-2": "chart", "eco5-l2-3": "balloon",
+  "eco5-l2-4": "scale", "eco5-l2-5": "globe", "eco5-l2-6": "town",
+  "eco5-l2-7": "scale", "eco5-l2-8": "shield", "eco5-l2-9": "payment",
+  "eco5-l2-10": "shield", "eco5-l2-11": "globe", "eco5-l2-12": "budget",
+  // Level 2 Chana (3rd grade)
+  "eco3-l2-1": "shop", "eco3-l2-2": "budget", "eco3-l2-3": "budget",
+  "eco3-l2-4": "payment", "eco3-l2-5": "payment", "eco3-l2-6": "scale",
+  "eco3-l2-7": "seesaw", "eco3-l2-8": "shop", "eco3-l2-9": "shield",
+  "eco3-l2-10": "town", "eco3-l2-11": "globe", "eco3-l2-12": "budget"
 };
 
 function buildEcoSceneIllustration(kind) {

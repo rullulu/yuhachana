@@ -1,11 +1,14 @@
 // 초등학교 5학년 과학 1·2학기 12개 단원 전용 원리 도식 SVG
 
-import { renderChanaScienceDiagramSvg } from "./chana-science-data.js?v=33";
+import { renderChanaScienceDiagramSvg } from "./chana-science-data.js?v=72";
+import { renderScienceExtraDiagramSvg } from "./science-lv2-extra.js?v=72";
 
 export function renderScienceDiagramSvg(lessonId) {
   if (typeof lessonId === "string" && lessonId.startsWith("csci")) {
     return renderChanaScienceDiagramSvg(lessonId);
   }
+  const extraSvg = renderScienceExtraDiagramSvg(lessonId);
+  if (extraSvg) return extraSvg;
   switch (lessonId) {
     case "sci1-lesson-1":
       return `

@@ -1,4 +1,4 @@
-import { getCodingStudyPack } from "./coding-study-data.js?v=70";
+import { getCodingStudyPack } from "./coding-study-data.js?v=72";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 import {
   celebrateBurst,
@@ -9,7 +9,7 @@ import {
 import {
   getNoteIconSvg,
   renderCodingIllustratedDiagramSvg
-} from "./study-visuals.js?v=70";
+} from "./study-visuals.js?v=72";
 
 function shuffle(arr) {
   const copy = [...arr];

@@ -1,11 +1,14 @@
 // 초등학교 5학년 사회 1·2학기 12개 단원 전용 교육 도식 SVG
 
-import { renderChanaSocialDiagramSvg } from "./chana-social-data.js?v=33";
+import { renderChanaSocialDiagramSvg } from "./chana-social-data.js?v=72";
+import { renderSocialExtraDiagramSvg } from "./social-lv2-extra.js?v=72";
 
 export function renderSocialDiagramSvg(lessonId) {
   if (typeof lessonId === "string" && lessonId.startsWith("csoc")) {
     return renderChanaSocialDiagramSvg(lessonId);
   }
+  const extraSvg = renderSocialExtraDiagramSvg(lessonId);
+  if (extraSvg) return extraSvg;
   switch (lessonId) {
     case "soc1-lesson-1":
       return `

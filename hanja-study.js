@@ -1,4 +1,4 @@
-import { getHanjaStudyPack } from "./hanja-study-data.js?v=65";
+import { getHanjaStudyPack } from "./hanja-study-data.js?v=72";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 import {
   celebrateBurst,
@@ -9,7 +9,7 @@ import {
 import {
   getHanjaCharPictogramSvg,
   renderHanjaIllustratedDiagramSvg
-} from "./study-visuals.js?v=69";
+} from "./study-visuals.js?v=72";
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -128,7 +128,7 @@ function ensureHanziWriter() {
 
 function loadStrokeMap() {
   if (strokeMapPromise) return strokeMapPromise;
-  strokeMapPromise = fetch("./assets/hanja-strokes.json?v=65")
+  strokeMapPromise = fetch("./assets/hanja-strokes.json?v=72")
     .then((res) => {
       if (!res.ok) throw new Error(`Stroke JSON HTTP ${res.status}`);
       return res.json();

@@ -1,69 +1,69 @@
 import { COURSES, LESSONS } from "./data.js?v=40";
 import { CHANA_COURSES } from "./chana-data.js?v=40";
-import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=33";
-import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=33";
-import { YUHA_KOREAN_COURSES } from "./yuha-korean-data.js?v=60";
-import { YUHA_HANJA_COURSES } from "./yuha-hanja-data.js?v=65";
-import { YUHA_ECONOMY_COURSES } from "./yuha-economy-data.js?v=68";
-import { YUHA_CODING_COURSES } from "./yuha-coding-data.js?v=70";
-import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=33";
-import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=33";
-import { CHANA_KOREAN_COURSES } from "./chana-korean-data.js?v=60";
-import { CHANA_HANJA_COURSES } from "./chana-hanja-data.js?v=65";
-import { CHANA_ECONOMY_COURSES } from "./chana-economy-data.js?v=68";
-import { CHANA_CODING_COURSES } from "./chana-coding-data.js?v=70";
+import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=72";
+import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=72";
+import { YUHA_KOREAN_COURSES } from "./yuha-korean-data.js?v=72";
+import { YUHA_HANJA_COURSES } from "./yuha-hanja-data.js?v=72";
+import { YUHA_ECONOMY_COURSES } from "./yuha-economy-data.js?v=72";
+import { YUHA_CODING_COURSES } from "./yuha-coding-data.js?v=72";
+import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=72";
+import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=72";
+import { CHANA_KOREAN_COURSES } from "./chana-korean-data.js?v=72";
+import { CHANA_HANJA_COURSES } from "./chana-hanja-data.js?v=72";
+import { CHANA_ECONOMY_COURSES } from "./chana-economy-data.js?v=72";
+import { CHANA_CODING_COURSES } from "./chana-coding-data.js?v=72";
 import { getGrammarPack } from "./grammar-data.js?v=40";
 import { renderSceneSvg } from "./visuals.js?v=33";
 import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=33";
 import { getExpressionPatternHint } from "./expression-hints.js?v=33";
-import { getSocialStudyPack } from "./social-study-data.js?v=33";
+import { getSocialStudyPack } from "./social-study-data.js?v=72";
 import {
   renderSocialNotesStep,
   renderSocialActivityStep,
   renderSocialOxStep,
   renderSocialSourceStep,
   resetSocialSessionForLesson
-} from "./social-study.js?v=38";
-import { getScienceStudyPack } from "./science-study-data.js?v=33";
+} from "./social-study.js?v=72";
+import { getScienceStudyPack } from "./science-study-data.js?v=72";
 import {
   renderScienceNotesStep,
   renderScienceLabStep,
   renderScienceSortOxStep,
   renderScienceInquiryStep,
   resetScienceSessionForLesson
-} from "./science-study.js?v=38";
-import { getKoreanStudyPack } from "./korean-study-data.js?v=60";
+} from "./science-study.js?v=72";
+import { getKoreanStudyPack } from "./korean-study-data.js?v=72";
 import {
   renderKoreanNotesStep,
   renderKoreanActivityStep,
   renderKoreanOxStep,
   renderKoreanReadingStep,
   resetKoreanSessionForLesson
-} from "./korean-study.js?v=69";
-import { getHanjaStudyPack } from "./hanja-study-data.js?v=65";
+} from "./korean-study.js?v=72";
+import { getHanjaStudyPack } from "./hanja-study-data.js?v=72";
 import {
   renderHanjaNotesStep,
   renderHanjaTraceStep,
   renderHanjaOxStep,
   renderHanjaContextStep,
   resetHanjaSessionForLesson
-} from "./hanja-study.js?v=69";
-import { getEconomyStudyPack } from "./economy-study-data.js?v=68";
+} from "./hanja-study.js?v=72";
+import { getEconomyStudyPack } from "./economy-study-data.js?v=72";
 import {
   renderEconomyNotesStep,
   renderEconomySimStep,
   renderEconomyOxStep,
   renderEconomyCaseStep,
   resetEconomySessionForLesson
-} from "./economy-study.js?v=69";
-import { getCodingStudyPack } from "./coding-study-data.js?v=70";
+} from "./economy-study.js?v=72";
+import { getCodingStudyPack } from "./coding-study-data.js?v=72";
 import {
   renderCodingNotesStep,
   renderCodingLabStep,
   renderCodingOxStep,
   renderCodingLogicStep,
   resetCodingSessionForLesson
-} from "./coding-study.js?v=70";
+} from "./coding-study.js?v=72";
 import {
   celebrateBurst,
   showFloatingPraise,
@@ -134,7 +134,7 @@ const STUDENTS = {
     subjectKind: "social",
     subjectName: "사회",
     appTitle: "유하 5학년 사회 숙제",
-    courseCaption: "초등 5학년 사회 · 1학기(국토·인권·법) & 2학기(한국사)",
+    courseCaption: "초등 5학년 사회 · 1학기(6레슨) & 2학기(12레슨 · 중간/기말고사)",
     level2Label: "5학년 2학기",
     storageKey: "yuhachana_soc5_v1",
     firebaseNamespace: "eng5_s1/subjects/social",
@@ -149,7 +149,7 @@ const STUDENTS = {
     subjectKind: "science",
     subjectName: "과학",
     appTitle: "유하 5학년 과학 숙제",
-    courseCaption: "초등 5학년 과학 · 1학기(열·태양계·용해) & 2학기(생태계·날씨·산과 염기)",
+    courseCaption: "초등 5학년 과학 · 1학기(6레슨) & 2학기(12레슨 · 중간/기말고사)",
     level2Label: "5학년 2학기",
     storageKey: "yuhachana_sci5_v1",
     firebaseNamespace: "eng5_s1/subjects/science",
@@ -164,7 +164,7 @@ const STUDENTS = {
     subjectKind: "korean",
     subjectName: "국어",
     appTitle: "유하 5학년 국어 숙제",
-    courseCaption: "초등 5학년 국어 · Level 1 (12레슨) · 독해·문법·글쓰기·매체",
+    courseCaption: "초등 5학년 국어 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "yuhachana_kor5_v1",
     firebaseNamespace: "eng5_s1/subjects/korean",
@@ -179,7 +179,7 @@ const STUDENTS = {
     subjectKind: "hanja",
     subjectName: "한자",
     appTitle: "유하 5학년 한자 숙제",
-    courseCaption: "초등 5학년 한자 · Level 1 (12레슨) · 훈음·획순 따라쓰기·한자어",
+    courseCaption: "초등 5학년 한자 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "yuhachana_han5_v1",
     firebaseNamespace: "eng5_s1/subjects/hanja",
@@ -194,7 +194,7 @@ const STUDENTS = {
     subjectKind: "economy",
     subjectName: "경제금융",
     appTitle: "유하 5학년 경제금융 숙제",
-    courseCaption: "초등 5학년 경제금융 · Level 1 (12레슨) · 시장·예산·이자·투자·환율",
+    courseCaption: "초등 5학년 경제금융 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "yuhachana_eco5_v1",
     firebaseNamespace: "eng5_s1/subjects/economy",
@@ -209,7 +209,7 @@ const STUDENTS = {
     subjectKind: "coding",
     subjectName: "논리코딩",
     appTitle: "유하 5학년 논리코딩 숙제",
-    courseCaption: "초등 5학년 논리코딩 · Level 1 (12레슨) · 알고리즘·조건·반복·변수·이진수·AI",
+    courseCaption: "초등 5학년 논리코딩 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "yuhachana_cod5_v1",
     firebaseNamespace: "eng5_s1/subjects/coding",
@@ -239,7 +239,7 @@ const STUDENTS = {
     subjectKind: "social",
     subjectName: "사회",
     appTitle: "찬하 3학년 사회 숙제",
-    courseCaption: "초등 3학년 사회 · 1학기(고장·교통·통신) & 2학기(생활·교류·세시풍속)",
+    courseCaption: "초등 3학년 사회 · 1학기(6레슨) & 2학기(12레슨 · 중간/기말고사)",
     level2Label: "3학년 2학기",
     storageKey: "chana_soc3_v1",
     firebaseNamespace: "chana_eng3_s1/subjects/social",
@@ -254,7 +254,7 @@ const STUDENTS = {
     subjectKind: "science",
     subjectName: "과학",
     appTitle: "찬하 3학년 과학 숙제",
-    courseCaption: "초등 3학년 과학 · 1학기(물질·한살이·자석·지구와 달) & 2학기(서식지·지표·상태·소리)",
+    courseCaption: "초등 3학년 과학 · 1학기(6레슨) & 2학기(12레슨 · 중간/기말고사)",
     level2Label: "3학년 2학기",
     storageKey: "chana_sci3_v1",
     firebaseNamespace: "chana_eng3_s1/subjects/science",
@@ -269,7 +269,7 @@ const STUDENTS = {
     subjectKind: "korean",
     subjectName: "국어",
     appTitle: "찬하 3학년 국어 숙제",
-    courseCaption: "초등 3학년 국어 · Level 1 (12레슨) · 읽기·문법·일기·발표",
+    courseCaption: "초등 3학년 국어 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "chana_kor3_v1",
     firebaseNamespace: "chana_eng3_s1/subjects/korean",
@@ -284,7 +284,7 @@ const STUDENTS = {
     subjectKind: "hanja",
     subjectName: "한자",
     appTitle: "찬하 3학년 한자 숙제",
-    courseCaption: "초등 3학년 한자 · Level 1 (12레슨) · 기초 훈음·획순 따라쓰기·한자어",
+    courseCaption: "초등 3학년 한자 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "chana_han3_v1",
     firebaseNamespace: "chana_eng3_s1/subjects/hanja",
@@ -299,7 +299,7 @@ const STUDENTS = {
     subjectKind: "economy",
     subjectName: "경제금융",
     appTitle: "찬하 3학년 경제금융 숙제",
-    courseCaption: "초등 3학년 경제금융 · Level 1 (12레슨) · 돈·용돈기입장·저축·시장·나눔",
+    courseCaption: "초등 3학년 경제금융 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "chana_eco3_v1",
     firebaseNamespace: "chana_eng3_s1/subjects/economy",
@@ -314,7 +314,7 @@ const STUDENTS = {
     subjectKind: "coding",
     subjectName: "논리코딩",
     appTitle: "찬하 3학년 논리코딩 숙제",
-    courseCaption: "초등 3학년 논리코딩 · Level 1 (12레슨) · 순서·패턴·조건·반복·디버깅·AI 안전",
+    courseCaption: "초등 3학년 논리코딩 · Level 1 & Level 2 (각 12레슨 · 중간/기말고사)",
     level2Label: "Level 2",
     storageKey: "chana_cod3_v1",
     firebaseNamespace: "chana_eng3_s1/subjects/coding",

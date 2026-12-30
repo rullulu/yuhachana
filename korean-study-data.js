@@ -1,4 +1,6 @@
-// 초등학교 5학년(kor5-l1-1~12) & 3학년(kor3-l1-1~12) 국어 전용 학습 팩
+import { KOREAN_LV2_STUDY_PACKS } from "./korean-lv2-data.js?v=72";
+
+// 초등학교 5학년(kor5-l1/l2) & 3학년(kor3-l1/l2) 국어 전용 학습 팩
 // 1단계: 핵심 도식 + 어휘·문법 노트 ([[핵심어]] 빈칸 가리기)
 // 2단계: 분류 & 짝짓기 활동 (6카드 분류 + 4쌍 짝짓기)
 // 3단계: 맞춤법·어휘 OX 깨기 (단원당 6문제)
@@ -2194,7 +2196,8 @@ export const KOREAN_STUDY_PACKS = {
         explain: "한 지역에 사는 사람의 수는 ‘인구’예요."
       }
     ]
-  }
+  },
+  ...KOREAN_LV2_STUDY_PACKS
 };
 
 export function getKoreanStudyPack(lessonId) {

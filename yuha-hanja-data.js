@@ -1,4 +1,6 @@
-// 초등학교 5학년 한자 Level 1 (12레슨 × 10항목 = 120항목)
+import { YUHA_HANJA_LV2_COURSE } from "./hanja-lv2-data.js?v=72";
+
+// 초등학교 5학년 한자 Level 1 & Level 2 (각 12레슨 × 10항목 = 레벨당 120항목)
 // - 각 단원 expression 5개: 핵심 한자 5자 (한자 + 훈음)
 // - 각 단원 word 5개: 한글 전용 핵심 한자어 (초성 주관식 호환 · 띄어쓰기 없음)
 
@@ -238,5 +240,6 @@ export const YUHA_HANJA_COURSES = [
         ]
       }
     ]
-  }
+  },
+  YUHA_HANJA_LV2_COURSE
 ];

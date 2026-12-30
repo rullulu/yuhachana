@@ -1,4 +1,6 @@
-// 초등학교 5학년 경제금융 Level 1 (12레슨 × 10항목 = 120항목)
+import { YUHA_ECONOMY_LV2_COURSE } from "./economy-lv2-data.js?v=72";
+
+// 초등학교 5학년 경제금융 Level 1 & Level 2 (각 12레슨 × 10항목 = 레벨당 120항목)
 // - 각 단원 expression 5개: 핵심 경제금융 원리·표현
 // - 각 단원 word 5개: 한글 전용 핵심 용어 (초성 주관식 호환 · 띄어쓰기 없음 · 6자 이하)
 
@@ -259,5 +261,6 @@ export const YUHA_ECONOMY_COURSES = [
         ]
       }
     ]
-  }
+  },
+  YUHA_ECONOMY_LV2_COURSE
 ];

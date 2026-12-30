@@ -1,7 +1,8 @@
 // 초등학교 5학년 과학 1·2학기 12개 단원 전용 인터랙티브 미니 가상 실험실
 // 각 실험실은 2~3개의 관찰·조작 미션을 완료하면 자동으로 STEP 2(가상 실험실)를 완료 처리합니다.
 
-import { renderChanaScienceLab, resetChanaScienceLabSession } from "./chana-science-labs.js?v=33";
+import { renderChanaScienceLab, resetChanaScienceLabSession } from "./chana-science-labs.js?v=72";
+import { SCIENCE_EXTRA_LAB_CONFIGS } from "./science-lv2-extra.js?v=72";
 
 const labSessions = new Map();
 
@@ -1088,8 +1089,63 @@ export function renderScienceLab({ container, lesson, stepState, onCompleteStep,
       break;
     }
 
-    default:
-      return;
+    default: {
+      const cfg = SCIENCE_EXTRA_LAB_CONFIGS[lesson.id];
+      if (!cfg) return;
+      const s = getLabState(lesson.id, () => ({
+        picked: null,
+        m0: false,
+        m1: false
+      }));
+      const activeOpt = cfg.options.find((o) => o.id === s.picked) || null;
+      meta = {
+        title: cfg.title,
+        subtitle: cfg.subtitle,
+        missions: [
+          { label: cfg.missions[0], done: s.m0 },
+          { label: cfg.missions[1], done: s.m1 }
+        ]
+      };
+      bodyEl.innerHTML = `
+        <div class="sci-controls-grid">
+          <div class="sci-control-box">
+            <span class="sci-control-label">🔬 ${cfg.controlLabel}</span>
+            <div class="sci-btn-row">
+              ${cfg.options
+                .map(
+                  (o) =>
+                    `<button type="button" class="sci-opt-btn${s.picked === o.id ? " is-active" : ""}" data-extra-opt="${o.id}">${o.label}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        </div>
+        <div class="sci-visual-stage" style="padding:16px;text-align:center;">
+          <div style="font-size:1.05rem;font-weight:800;color:#0f766e;margin-bottom:8px;">
+            ${activeOpt ? activeOpt.reading : "위에서 실험 조건을 선택해 보세요!"}
+          </div>
+          <div style="height:14px;width:100%;max-width:340px;margin:0 auto 10px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
+            <div style="height:100%;width:${activeOpt ? activeOpt.meterPct : 10}%;border-radius:999px;background:linear-gradient(90deg,#14b8a6,#0284c7);transition:width 280ms ease;"></div>
+          </div>
+          <p class="sci-result-msg" style="margin:0;">${activeOpt ? activeOpt.summary : "조건 버튼을 눌러 결과를 비교하고 두 미션을 모두 완료해 보세요."}</p>
+        </div>
+      `;
+      bodyEl.querySelectorAll("[data-extra-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const opt = cfg.options.find((o) => o.id === btn.dataset.extraOpt);
+          if (!opt) return;
+          s.picked = opt.id;
+          if (opt.unlocksMission === 0) s.m0 = true;
+          if (opt.unlocksMission === 1) s.m1 = true;
+          finishIfAllDone([
+            { done: s.m0 },
+            { done: s.m1 }
+          ]);
+          rerender();
+        });
+      });
+      break;
+    }
   }
 
   // Banner + Lab card assembly

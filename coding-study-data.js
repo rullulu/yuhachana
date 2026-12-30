@@ -1,5 +1,7 @@
-// 논리코딩 Level 1 맞춤 학습팩 (유하 5학년 cod5-l1-1~12 · 찬하 3학년 cod3-l1-1~12)
-// 각 단원: 핵심 도식(6종 CS 모티프) · 코딩·논리 노트 4개([[빈칸]]) · 로봇 블록 코딩 퍼즐 2개(총 48개) + 짝짓기 4쌍 · OX 6문항 · 알고리즘 추론 4문항
+import { CODING_LV2_STUDY_PACKS } from "./coding-lv2-data.js?v=72";
+
+// 논리코딩 Level 1 & Level 2 맞춤 학습팩 (유하 5학년 cod5-l1/l2 · 찬하 3학년 cod3-l1/l2)
+// 각 단원: 핵심 도식(6종 CS 모티프) · 코딩·논리 노트 4개([[빈칸]]) · 로봇 블록 코딩 퍼즐 2개(총 96개) + 짝짓기 4쌍 · OX 6문항 · 알고리즘 추론 4문항
 
 export const CODING_STUDY_PACKS = {
   // =========================================================================
@@ -2214,7 +2216,8 @@ export const CODING_STUDY_PACKS = {
         explain: "AI는 돕는 친구, 진짜 주인은 바로 내 생각이에요!"
       }
     ]
-  }
+  },
+  ...CODING_LV2_STUDY_PACKS
 };
 
 export function getCodingStudyPack(lessonId) {

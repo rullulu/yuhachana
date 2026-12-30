@@ -1,4 +1,6 @@
-// 초등학교 5학년(eco5-l1-1~12) & 3학년(eco3-l1-1~12) 경제금융 전용 학습 팩
+import { ECONOMY_LV2_STUDY_PACKS } from "./economy-lv2-data.js?v=72";
+
+// 초등학교 5학년(eco5-l1/l2) & 3학년(eco3-l1/l2) 경제금융 전용 학습 팩
 // 1단계: 경제금융 핵심 도식 + 개념 노트 ([[핵심어]] 빈칸 가리기)
 // 2단계: 용돈·경제 시뮬레이션 (실전 선택 미션 3개 + 개념 짝짓기 4쌍)
 // 3단계: OX 경제 판별 (단원당 6문제)
@@ -2315,7 +2317,8 @@ export const ECONOMY_STUDY_PACKS = {
         explain: "작은 정성도 모이면 큰 도움이 돼요!"
       }
     ]
-  }
+  },
+  ...ECONOMY_LV2_STUDY_PACKS
 };
 
 export function getEconomyStudyPack(lessonId) {

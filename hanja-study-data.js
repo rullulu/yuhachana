@@ -1,6 +1,8 @@
-// 초등학교 5학년(han5-l1-1~12) & 3학년(han3-l1-1~12) 한자 전용 학습 팩
+import { HANJA_LV2_STUDY_PACKS } from "./hanja-lv2-data.js?v=72";
+
+// 초등학교 5학년(han5-l1/l2) & 3학년(han3-l1/l2) 한자 전용 학습 팩
 // 1단계: 한자 핵심 도식 + 훈·음·부수·획수·유래 이야기 노트 ([[핵심어]] 빈칸 가리기)
-// 2단계: 모바일 손가락 획순 따라쓰기 (HanziWriter + 로컬 stroke JSON 115자 번들)
+// 2단계: 모바일 손가락 획순 따라쓰기 (HanziWriter + 로컬 stroke JSON 218자 번들)
 // 3단계: 훈음·한자어 OX 판별 (단원당 6문제)
 // 4단계: 한자어 문맥 퀴즈 (단원당 4문제, 4지선다 + 정답 확인)
 
@@ -1259,7 +1261,8 @@ export const HANJA_STUDY_PACKS = {
         explain: "心臟(심장)은 마음 심(心)이 맨 앞에 오는 말이에요."
       }
     ]
-  }
+  },
+  ...HANJA_LV2_STUDY_PACKS
 };
 
 export function getHanjaStudyPack(lessonId) {

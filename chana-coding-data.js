@@ -1,4 +1,6 @@
-// 초등학교 3학년 논리코딩 Level 1 (12레슨 × 10항목 = 120항목)
+import { CHANA_CODING_LV2_COURSE } from "./coding-lv2-data.js?v=72";
+
+// 초등학교 3학년 논리코딩 Level 1 & Level 2 (각 12레슨 × 10항목 = 레벨당 120항목)
 // - 각 단원 expression 5개: 놀이로 익히는 쉬운 코딩 원리
 // - 각 단원 word 5개: 한글 전용 핵심 용어 (초성 주관식 호환 · 띄어쓰기 없음 · 6자 이하)
 
@@ -259,5 +261,6 @@ export const CHANA_CODING_COURSES = [
         ]
       }
     ]
-  }
+  },
+  CHANA_CODING_LV2_COURSE
 ];

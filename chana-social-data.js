@@ -1,6 +1,8 @@
 // 초등학교 3학년 사회 (1학기: 우리 고장의 모습·옛이야기·교통·통신 / 2학기: 환경과 생활·의식주·세시풍속·가족)
 // 각 학기 6단원 × 12항목(핵심 개념 4 + 핵심 용어 8) + 12개 단원 SVG 도식 + 백지복습·분류/순서·짝짓기·OX(72)·자료해석(60)
 
+import { CHANA_SOCIAL_L2_EXTRA_LESSONS, renderSocialExtraDiagramSvg } from "./social-lv2-extra.js?v=72";
+
 function makeItem(id, type, en, ko, tip, emoji) {
   return {
     id,
@@ -173,8 +175,8 @@ export const CHANA_SOCIAL_COURSES = [
   {
     id: "soc3-s2",
     badge: "3학년 2학기 · 사회",
-    title: "환경과 생활 · 옛날과 오늘날 · 가족",
-    caption: "초등 3학년 2학기 사회 · 1~6단원",
+    title: "환경·세시풍속·가족·지역사회 (12레슨)",
+    caption: "초등 3학년 2학기 사회 · 1~12단원 (중간·기말고사)",
     examId: "soc3-s2-exam",
     lessons: [
       {
@@ -320,12 +322,15 @@ export const CHANA_SOCIAL_COURSES = [
           makeItem("cs2-l6-w7", "word", "분리배출", "쓰레기를 종이·플라스틱·캔 등으로 나누어 재활용되게 버림", "고장 환경을 지키는 실천!", "♻️"),
           makeItem("cs2-l6-w8", "word", "가족회의", "가족의 약속과 계획을 모두가 모여 함께 의논하는 시간", "어린이 의견도 소중해요!", "🗣️")
         ]
-      }
+      },
+      ...CHANA_SOCIAL_L2_EXTRA_LESSONS
     ]
   }
 ];
 
 export function renderChanaSocialDiagramSvg(lessonId) {
+  const extraSvg = renderSocialExtraDiagramSvg(lessonId);
+  if (extraSvg) return extraSvg;
   switch (lessonId) {
     case "csoc1-lesson-1":
       return `

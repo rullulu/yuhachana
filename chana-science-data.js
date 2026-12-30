@@ -1,6 +1,8 @@
 // 초등학교 3학년 과학 (1학기: 물질의 성질·동물의 한살이·자석·지구와 달 / 2학기: 동물의 생활·지표의 변화·물질의 상태·소리의 성질)
 // 각 학기 6단원 × 12항목(핵심 원리 4 + 핵심 용어 8) + 12개 단원 원리 SVG 도식 + 백지복습·개념분류·OX(72)·탐구해석(60)
 
+import { CHANA_SCIENCE_L2_EXTRA_LESSONS, renderScienceExtraDiagramSvg } from "./science-lv2-extra.js?v=72";
+
 function makeItem(id, type, en, ko, tip, emoji) {
   return {
     id,
@@ -173,8 +175,8 @@ export const CHANA_SCIENCE_COURSES = [
   {
     id: "sci3-s2",
     badge: "3학년 2학기 · 과학",
-    title: "동물의 생활 · 지표 변화 · 물질 상태 · 소리",
-    caption: "초등 3학년 2학기 과학 · 1~6단원",
+    title: "동물·지표·소리·식물·혼합물·화산·물 (12레슨)",
+    caption: "초등 3학년 2학기 과학 · 1~12단원 (중간·기말고사)",
     examId: "sci3-s2-exam",
     lessons: [
       {
@@ -320,12 +322,15 @@ export const CHANA_SCIENCE_COURSES = [
           makeItem("csc2-l6-w7", "word", "삼각주", "강 하류에 흙과 모래가 넓게 퇴적되어 만들어진 삼각형 땅", "강물 퇴적 지형!", "🔺"),
           makeItem("csc2-l6-w8", "word", "흡음재", "녹음실이나 음악실 벽에 붙여 소리를 흡수하는 부드러운 재료", "울림을 줄여 깨끗한 소리!", "🎙️")
         ]
-      }
+      },
+      ...CHANA_SCIENCE_L2_EXTRA_LESSONS
     ]
   }
 ];
 
 export function renderChanaScienceDiagramSvg(lessonId) {
+  const extraSvg = renderScienceExtraDiagramSvg(lessonId);
+  if (extraSvg) return extraSvg;
   switch (lessonId) {
     case "csci1-lesson-1":
       return `

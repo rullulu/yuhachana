@@ -1,6 +1,6 @@
-import { getScienceStudyPack } from "./science-study-data.js?v=34";
-import { renderScienceDiagramSvg } from "./science-diagrams.js?v=34";
-import { renderScienceLab, resetScienceLabSession } from "./science-labs.js?v=34";
+import { getScienceStudyPack } from "./science-study-data.js?v=72";
+import { renderScienceDiagramSvg } from "./science-diagrams.js?v=72";
+import { renderScienceLab, resetScienceLabSession } from "./science-labs.js?v=72";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 
 function shuffle(arr) {

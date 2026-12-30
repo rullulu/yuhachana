@@ -4,9 +4,11 @@
 // 3단계: 개념 분류 + OX 오개념 깨기 (단원당 6문제, 총 72문제)
 // 4단계: 탐구 · 실험 해석 퀴즈 (단원당 5문제, 총 60문제)
 
-import { CHANA_SCIENCE_STUDY_PACKS } from "./chana-science-data.js?v=33";
+import { CHANA_SCIENCE_STUDY_PACKS } from "./chana-science-data.js?v=72";
+import { SCIENCE_L2_EXTRA_PACKS } from "./science-lv2-extra.js?v=72";
 
 export const SCIENCE_STUDY_PACKS = {
+  ...SCIENCE_L2_EXTRA_PACKS,
   // =========================================================================
   // 5학년 1학기 1단원: 과학자의 탐구
   // =========================================================================

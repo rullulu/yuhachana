@@ -1,5 +1,7 @@
-// 초등학교 3학년 국어 Level 1 (12단원 · 기초 맞춤법 · 어휘 · 짧은 글 독해)
-// 12단원 × 10항목(핵심 표현/개념 4 + 핵심 어휘 6) = 총 120항목
+import { CHANA_KOREAN_LV2_COURSE } from "./korean-lv2-data.js?v=72";
+
+// 초등학교 3학년 국어 Level 1 & Level 2 (각 12단원 · 기초 맞춤법 · 어휘 · 짧은 글 독해)
+// 각 레벨 12단원 × 10항목 = 레벨당 120항목
 
 function makeItem(id, type, en, ko, patternHint, exampleEn, exampleKo, tip, emoji, sceneHint) {
   return {
@@ -289,5 +291,6 @@ export const CHANA_KOREAN_COURSES = [
         ]
       }
     ]
-  }
+  },
+  CHANA_KOREAN_LV2_COURSE
 ];

@@ -1,4 +1,4 @@
-import { getEconomyStudyPack } from "./economy-study-data.js?v=68";
+import { getEconomyStudyPack } from "./economy-study-data.js?v=72";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 import {
   celebrateBurst,
@@ -9,7 +9,7 @@ import {
 import {
   getNoteIconSvg,
   renderEconomyIllustratedDiagramSvg
-} from "./study-visuals.js?v=69";
+} from "./study-visuals.js?v=72";
 
 function shuffle(arr) {
   const copy = [...arr];

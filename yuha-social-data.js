@@ -1,6 +1,8 @@
 // 초등학교 5학년 사회 (1학기: 국토·인권·법·헌법 / 2학기: 한국사 고조선~대한제국)
 // 각 학기 6단원 × 12항목(핵심 개념 4 + 핵심 용어 8) = 총 144항목 + 단원별 5문제 개념 빈칸 퀴즈(60문제)
 
+import { YUHA_SOCIAL_L2_EXTRA_LESSONS } from "./social-lv2-extra.js?v=72";
+
 function makeItem(id, type, en, ko, patternHint, exampleEn, exampleKo, tip, emoji, sceneHint) {
   return {
     id,
@@ -437,8 +439,8 @@ export const YUHA_SOCIAL_COURSES = [
   {
     id: "soc5-s2",
     badge: "5학년 2학기 · 사회",
-    title: "옛사람들의 삶과 문화 (한국사)",
-    caption: "초등 5학년 2학기 사회 · 고조선~대한제국",
+    title: "옛사람들의 삶과 문화 · 근현대사 (12레슨)",
+    caption: "초등 5학년 2학기 사회 · 고조선~세계 속 대한민국 (중간·기말고사)",
     examId: "soc5-s2-exam",
     lessons: [
       {
@@ -848,7 +850,8 @@ export const YUHA_SOCIAL_COURSES = [
           makeItem("soc2-l6-w7", "word", "을사늑약", "1905년 일본이 무력으로 강요해 대한제국의 외교권을 빼앗은 조약", null, "고종 황제의 승인도 없이 강제로 체결되어 원천 무효예요.", "이후 전국적으로 의병과 애국 계몽 운동이 크게 일어났어요.", "1905년 외교권 강탈 = 을사늑약!", "🚫", "강제 조약 반대 표시"),
           makeItem("soc2-l6-w8", "word", "안중근", "1909년 하얼빈 역에서 이토 히로부미를 처단한 독립운동가", null, "한국의 독립과 동양 평화를 세계에 당당히 알렸어요.", "단지 동맹으로 나라를 지키겠다는 굳은 뜻을 세웠어요.", "하얼빈 의거 + 동양 평화 = 안중근!", "✋", "굳은 결의의 손도장")
         ]
-      }
+      },
+      ...YUHA_SOCIAL_L2_EXTRA_LESSONS
     ]
   }
 ];

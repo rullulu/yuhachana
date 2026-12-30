@@ -1,6 +1,8 @@
 // 초등학교 5학년 과학 (1학기: 탐구·온도와 열·태양계·용해·다양한 생물 / 2학기: 탐구·생태계·날씨·운동·산과 염기)
 // 각 학기 6단원 × 12항목(핵심 개념 4 + 핵심 용어 8) = 총 144항목 + 단원별 5문제 개념 빈칸 퀴즈(60문제)
 
+import { YUHA_SCIENCE_L2_EXTRA_LESSONS } from "./science-lv2-extra.js?v=72";
+
 function makeItem(id, type, en, ko, patternHint, exampleEn, exampleKo, tip, emoji, sceneHint) {
   return {
     id,
@@ -437,8 +439,8 @@ export const YUHA_SCIENCE_COURSES = [
   {
     id: "sci5-s2",
     badge: "5학년 2학기 · 과학",
-    title: "생태계 · 날씨 · 물체의 운동 · 산과 염기",
-    caption: "초등 5학년 2학기 과학 · 1~6단원",
+    title: "생태계·날씨·운동·전기·빛·지구·연소 (12레슨)",
+    caption: "초등 5학년 2학기 과학 · 1~12단원 (중간·기말고사)",
     examId: "sci5-s2-exam",
     lessons: [
       {
@@ -848,7 +850,8 @@ export const YUHA_SCIENCE_COURSES = [
           makeItem("sci2-l6-w7", "word", "구연산", "레몬이나 귤에 들어 있는 천연 산성 물질", null, "전기 포트 물때나 욕실 물때를 친환경적으로 청소할 때 써요.", "산성 용액의 성질을 생활에 안전하게 활용한 예예요.", "물때 지우는 천연 산성 = 구연산!", "🍋", "깨끗한 물때 제거 가루"),
           makeItem("sci2-l6-w8", "word", "베이킹소다", "물에 녹으면 약한 염기성을 띠는 하얀 가루(탄산수소 나트륨)", null, "기름때를 닦거나 과일을 씻고 냄새를 없앨 때 널리 활용해요.", "생활 속 대표적인 안전한 염기성 물질이에요.", "기름때 닦는 천연 염기성 = 베이킹소다!", "🫧", "기름때를 닦는 하얀 가루")
         ]
-      }
+      },
+      ...YUHA_SCIENCE_L2_EXTRA_LESSONS
     ]
   }
 ];

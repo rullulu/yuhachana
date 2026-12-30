@@ -4,9 +4,11 @@
 // 3단계: OX 오개념 깨기 (단원당 6문제, 총 72문제)
 // 4단계: 자료·사료 해석 퀴즈 (단원당 5문제, 총 60문제)
 
-import { CHANA_SOCIAL_STUDY_PACKS } from "./chana-social-data.js?v=33";
+import { CHANA_SOCIAL_STUDY_PACKS } from "./chana-social-data.js?v=72";
+import { SOCIAL_L2_EXTRA_PACKS } from "./social-lv2-extra.js?v=72";
 
 export const SOCIAL_STUDY_PACKS = {
+  ...SOCIAL_L2_EXTRA_PACKS,
   // =========================================================================
   // 5학년 1학기 1단원: 우리나라의 위치와 영역
   // =========================================================================
