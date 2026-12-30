@@ -228,6 +228,14 @@ function isKoreanSubject(student = getActiveStudent()) {
   return Boolean(student && student.subjectKind === "korean");
 }
 
+// Temporary flag: unlock all Korean steps, lessons, and exams for parent review.
+// Set to false to re-enable sequential locks for Korean.
+const KOREAN_TEMP_UNLOCK_ALL = true;
+
+function isKoreanTempUnlocked() {
+  return KOREAN_TEMP_UNLOCK_ALL && isKoreanSubject();
+}
+
 function isNativeStudySubject(student = getActiveStudent()) {
   return isSocialSubject(student) || isScienceSubject(student) || isKoreanSubject(student);
 }
@@ -1565,6 +1573,8 @@ function areLessonStepsComplete(lessonId) {
 
 function isTabUnlockedForLesson(mode, lessonId) {
   if (mode === "flashcards" || mode === "exam" || mode === "records") return true;
+  if (mode === "spelling" && !requiresSpellingStep()) return false;
+  if (isKoreanTempUnlocked()) return true;
   const s = getLessonStepState(lessonId);
   if (mode === "list") return s.flashcardsDone;
   if (mode === "sentences") return s.flashcardsDone && s.listDone;
@@ -1612,6 +1622,7 @@ function getRequiredExamBeforeLesson(lesson, course = getActiveCourse()) {
 
 function isLessonUnlocked(lesson, course = getActiveCourse()) {
   if (!lesson || !course || !Array.isArray(course.lessons)) return true;
+  if (isKoreanTempUnlocked()) return true;
   const idx = course.lessons.findIndex((l) => l.id === lesson.id);
   if (idx <= 0) return true;
 
@@ -1641,6 +1652,7 @@ function isCoursePassed(course) {
 
 function isCourseUnlocked(course, courses = getActiveCourses()) {
   if (!course || !Array.isArray(courses)) return true;
+  if (isKoreanTempUnlocked()) return true;
   const idx = courses.findIndex((c) => c.id === course.id);
   if (idx <= 0) return true;
   return isCoursePassed(courses[idx - 1]);
@@ -2588,6 +2600,7 @@ function isExamConfigUnlocked(examConfig) {
   if (!examConfig || !Array.isArray(examConfig.lessons) || examConfig.lessons.length === 0) {
     return false;
   }
+  if (isKoreanTempUnlocked()) return true;
   return examConfig.lessons.every((lesson) => isHomeworkChecked(lesson.id));
 }
 
