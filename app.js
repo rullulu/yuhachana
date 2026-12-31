@@ -4204,6 +4204,58 @@ function buildUniqueMcOptions(target, allCandidates, mode) {
   }));
 }
 
+function cloneQuestionForRetry(q) {
+  const cloned = { ...q };
+  if (Array.isArray(q.options) && q.options.length > 1) {
+    cloned.options = shuffleArray(q.options);
+  }
+  if (q.mode === "sentence-order" && Array.isArray(q.targetWords)) {
+    let reshuffled = shuffleArray(q.targetWords);
+    if (q.targetWords.length >= 2 && reshuffled.join(" ") === q.targetWords.join(" ")) {
+      reshuffled = [...q.targetWords.slice(1), q.targetWords[0]];
+    }
+    cloned.shuffledWords = reshuffled;
+  }
+  return cloned;
+}
+
+function resetSessionAnswerUi(session) {
+  session.selectedOptionId = null;
+  session.pendingOptionId = null;
+  session.pendingOptionLabel = "";
+  session.submittedAnswer = "";
+  session.isCurrentCorrect = false;
+  session.orderPickedIndices = [];
+  if ("speechState" in session) {
+    session.speechState = null;
+  }
+}
+
+function createRetryWrongBanner({ round = 1, cleared = 0, total = 0, desc = "" } = {}) {
+  const banner = document.createElement("div");
+  banner.className = "retry-wrong-banner";
+
+  const head = document.createElement("div");
+  head.className = "retry-wrong-banner-head";
+
+  const badge = document.createElement("span");
+  badge.className = "retry-wrong-badge";
+  badge.textContent = `🔁 오답 다시 풀기 · ${round}라운드`;
+
+  const progress = document.createElement("span");
+  progress.className = "retry-wrong-progress";
+  progress.textContent = `오답 정복 ${cleared} / ${total}`;
+
+  head.append(badge, progress);
+
+  const text = document.createElement("p");
+  text.className = "retry-wrong-desc";
+  text.textContent = desc;
+
+  banner.append(head, text);
+  return banner;
+}
+
 function buildQuizForLesson(lesson) {
   if (isNativeStudySubject()) {
     const questions = buildSocialQuestionsForLessons([lesson], {
@@ -4224,7 +4276,16 @@ function buildQuizForLesson(lesson) {
       spokenQuestionIndex: -1,
       finished: false,
       finalized: false,
-      rewardSummary: null
+      rewardSummary: null,
+      wrongQueue: [],
+      retryPhase: false,
+      retryQuestions: [],
+      retryIndex: 0,
+      retryRound: 1,
+      retryMissedNext: [],
+      retryTotalCount: 0,
+      retryClearedCount: 0,
+      pendingPassMeta: null
     };
   }
 
@@ -4354,7 +4415,16 @@ function buildQuizForLesson(lesson) {
     spokenQuestionIndex: -1,
     finished: false,
     finalized: false,
-    rewardSummary: null
+    rewardSummary: null,
+    wrongQueue: [],
+    retryPhase: false,
+    retryQuestions: [],
+    retryIndex: 0,
+    retryRound: 1,
+    retryMissedNext: [],
+    retryTotalCount: 0,
+    retryClearedCount: 0,
+    pendingPassMeta: null
   };
 }
 
@@ -5231,6 +5301,13 @@ function renderQuizPanel() {
 
     result.append(title, desc);
 
+    if (passed && quiz.retryTotalCount > 0) {
+      const retryBadge = document.createElement("p");
+      retryBadge.className = "retry-cleared-badge";
+      retryBadge.textContent = `✅ 틀린 ${quiz.retryTotalCount}문제까지 모두 다시 풀어 정복했어요!`;
+      result.append(retryBadge);
+    }
+
     if (passed && quiz.rewardSummary) {
       const rw = quiz.rewardSummary;
       const rewardBanner = document.createElement("div");
@@ -5286,12 +5363,61 @@ function renderQuizPanel() {
     return;
   }
 
-  const q = quiz.questions[quiz.index];
+  const q = quiz.retryPhase
+    ? quiz.retryQuestions[quiz.retryIndex]
+    : quiz.questions[quiz.index];
   const answered = quiz.selectedOptionId !== null;
   const isCorrect =
     q.mode === "spell-type" || q.mode === "sentence-order" || q.mode === "ox-judge"
       ? Boolean(quiz.isCurrentCorrect)
       : quiz.selectedOptionId === q.target.id;
+
+  const finalizeQuizRecord = (meta, patch, nowIso) => {
+    const { wasHomeworkPassedBefore, prevBest, prevAttempts, total } = meta;
+    quiz.finalized = true;
+    const nextRecord = {
+      lastScore: quiz.score,
+      total,
+      bestScore: Math.max(prevBest, quiz.score),
+      attempts: prevAttempts + 1,
+      inProgress: false,
+      answered: total,
+      updatedAt: nowIso
+    };
+    state.quizResults[lesson.id] = nextRecord;
+    patch[`quizResults/${lesson.id}`] = nextRecord;
+
+    if (quiz.score >= QUIZ_PASS_SCORE) {
+      state.quizPassedSet.add(lesson.id);
+      patch[`quizPassed/${lesson.id}`] = true;
+      if (!isHomeworkChecked(lesson.id)) {
+        const checkEntry = {
+          checked: true,
+          checkedAt: nowIso,
+          by:
+            quiz.retryTotalCount > 0
+              ? `숙제 통과 (${quiz.score}/${total} · 오답 ${quiz.retryTotalCount}문제 정복)`
+              : `숙제 통과 (${quiz.score}/${total})`
+        };
+        state.homeworkChecks[lesson.id] = checkEntry;
+        patch[`homeworkChecks/${lesson.id}`] = checkEntry;
+      }
+      const activeStudent = getActiveStudent();
+      const activeCourse = getActiveCourse();
+      const unitLabel = getSubjectLabels(activeStudent, lesson).unitPrefix(lesson);
+      quiz.rewardSummary = rewardsController.awardForHomeworkPass({
+        subjectKind: activeStudent.subjectKind || "english",
+        subjectName: activeStudent.subjectName || "영어",
+        courseId: activeCourse.id,
+        courseBadge: activeCourse.badge,
+        lessonId: lesson.id,
+        unitLabel,
+        alreadyPassedBefore: wasHomeworkPassedBefore
+      });
+      celebrateBurst({ intensity: "big", palette: activeStudent.subjectKind });
+      showFloatingPraise({ text: "🏆 숙제 통과!", tone: "gold" });
+    }
+  };
 
   const submitQuizAnswer = (correct, selectedId, submittedText = "") => {
     quiz.selectedOptionId = selectedId;
@@ -5299,85 +5425,87 @@ function renderQuizPanel() {
     quiz.isCurrentCorrect = Boolean(correct);
 
     const patch = {};
-    if (correct) {
-      quiz.score += 1;
-      showFloatingPraise({ text: "✨ 정답!", tone: "correct" });
-    } else if (q.mode !== "ox-judge" && q.mode !== "source-mc") {
-      state.reviewSet.add(q.target.id);
-      state.masteredSet.delete(q.target.id);
-      patch[`review/${q.target.id}`] = true;
-      patch[`mastered/${q.target.id}`] = null;
-      pulseElement(els.quizBox, "wrong");
-      showFloatingPraise({ text: "아쉬워요!", tone: "wrong" });
-    } else {
-      pulseElement(els.quizBox, "wrong");
-      showFloatingPraise({ text: "아쉬워요!", tone: "wrong" });
-    }
-
-    const answeredCount = quiz.index + 1;
-    const total = quiz.questions.length;
-    const isLastQuestion = answeredCount >= total;
-    const prev = state.quizResults[lesson.id];
-    const prevBest = prev ? prev.bestScore : 0;
-    const prevAttempts = prev ? prev.attempts : 0;
     const nowIso = new Date().toISOString();
 
-    if (!isLastQuestion) {
-      const nextRecord = {
-        lastScore: quiz.score,
-        total,
-        bestScore: prevBest,
-        attempts: prevAttempts,
-        inProgress: true,
-        answered: answeredCount,
-        updatedAt: nowIso
-      };
-      state.quizResults[lesson.id] = nextRecord;
-      patch[`quizResults/${lesson.id}`] = nextRecord;
-    } else if (!quiz.finalized) {
-      quiz.finalized = true;
-      const wasHomeworkPassedBefore =
-        state.quizPassedSet.has(lesson.id) ||
-        isHomeworkChecked(lesson.id) ||
-        Boolean(prev && prev.attempts > 0 && prev.bestScore >= QUIZ_PASS_SCORE);
-      const nextRecord = {
-        lastScore: quiz.score,
-        total,
-        bestScore: Math.max(prevBest, quiz.score),
-        attempts: prevAttempts + 1,
-        inProgress: false,
-        answered: total,
-        updatedAt: nowIso
-      };
-      state.quizResults[lesson.id] = nextRecord;
-      patch[`quizResults/${lesson.id}`] = nextRecord;
-
-      if (quiz.score >= QUIZ_PASS_SCORE) {
-        state.quizPassedSet.add(lesson.id);
-        patch[`quizPassed/${lesson.id}`] = true;
-        if (!isHomeworkChecked(lesson.id)) {
-          const checkEntry = {
-            checked: true,
-            checkedAt: nowIso,
-            by: `숙제 통과 (${quiz.score}/${total})`
-          };
-          state.homeworkChecks[lesson.id] = checkEntry;
-          patch[`homeworkChecks/${lesson.id}`] = checkEntry;
+    if (quiz.retryPhase) {
+      if (correct) {
+        quiz.retryClearedCount += 1;
+        const allRetryDone =
+          quiz.retryIndex >= quiz.retryQuestions.length - 1 &&
+          quiz.retryMissedNext.length === 0;
+        if (allRetryDone && !quiz.finalized && quiz.pendingPassMeta) {
+          finalizeQuizRecord(quiz.pendingPassMeta, patch, nowIso);
+        } else {
+          showFloatingPraise({ text: "✨ 오답 정복!", tone: "correct" });
         }
-        const activeStudent = getActiveStudent();
-        const activeCourse = getActiveCourse();
-        const unitLabel = getSubjectLabels(activeStudent, lesson).unitPrefix(lesson);
-        quiz.rewardSummary = rewardsController.awardForHomeworkPass({
-          subjectKind: activeStudent.subjectKind || "english",
-          subjectName: activeStudent.subjectName || "영어",
-          courseId: activeCourse.id,
-          courseBadge: activeCourse.badge,
-          lessonId: lesson.id,
-          unitLabel,
-          alreadyPassedBefore: wasHomeworkPassedBefore
-        });
-        celebrateBurst({ intensity: "big", palette: activeStudent.subjectKind });
-        showFloatingPraise({ text: "🏆 숙제 통과!", tone: "gold" });
+      } else {
+        quiz.retryMissedNext.push(cloneQuestionForRetry(q));
+        pulseElement(els.quizBox, "wrong");
+        showFloatingPraise({ text: "한 번 더 도전!", tone: "wrong" });
+      }
+    } else {
+      if (correct) {
+        quiz.score += 1;
+        showFloatingPraise({ text: "✨ 정답!", tone: "correct" });
+      } else {
+        quiz.wrongQueue.push(q);
+        if (q.mode !== "ox-judge" && q.mode !== "source-mc") {
+          state.reviewSet.add(q.target.id);
+          state.masteredSet.delete(q.target.id);
+          patch[`review/${q.target.id}`] = true;
+          patch[`mastered/${q.target.id}`] = null;
+        }
+        pulseElement(els.quizBox, "wrong");
+        showFloatingPraise({ text: "아쉬워요!", tone: "wrong" });
+      }
+
+      const answeredCount = quiz.index + 1;
+      const total = quiz.questions.length;
+      const isLastQuestion = answeredCount >= total;
+      const prev = state.quizResults[lesson.id];
+      const prevBest = prev ? prev.bestScore : 0;
+      const prevAttempts = prev ? prev.attempts : 0;
+
+      if (!isLastQuestion) {
+        const nextRecord = {
+          lastScore: quiz.score,
+          total,
+          bestScore: prevBest,
+          attempts: prevAttempts,
+          inProgress: true,
+          answered: answeredCount,
+          updatedAt: nowIso
+        };
+        state.quizResults[lesson.id] = nextRecord;
+        patch[`quizResults/${lesson.id}`] = nextRecord;
+      } else if (!quiz.finalized) {
+        const wasHomeworkPassedBefore =
+          state.quizPassedSet.has(lesson.id) ||
+          isHomeworkChecked(lesson.id) ||
+          Boolean(prev && prev.attempts > 0 && prev.bestScore >= QUIZ_PASS_SCORE);
+        const meta = {
+          wasHomeworkPassedBefore,
+          prevBest,
+          prevAttempts,
+          total
+        };
+        if (quiz.score >= QUIZ_PASS_SCORE && quiz.wrongQueue.length > 0) {
+          quiz.pendingPassMeta = meta;
+          const nextRecord = {
+            lastScore: quiz.score,
+            total,
+            bestScore: prevBest,
+            attempts: prevAttempts,
+            inProgress: true,
+            answered: total,
+            updatedAt: nowIso
+          };
+          state.quizResults[lesson.id] = nextRecord;
+          patch[`quizResults/${lesson.id}`] = nextRecord;
+          showFloatingPraise({ text: "점수 통과! 오답만 마저 풀어요", tone: "correct" });
+        } else {
+          finalizeQuizRecord(meta, patch, nowIso);
+        }
       }
     }
 
@@ -5395,11 +5523,15 @@ function renderQuizPanel() {
 
   const prog = document.createElement("span");
   prog.className = "quiz-progress-text";
-  prog.textContent = `문제 ${quiz.index + 1} / ${quiz.questions.length}`;
+  prog.textContent = quiz.retryPhase
+    ? `오답 ${quiz.retryIndex + 1} / ${quiz.retryQuestions.length}`
+    : `문제 ${quiz.index + 1} / ${quiz.questions.length}`;
 
   const scorePill = document.createElement("span");
   scorePill.className = "quiz-score-pill";
-  scorePill.textContent = `현재 맞힌 개수: ${quiz.score}`;
+  scorePill.textContent = quiz.retryPhase
+    ? `남은 오답: ${Math.max(0, quiz.retryTotalCount - quiz.retryClearedCount)}문제`
+    : `현재 맞힌 개수: ${quiz.score}`;
 
   header.append(prog, scorePill);
 
@@ -5563,7 +5695,20 @@ function renderQuizPanel() {
     promptCard.append(speakPromptBtn);
   }
 
-  els.quizBox.append(header, promptCard);
+  if (quiz.retryPhase) {
+    els.quizBox.append(
+      header,
+      createRetryWrongBanner({
+        round: quiz.retryRound,
+        cleared: quiz.retryClearedCount,
+        total: quiz.retryTotalCount,
+        desc: `점수는 통과했어요! (${quiz.score}/${quiz.questions.length}점) 틀린 문제를 모두 맞혀야 숙제 완료와 다음 단원 열림이 반영돼요.`
+      }),
+      promptCard
+    );
+  } else {
+    els.quizBox.append(header, promptCard);
+  }
 
   if (q.mode === "ox-judge") {
     const oxGrid = document.createElement("div");
@@ -5990,20 +6135,58 @@ function renderQuizPanel() {
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
     nextBtn.className = "quiz-next-btn";
-    nextBtn.textContent =
-      quiz.index < quiz.questions.length - 1 ? "다음 문제" : "결과 보기";
+    if (!quiz.retryPhase) {
+      if (quiz.index < quiz.questions.length - 1) {
+        nextBtn.textContent = "다음 문제";
+      } else if (
+        quiz.score >= QUIZ_PASS_SCORE &&
+        quiz.wrongQueue.length > 0 &&
+        !quiz.finalized
+      ) {
+        nextBtn.textContent = `틀린 문제 다시 풀기 (${quiz.wrongQueue.length}문제)`;
+      } else {
+        nextBtn.textContent = "결과 보기";
+      }
+    } else if (quiz.retryIndex < quiz.retryQuestions.length - 1) {
+      nextBtn.textContent = "다음 오답 문제";
+    } else if (quiz.retryMissedNext.length > 0) {
+      nextBtn.textContent = `남은 오답 다시 풀기 (${quiz.retryMissedNext.length}문제)`;
+    } else {
+      nextBtn.textContent = "완료! 결과 보기";
+    }
     nextBtn.addEventListener("click", () => {
       stopEnglishRecognition();
-      if (quiz.index < quiz.questions.length - 1) {
-        quiz.index += 1;
-        quiz.selectedOptionId = null;
-        quiz.pendingOptionId = null;
-        quiz.pendingOptionLabel = "";
-        quiz.submittedAnswer = "";
-        quiz.isCurrentCorrect = false;
-        quiz.orderPickedIndices = [];
-        quiz.speechState = null;
+      if (!quiz.retryPhase) {
+        if (quiz.index < quiz.questions.length - 1) {
+          quiz.index += 1;
+          resetSessionAnswerUi(quiz);
+        } else if (
+          quiz.score >= QUIZ_PASS_SCORE &&
+          quiz.wrongQueue.length > 0 &&
+          !quiz.finalized
+        ) {
+          quiz.retryPhase = true;
+          quiz.retryQuestions = quiz.wrongQueue.map(cloneQuestionForRetry);
+          quiz.retryIndex = 0;
+          quiz.retryRound = 1;
+          quiz.retryMissedNext = [];
+          quiz.retryTotalCount = quiz.wrongQueue.length;
+          quiz.retryClearedCount = 0;
+          resetSessionAnswerUi(quiz);
+        } else {
+          quiz.finished = true;
+        }
+      } else if (quiz.retryIndex < quiz.retryQuestions.length - 1) {
+        quiz.retryIndex += 1;
+        resetSessionAnswerUi(quiz);
+      } else if (quiz.retryMissedNext.length > 0) {
+        quiz.retryQuestions = quiz.retryMissedNext;
+        quiz.retryMissedNext = [];
+        quiz.retryIndex = 0;
+        quiz.retryRound += 1;
+        resetSessionAnswerUi(quiz);
       } else {
+        quiz.retryPhase = false;
         quiz.finished = true;
       }
       renderQuizPanel();
@@ -6066,7 +6249,16 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
       finished: false,
       finalized: false,
       spokenQuestionIndex: -1,
-      answers: []
+      answers: [],
+      wrongQueue: [],
+      retryPhase: false,
+      retryQuestions: [],
+      retryIndex: 0,
+      retryRound: 1,
+      retryMissedNext: [],
+      retryTotalCount: 0,
+      retryClearedCount: 0,
+      pendingPassMeta: null
     };
   }
 
@@ -6272,7 +6464,16 @@ function buildFinalExam(examConfig = getActiveExamConfig()) {
     finished: false,
     finalized: false,
     spokenQuestionIndex: -1,
-    answers: []
+    answers: [],
+    wrongQueue: [],
+    retryPhase: false,
+    retryQuestions: [],
+    retryIndex: 0,
+    retryRound: 1,
+    retryMissedNext: [],
+    retryTotalCount: 0,
+    retryClearedCount: 0,
+    pendingPassMeta: null
   };
 }
 
@@ -7098,6 +7299,13 @@ function renderExamPanel() {
 
     reportHead.append(badge, scoreEl, subEl);
 
+    if (isPass && exam.retryTotalCount > 0) {
+      const retryBadge = document.createElement("p");
+      retryBadge.className = "retry-cleared-badge";
+      retryBadge.textContent = `✅ 틀린 ${exam.retryTotalCount}문제까지 모두 다시 풀어 정복했어요!`;
+      reportHead.append(retryBadge);
+    }
+
     if (isPass && exam.rewardSummary) {
       const rw = exam.rewardSummary;
       const rewardBanner = document.createElement("div");
@@ -7263,12 +7471,127 @@ function renderExamPanel() {
   }
 
   // 4. Active exam question
-  const q = exam.questions[exam.index];
+  const q = exam.retryPhase
+    ? exam.retryQuestions[exam.retryIndex]
+    : exam.questions[exam.index];
   const answered = exam.selectedOptionId !== null;
   const isCorrect =
     q.mode === "spell-type" || q.mode === "sentence-order" || q.mode === "ox-judge"
       ? Boolean(exam.isCurrentCorrect)
       : exam.selectedOptionId === q.target.id;
+
+  const finalizeExamRecord = (meta, patch, nowIso) => {
+    const {
+      activeCourse,
+      examId,
+      matchedCfg,
+      entryPassPct,
+      wasExamPassedBefore,
+      wasCoursePassedBefore,
+      isFirstAttempt,
+      prevBest,
+      prevAttempts,
+      total,
+      pct
+    } = meta;
+
+    exam.finalized = true;
+
+    const nextRecord = {
+      lastScore: exam.score,
+      total,
+      bestScore: Math.max(prevBest, exam.score),
+      attempts: prevAttempts + 1,
+      inProgress: false,
+      answered: total,
+      updatedAt: nowIso
+    };
+    state.quizResults[examId] = nextRecord;
+    patch[`quizResults/${examId}`] = nextRecord;
+
+    const examLessonsForRecord = exam.lessons || examLessons;
+    const unitBreakdown = examLessonsForRecord.map((l) => {
+      const unitAns = exam.answers.filter((a) => a.lessonId === l.id);
+      return {
+        lessonId: l.id,
+        lessonNumber: l.number,
+        correct: unitAns.filter((a) => a.correct).length,
+        total: unitAns.length || FINAL_EXAM_QUESTIONS_PER_UNIT
+      };
+    });
+    const skillBreakdown = computeExamSkillStats(exam.answers);
+    const wrongItems = exam.answers
+      .filter((a) => !a.correct)
+      .map((a) => ({
+        id: a.item.id,
+        en: a.item.en,
+        ko: a.item.ko,
+        lessonNumber: a.lessonNumber
+      }));
+    const historyId = `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const historyEntry = {
+      id: historyId,
+      courseId: activeCourse.id,
+      courseBadge:
+        examConfigs.length > 1 && matchedCfg
+          ? `${activeCourse.badge} · ${matchedCfg.shortTitle}`
+          : activeCourse.badge,
+      courseTitle:
+        examConfigs.length > 1 && matchedCfg
+          ? `${activeCourse.title} (${matchedCfg.title})`
+          : activeCourse.title,
+      examId,
+      passPct: entryPassPct,
+      score: exam.score,
+      total,
+      pct,
+      retriedWrongCount: exam.retryTotalCount || 0,
+      gradeText: pct === 100 ? "만점 합격! 🏆" : pct >= entryPassPct ? "합격! 🏅" : "FAIL · 재시험 필요",
+      unitBreakdown,
+      skillBreakdown,
+      wrongItems,
+      finishedAt: nowIso
+    };
+    state.examHistory[historyId] = historyEntry;
+    patch[`examHistory/${historyId}`] = historyEntry;
+
+    if (pct >= entryPassPct) {
+      const activeStudent = getActiveStudent();
+      const subjectKind = activeStudent.subjectKind || "english";
+      const examKind = exam.kind || (matchedCfg && matchedCfg.kind) || "comprehensive";
+      const isLevelCompleted = examKind !== "mini" && isCoursePassed(activeCourse);
+      exam.rewardSummary = rewardsController.awardForExamPass({
+        subjectKind,
+        subjectName: activeStudent.subjectName || "영어",
+        courseId: activeCourse.id,
+        courseBadge: activeCourse.badge,
+        examId,
+        examTitle: (matchedCfg && matchedCfg.shortTitle) || exam.shortTitle || "종합 시험",
+        examKind,
+        pct,
+        isFirstAttempt,
+        isLevelCompleted,
+        alreadyPassedBefore: wasExamPassedBefore,
+        wasCourseAlreadyPassed: wasCoursePassedBefore
+      });
+      celebrateBurst({ intensity: "big", palette: subjectKind });
+      showFloatingPraise({
+        text: pct === 100 ? "🏆 만점 합격!" : "🏅 시험 합격!",
+        tone: "gold"
+      });
+    }
+
+    state.lastExamItemIds[examId] = exam.questions.map((item) => item.target.id);
+
+    state.lastFinalExamDetail = {
+      examId,
+      score: exam.score,
+      total,
+      unitBreakdown,
+      wrongItemIds: wrongItems.map((w) => w.id),
+      finishedAt: nowIso
+    };
+  };
 
   const submitExamAnswer = (correct, selectedId, submittedText = "") => {
     exam.selectedOptionId = selectedId;
@@ -7276,158 +7599,116 @@ function renderExamPanel() {
     exam.isCurrentCorrect = Boolean(correct);
 
     const patch = {};
-    if (correct) {
-      exam.score += 1;
-    } else if (q.mode !== "ox-judge" && q.mode !== "source-mc") {
-      state.reviewSet.add(q.target.id);
-      state.masteredSet.delete(q.target.id);
-      patch[`review/${q.target.id}`] = true;
-      patch[`mastered/${q.target.id}`] = null;
-    }
-
-    exam.answers.push({
-      lessonId: q.lessonId,
-      lessonNumber: q.lessonNumber,
-      lessonTitleKo: q.lessonTitleKo,
-      mode: q.mode,
-      item: q.target,
-      correct: Boolean(correct)
-    });
-
     const activeCourse = getActiveCourse();
     const examId = exam.examId || activeCourse.examId;
-    const answeredCount = exam.index + 1;
-    const total = exam.questions.length;
-    const isLastQuestion = answeredCount >= total;
-    const prev = state.quizResults[examId];
-    const prevBest = prev ? prev.bestScore : 0;
-    const prevAttempts = prev ? prev.attempts : 0;
     const nowIso = new Date().toISOString();
 
-    if (!isLastQuestion) {
-      const nextRecord = {
-        lastScore: exam.score,
-        total,
-        bestScore: prevBest,
-        attempts: prevAttempts,
-        inProgress: true,
-        answered: answeredCount,
-        updatedAt: nowIso
-      };
-      state.quizResults[examId] = nextRecord;
-      patch[`quizResults/${examId}`] = nextRecord;
-    } else if (!exam.finalized) {
-      exam.finalized = true;
-      const matchedCfg = examConfigs.find((c) => c.examId === examId) || examConfig;
-      const entryPassPct = exam.passPct || (matchedCfg && matchedCfg.passPct) || FINAL_EXAM_PASS_PCT;
-      const wasExamPassedBefore = matchedCfg
-        ? isExamConfigPassed(matchedCfg)
-        : Boolean(
-            prev &&
-              prev.total > 0 &&
-              (Number(prev.attempts || 0) > 0 || !prev.inProgress) &&
-              Math.round((prev.bestScore / prev.total) * 100) >= entryPassPct
-          );
-      const wasCoursePassedBefore = isCoursePassed(activeCourse);
-      const hasPreviousExamAttempt =
-        prevAttempts > 0 ||
-        Object.values(state.examHistory || {}).some((h) => h && h.examId === examId);
-      const isFirstAttempt = !hasPreviousExamAttempt;
-
-      const nextRecord = {
-        lastScore: exam.score,
-        total,
-        bestScore: Math.max(prevBest, exam.score),
-        attempts: prevAttempts + 1,
-        inProgress: false,
-        answered: total,
-        updatedAt: nowIso
-      };
-      state.quizResults[examId] = nextRecord;
-      patch[`quizResults/${examId}`] = nextRecord;
-
-      const pct = Math.round((exam.score / Math.max(1, total)) * 100);
-      const examLessonsForRecord = exam.lessons || examLessons;
-      const unitBreakdown = examLessonsForRecord.map((l) => {
-        const unitAns = exam.answers.filter((a) => a.lessonId === l.id);
-        return {
-          lessonId: l.id,
-          lessonNumber: l.number,
-          correct: unitAns.filter((a) => a.correct).length,
-          total: unitAns.length || FINAL_EXAM_QUESTIONS_PER_UNIT
-        };
-      });
-      const skillBreakdown = computeExamSkillStats(exam.answers);
-      const wrongItems = exam.answers
-        .filter((a) => !a.correct)
-        .map((a) => ({
-          id: a.item.id,
-          en: a.item.en,
-          ko: a.item.ko,
-          lessonNumber: a.lessonNumber
-        }));
-      const historyId = `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const historyEntry = {
-        id: historyId,
-        courseId: activeCourse.id,
-        courseBadge:
-          examConfigs.length > 1 && matchedCfg
-            ? `${activeCourse.badge} · ${matchedCfg.shortTitle}`
-            : activeCourse.badge,
-        courseTitle:
-          examConfigs.length > 1 && matchedCfg
-            ? `${activeCourse.title} (${matchedCfg.title})`
-            : activeCourse.title,
-        examId,
-        passPct: entryPassPct,
-        score: exam.score,
-        total,
-        pct,
-        gradeText: pct === 100 ? "만점 합격! 🏆" : pct >= entryPassPct ? "합격! 🏅" : "FAIL · 재시험 필요",
-        unitBreakdown,
-        skillBreakdown,
-        wrongItems,
-        finishedAt: nowIso
-      };
-      state.examHistory[historyId] = historyEntry;
-      patch[`examHistory/${historyId}`] = historyEntry;
-
-      if (pct >= entryPassPct) {
-        const activeStudent = getActiveStudent();
-        const subjectKind = activeStudent.subjectKind || "english";
-        const examKind = exam.kind || (matchedCfg && matchedCfg.kind) || "comprehensive";
-        const isLevelCompleted = examKind !== "mini" && isCoursePassed(activeCourse);
-        exam.rewardSummary = rewardsController.awardForExamPass({
-          subjectKind,
-          subjectName: activeStudent.subjectName || "영어",
-          courseId: activeCourse.id,
-          courseBadge: activeCourse.badge,
-          examId,
-          examTitle: (matchedCfg && matchedCfg.shortTitle) || exam.shortTitle || "종합 시험",
-          examKind,
-          pct,
-          isFirstAttempt,
-          isLevelCompleted,
-          alreadyPassedBefore: wasExamPassedBefore,
-          wasCourseAlreadyPassed: wasCoursePassedBefore
-        });
-        celebrateBurst({ intensity: "big", palette: subjectKind });
-        showFloatingPraise({
-          text: pct === 100 ? "🏆 만점 합격!" : "🏅 시험 합격!",
-          tone: "gold"
-        });
+    if (exam.retryPhase) {
+      if (correct) {
+        exam.retryClearedCount += 1;
+        const allRetryDone =
+          exam.retryIndex >= exam.retryQuestions.length - 1 &&
+          exam.retryMissedNext.length === 0;
+        if (allRetryDone && !exam.finalized && exam.pendingPassMeta) {
+          finalizeExamRecord(exam.pendingPassMeta, patch, nowIso);
+        } else {
+          showFloatingPraise({ text: "✨ 오답 정복!", tone: "correct" });
+        }
+      } else {
+        exam.retryMissedNext.push(cloneQuestionForRetry(q));
+        pulseElement(els.examShell, "wrong");
+        showFloatingPraise({ text: "한 번 더 도전!", tone: "wrong" });
+      }
+    } else {
+      if (correct) {
+        exam.score += 1;
+      } else {
+        exam.wrongQueue.push(q);
+        if (q.mode !== "ox-judge" && q.mode !== "source-mc") {
+          state.reviewSet.add(q.target.id);
+          state.masteredSet.delete(q.target.id);
+          patch[`review/${q.target.id}`] = true;
+          patch[`mastered/${q.target.id}`] = null;
+        }
       }
 
-      state.lastExamItemIds[examId] = exam.questions.map((item) => item.target.id);
+      exam.answers.push({
+        lessonId: q.lessonId,
+        lessonNumber: q.lessonNumber,
+        lessonTitleKo: q.lessonTitleKo,
+        mode: q.mode,
+        item: q.target,
+        correct: Boolean(correct)
+      });
 
-      state.lastFinalExamDetail = {
-        examId,
-        score: exam.score,
-        total,
-        unitBreakdown,
-        wrongItemIds: wrongItems.map((w) => w.id),
-        finishedAt: nowIso
-      };
+      const answeredCount = exam.index + 1;
+      const total = exam.questions.length;
+      const isLastQuestion = answeredCount >= total;
+      const prev = state.quizResults[examId];
+      const prevBest = prev ? prev.bestScore : 0;
+      const prevAttempts = prev ? prev.attempts : 0;
+
+      if (!isLastQuestion) {
+        const nextRecord = {
+          lastScore: exam.score,
+          total,
+          bestScore: prevBest,
+          attempts: prevAttempts,
+          inProgress: true,
+          answered: answeredCount,
+          updatedAt: nowIso
+        };
+        state.quizResults[examId] = nextRecord;
+        patch[`quizResults/${examId}`] = nextRecord;
+      } else if (!exam.finalized) {
+        const matchedCfg = examConfigs.find((c) => c.examId === examId) || examConfig;
+        const entryPassPct = exam.passPct || (matchedCfg && matchedCfg.passPct) || FINAL_EXAM_PASS_PCT;
+        const wasExamPassedBefore = matchedCfg
+          ? isExamConfigPassed(matchedCfg)
+          : Boolean(
+              prev &&
+                prev.total > 0 &&
+                (Number(prev.attempts || 0) > 0 || !prev.inProgress) &&
+                Math.round((prev.bestScore / prev.total) * 100) >= entryPassPct
+            );
+        const wasCoursePassedBefore = isCoursePassed(activeCourse);
+        const hasPreviousExamAttempt =
+          prevAttempts > 0 ||
+          Object.values(state.examHistory || {}).some((h) => h && h.examId === examId);
+        const isFirstAttempt = !hasPreviousExamAttempt;
+        const pct = Math.round((exam.score / Math.max(1, total)) * 100);
+        const meta = {
+          activeCourse,
+          examId,
+          matchedCfg,
+          entryPassPct,
+          wasExamPassedBefore,
+          wasCoursePassedBefore,
+          isFirstAttempt,
+          prevBest,
+          prevAttempts,
+          total,
+          pct
+        };
+
+        if (pct >= entryPassPct && exam.wrongQueue.length > 0) {
+          exam.pendingPassMeta = meta;
+          const nextRecord = {
+            lastScore: exam.score,
+            total,
+            bestScore: prevBest,
+            attempts: prevAttempts,
+            inProgress: true,
+            answered: total,
+            updatedAt: nowIso
+          };
+          state.quizResults[examId] = nextRecord;
+          patch[`quizResults/${examId}`] = nextRecord;
+          showFloatingPraise({ text: "점수 통과! 오답만 마저 풀어요", tone: "correct" });
+        } else {
+          finalizeExamRecord(meta, patch, nowIso);
+        }
+      }
     }
 
     saveState();
@@ -7444,14 +7725,18 @@ function renderExamPanel() {
 
   const prog = document.createElement("span");
   prog.className = "quiz-progress-text";
-  prog.textContent = `문제 ${exam.index + 1} / ${exam.questions.length}`;
+  prog.textContent = exam.retryPhase
+    ? `오답 ${exam.retryIndex + 1} / ${exam.retryQuestions.length}`
+    : `문제 ${exam.index + 1} / ${exam.questions.length}`;
 
   const metaGroup = document.createElement("div");
   metaGroup.className = "exam-header-meta";
 
   const scorePill = document.createElement("span");
   scorePill.className = "quiz-score-pill";
-  scorePill.textContent = `현재 맞힌 개수: ${exam.score}`;
+  scorePill.textContent = exam.retryPhase
+    ? `남은 오답: ${Math.max(0, exam.retryTotalCount - exam.retryClearedCount)}문제`
+    : `현재 맞힌 개수: ${exam.score}`;
 
   const quitBtn = document.createElement("button");
   quitBtn.type = "button";
@@ -7463,7 +7748,11 @@ function renderExamPanel() {
     const examWithParticle = examLabel.endsWith("시험") ? `${examLabel}을` : `${examLabel}를`;
     const pwdNote =
       exam.requiresPassword === false ? "" : " (다시 시작하려면 비밀번호가 필요합니다)";
-    const ok = window.confirm(`진행 중인 ${examWithParticle} 종료할까요?${pwdNote}`);
+    const ok = exam.retryPhase
+      ? window.confirm(
+          `오답 다시 풀기를 종료할까요? 틀린 문제를 모두 맞히기 전에는 시험 통과가 저장되지 않습니다.${pwdNote}`
+        )
+      : window.confirm(`진행 중인 ${examWithParticle} 종료할까요?${pwdNote}`);
     if (!ok) return;
     stopSpeech();
     state.exam = null;
@@ -7477,8 +7766,14 @@ function renderExamPanel() {
   progBar.className = "exam-progress-bar";
   const progFill = document.createElement("div");
   progFill.className = "exam-progress-fill";
-  const doneSteps = exam.index + (answered ? 1 : 0);
-  progFill.style.width = `${Math.round((doneSteps / exam.questions.length) * 100)}%`;
+  if (exam.retryPhase) {
+    progFill.style.width = `${Math.round(
+      (exam.retryClearedCount / Math.max(1, exam.retryTotalCount)) * 100
+    )}%`;
+  } else {
+    const doneSteps = exam.index + (answered ? 1 : 0);
+    progFill.style.width = `${Math.round((doneSteps / exam.questions.length) * 100)}%`;
+  }
   progBar.append(progFill);
 
   const promptCard = document.createElement("div");
@@ -7614,7 +7909,22 @@ function renderExamPanel() {
     }
   }
 
-  card.append(headerRow, progBar, promptCard);
+  if (exam.retryPhase) {
+    const pctNow = Math.round((exam.score / Math.max(1, exam.questions.length)) * 100);
+    card.append(
+      headerRow,
+      progBar,
+      createRetryWrongBanner({
+        round: exam.retryRound,
+        cleared: exam.retryClearedCount,
+        total: exam.retryTotalCount,
+        desc: `점수는 통과했어요! (${exam.score}/${exam.questions.length} · ${pctNow}점) 틀린 문제를 모두 맞혀야 시험 통과 인정과 다음 단계 열림이 반영돼요.`
+      }),
+      promptCard
+    );
+  } else {
+    card.append(headerRow, progBar, promptCard);
+  }
 
   if (q.mode === "ox-judge") {
     const oxGrid = document.createElement("div");
@@ -7854,18 +8164,57 @@ function renderExamPanel() {
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
     nextBtn.className = "quiz-next-btn";
-    nextBtn.textContent =
-      exam.index < exam.questions.length - 1 ? "다음 문제" : "시험 결과 보기";
-    nextBtn.addEventListener("click", () => {
+    if (!exam.retryPhase) {
       if (exam.index < exam.questions.length - 1) {
-        exam.index += 1;
-        exam.selectedOptionId = null;
-        exam.pendingOptionId = null;
-        exam.pendingOptionLabel = "";
-        exam.submittedAnswer = "";
-        exam.isCurrentCorrect = false;
-        exam.orderPickedIndices = [];
+        nextBtn.textContent = "다음 문제";
+      } else if (
+        exam.pendingPassMeta &&
+        exam.wrongQueue.length > 0 &&
+        !exam.finalized
+      ) {
+        nextBtn.textContent = `틀린 문제 다시 풀기 (${exam.wrongQueue.length}문제)`;
       } else {
+        nextBtn.textContent = "시험 결과 보기";
+      }
+    } else if (exam.retryIndex < exam.retryQuestions.length - 1) {
+      nextBtn.textContent = "다음 오답 문제";
+    } else if (exam.retryMissedNext.length > 0) {
+      nextBtn.textContent = `남은 오답 다시 풀기 (${exam.retryMissedNext.length}문제)`;
+    } else {
+      nextBtn.textContent = "완료! 시험 결과 보기";
+    }
+    nextBtn.addEventListener("click", () => {
+      if (!exam.retryPhase) {
+        if (exam.index < exam.questions.length - 1) {
+          exam.index += 1;
+          resetSessionAnswerUi(exam);
+        } else if (
+          exam.pendingPassMeta &&
+          exam.wrongQueue.length > 0 &&
+          !exam.finalized
+        ) {
+          exam.retryPhase = true;
+          exam.retryQuestions = exam.wrongQueue.map(cloneQuestionForRetry);
+          exam.retryIndex = 0;
+          exam.retryRound = 1;
+          exam.retryMissedNext = [];
+          exam.retryTotalCount = exam.wrongQueue.length;
+          exam.retryClearedCount = 0;
+          resetSessionAnswerUi(exam);
+        } else {
+          exam.finished = true;
+        }
+      } else if (exam.retryIndex < exam.retryQuestions.length - 1) {
+        exam.retryIndex += 1;
+        resetSessionAnswerUi(exam);
+      } else if (exam.retryMissedNext.length > 0) {
+        exam.retryQuestions = exam.retryMissedNext;
+        exam.retryMissedNext = [];
+        exam.retryIndex = 0;
+        exam.retryRound += 1;
+        resetSessionAnswerUi(exam);
+      } else {
+        exam.retryPhase = false;
         exam.finished = true;
       }
       renderExamPanel();
@@ -7877,8 +8226,11 @@ function renderExamPanel() {
 
   els.examShell.append(card);
 
-  if (!answered && q.mode === "listen-to-ko" && supportsPronunciation && exam.spokenQuestionIndex !== exam.index) {
-    exam.spokenQuestionIndex = exam.index;
+  const spokenKey = exam.retryPhase
+    ? `r${exam.retryRound}-${exam.retryIndex}`
+    : `m-${exam.index}`;
+  if (!answered && q.mode === "listen-to-ko" && supportsPronunciation && exam.spokenQuestionIndex !== spokenKey) {
+    exam.spokenQuestionIndex = spokenKey;
     speakSingle(q.target.en, "exam-listen");
   }
 }
