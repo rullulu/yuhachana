@@ -1,4 +1,4 @@
-import { KOREAN_LV2_STUDY_PACKS } from "./korean-lv2-data.js?v=72";
+import { KOREAN_LV2_STUDY_PACKS } from "./korean-lv2-data.js?v=74";
 
 // 초등학교 5학년(kor5-l1/l2) & 3학년(kor3-l1/l2) 국어 전용 학습 팩
 // 1단계: 핵심 도식 + 어휘·문법 노트 ([[핵심어]] 빈칸 가리기)
@@ -1453,8 +1453,8 @@ export const KOREAN_STUDY_PACKS = {
         sourceTag: "✋ 다의어 뜻 찾기",
         sourceBox: "“김장하는 날에는 할 일은 많은데 일할 손이 모자라 온 가족이 도왔다.”",
         question: "여기서 ‘손’의 뜻으로 가장 알맞은 것은?",
-        options: ["일할 사람(일손)", "신체의 손가락", "손목시계", "장갑 한 짝"],
-        answer: "일할 사람(일손)",
+        options: ["일할 사람", "신체의 손가락", "손목시계", "장갑 한 짝"],
+        answer: "일할 사람",
         explain: "‘일할 손이 모자라’는 일할 사람이 부족하다는 뜻이에요."
       },
       {

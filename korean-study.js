@@ -1,4 +1,4 @@
-import { getKoreanStudyPack } from "./korean-study-data.js?v=72";
+import { getKoreanStudyPack } from "./korean-study-data.js?v=74";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 import {
   celebrateBurst,

@@ -4,8 +4,8 @@
 // 3단계: 개념 분류 + OX 오개념 깨기 (단원당 6문제, 총 72문제)
 // 4단계: 탐구 · 실험 해석 퀴즈 (단원당 5문제, 총 60문제)
 
-import { CHANA_SCIENCE_STUDY_PACKS } from "./chana-science-data.js?v=72";
-import { SCIENCE_L2_EXTRA_PACKS } from "./science-lv2-extra.js?v=72";
+import { CHANA_SCIENCE_STUDY_PACKS } from "./chana-science-data.js?v=74";
+import { SCIENCE_L2_EXTRA_PACKS } from "./science-lv2-extra.js?v=74";
 
 export const SCIENCE_STUDY_PACKS = {
   ...SCIENCE_L2_EXTRA_PACKS,
@@ -243,12 +243,12 @@ export const SCIENCE_STUDY_PACKS = {
         sourceTag: "🏠 생활 과학 질문",
         sourceBox: "겨울철에 방 안을 빨리 따뜻하게 하려면 전기난로를 방의 어느 위치에 두는 것이 가장 좋을까요?",
         options: [
-          "방 아래쪽 (따뜻한 공기가 위로 올라가 방 전체가 골고루 데워짐)",
-          "천장 바로 아래 (따뜻한 공기가 아래로 내려옴)",
+          "방 아래쪽",
+          "천장 바로 아래",
           "열린 창문 바깥쪽",
           "에어컨 바로 위쪽"
         ],
-        answer: "방 아래쪽 (따뜻한 공기가 위로 올라가 방 전체가 골고루 데워짐)",
+        answer: "방 아래쪽",
         explain: "공기의 대류 현상 때문에 난방기는 아래쪽, 에어컨은 위쪽에 두는 게 가장 효과적이에요."
       },
       {
@@ -479,8 +479,8 @@ export const SCIENCE_STUDY_PACKS = {
         sourceTag: "⚖️ 전자저울 실험",
         sourceBox: "비커에 물 50g을 담고 옆에 소금 5g을 올려 전자저울로 쟀더니 비커 포함 125g이었습니다. 이제 소금 5g을 물에 넣고 모두 녹인 뒤 다시 무게를 쟀습니다.",
         question: "소금을 모두 녹인 뒤 전자저울에 표시될 무게는?",
-        options: ["125 g (변화 없음)", "120 g (5g 줄어듦)", "130 g (5g 늘어남)", "50 g"],
-        answer: "125 g (변화 없음)",
+        options: ["125 g", "120 g", "130 g", "50 g"],
+        answer: "125 g",
         explain: "용질이 용매에 녹아도 물질의 양은 변하지 않으므로 용해 전후 무게는 똑같아요."
       },
       {
@@ -1145,8 +1145,8 @@ export const SCIENCE_STUDY_PACKS = {
         sourceTag: "🧊 이슬·안개 발생 실험",
         sourceBox: "얼음물이 담긴 차가운 집기병 바깥 표면에 뿌옇게 물방울이 맺혔고, 따뜻한 물과 향 연기를 넣은 집기병 위에 얼음을 올렸더니 병 안에 뿌연 안개가 생겼습니다.",
         question: "두 실험에서 공통으로 일어난 상태 변화는?",
-        options: ["응결 (수증기 → 물방울)", "증발 (물 → 수증기)", "용해", "전도"],
-        answer: "응결 (수증기 → 물방울)",
+        options: ["응결", "증발", "용해", "전도"],
+        answer: "응결",
         explain: "수증기가 차가워져 작은 물방울로 바뀌는 현상이 '응결'이에요."
       },
       {
@@ -1261,20 +1261,20 @@ export const SCIENCE_STUDY_PACKS = {
         sourceBox: "민수: 60m를 10초에 달림\n지영: 80m를 10초에 달림\n태호: 60m를 12초에 달림",
         question: "세 사람 중 가장 빠른 학생과 가장 느린 학생은?",
         options: [
-          "가장 빠름: 지영 (8 m/s) / 가장 느림: 태호 (5 m/s)",
+          "가장 빠름: 지영 / 가장 느림: 태호",
           "가장 빠름: 태호 / 가장 느림: 지영",
           "가장 빠름: 민수 / 가장 느림: 지영",
           "세 사람의 빠르기가 모두 같다."
         ],
-        answer: "가장 빠름: 지영 (8 m/s) / 가장 느림: 태호 (5 m/s)",
+        answer: "가장 빠름: 지영 / 가장 느림: 태호",
         explain: "지영 80÷10=8 m/s, 민수 60÷10=6 m/s, 태호 60÷12=5 m/s예요!"
       },
       {
         sourceTag: "🚄 기차 시간표",
         sourceBox: "고속 열차 KTX가 서울에서 대전까지 거리 150km를 30분(0.5시간) 만에 일정한 속력으로 달렸습니다.",
         question: "이 고속 열차의 시속은 얼마인가요?",
-        options: ["시속 300 km (300 km/h)", "시속 150 km", "시속 75 km", "시속 50 km"],
-        answer: "시속 300 km (300 km/h)",
+        options: ["시속 300 km", "시속 150 km", "시속 75 km", "시속 50 km"],
+        answer: "시속 300 km",
         explain: "30분(0.5시간)에 150km를 갔으므로 1시간에는 300km를 이동해요! (150 ÷ 0.5 = 300 km/h)"
       },
       {
@@ -1443,8 +1443,8 @@ export const SCIENCE_STUDY_PACKS = {
         sourceTag: "💧 3가지 용액 분류",
         sourceBox: "식초, 설탕물, 비눗물 세 비커의 이름표가 떨어졌습니다. 페놀프탈레인 용액만 있을 때 단번에 확실히 찾을 수 있는 용액은?",
         question: "페놀프탈레인만으로 확실히 구분할 수 있는 용액은?",
-        options: ["비눗물 (혼자만 붉은색으로 변함)", "식초", "설탕물", "하나도 구분할 수 없다."],
-        answer: "비눗물 (혼자만 붉은색으로 변함)",
+        options: ["비눗물", "식초", "설탕물", "하나도 구분할 수 없다."],
+        answer: "비눗물",
         explain: "페놀프탈레인은 염기성(비눗물)에서만 붉은색으로 변하고 산성(식초)·중성(설탕물)은 무색이에요!"
       }
     ]

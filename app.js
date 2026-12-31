@@ -1,45 +1,45 @@
 import { COURSES, LESSONS } from "./data.js?v=40";
 import { CHANA_COURSES } from "./chana-data.js?v=40";
-import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=72";
-import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=72";
-import { YUHA_KOREAN_COURSES } from "./yuha-korean-data.js?v=72";
+import { YUHA_SOCIAL_COURSES } from "./yuha-social-data.js?v=74";
+import { YUHA_SCIENCE_COURSES } from "./yuha-science-data.js?v=74";
+import { YUHA_KOREAN_COURSES } from "./yuha-korean-data.js?v=74";
 import { YUHA_HANJA_COURSES } from "./yuha-hanja-data.js?v=72";
 import { YUHA_ECONOMY_COURSES } from "./yuha-economy-data.js?v=72";
-import { YUHA_CODING_COURSES } from "./yuha-coding-data.js?v=72";
-import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=72";
-import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=72";
-import { CHANA_KOREAN_COURSES } from "./chana-korean-data.js?v=72";
+import { YUHA_CODING_COURSES } from "./yuha-coding-data.js?v=74";
+import { CHANA_SOCIAL_COURSES } from "./chana-social-data.js?v=74";
+import { CHANA_SCIENCE_COURSES } from "./chana-science-data.js?v=74";
+import { CHANA_KOREAN_COURSES } from "./chana-korean-data.js?v=74";
 import { CHANA_HANJA_COURSES } from "./chana-hanja-data.js?v=72";
 import { CHANA_ECONOMY_COURSES } from "./chana-economy-data.js?v=72";
-import { CHANA_CODING_COURSES } from "./chana-coding-data.js?v=72";
+import { CHANA_CODING_COURSES } from "./chana-coding-data.js?v=74";
 import { getGrammarPack } from "./grammar-data.js?v=40";
 import { renderSceneSvg } from "./visuals.js?v=33";
 import { DEFAULT_FIREBASE_DB_URLS } from "./sync-config.js?v=33";
 import { getExpressionPatternHint } from "./expression-hints.js?v=33";
-import { getSocialStudyPack } from "./social-study-data.js?v=72";
+import { getSocialStudyPack } from "./social-study-data.js?v=74";
 import {
   renderSocialNotesStep,
   renderSocialActivityStep,
   renderSocialOxStep,
   renderSocialSourceStep,
   resetSocialSessionForLesson
-} from "./social-study.js?v=72";
-import { getScienceStudyPack } from "./science-study-data.js?v=72";
+} from "./social-study.js?v=74";
+import { getScienceStudyPack } from "./science-study-data.js?v=74";
 import {
   renderScienceNotesStep,
   renderScienceLabStep,
   renderScienceSortOxStep,
   renderScienceInquiryStep,
   resetScienceSessionForLesson
-} from "./science-study.js?v=72";
-import { getKoreanStudyPack } from "./korean-study-data.js?v=72";
+} from "./science-study.js?v=74";
+import { getKoreanStudyPack } from "./korean-study-data.js?v=74";
 import {
   renderKoreanNotesStep,
   renderKoreanActivityStep,
   renderKoreanOxStep,
   renderKoreanReadingStep,
   resetKoreanSessionForLesson
-} from "./korean-study.js?v=72";
+} from "./korean-study.js?v=74";
 import { getHanjaStudyPack } from "./hanja-study-data.js?v=72";
 import {
   renderHanjaNotesStep,
@@ -48,22 +48,22 @@ import {
   renderHanjaContextStep,
   resetHanjaSessionForLesson
 } from "./hanja-study.js?v=72";
-import { getEconomyStudyPack } from "./economy-study-data.js?v=72";
+import { getEconomyStudyPack } from "./economy-study-data.js?v=74";
 import {
   renderEconomyNotesStep,
   renderEconomySimStep,
   renderEconomyOxStep,
   renderEconomyCaseStep,
   resetEconomySessionForLesson
-} from "./economy-study.js?v=72";
-import { getCodingStudyPack } from "./coding-study-data.js?v=72";
+} from "./economy-study.js?v=74";
+import { getCodingStudyPack } from "./coding-study-data.js?v=74";
 import {
   renderCodingNotesStep,
   renderCodingLabStep,
   renderCodingOxStep,
   renderCodingLogicStep,
   resetCodingSessionForLesson
-} from "./coding-study.js?v=72";
+} from "./coding-study.js?v=74";
 import {
   celebrateBurst,
   showFloatingPraise,

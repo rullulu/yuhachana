@@ -1,5 +1,5 @@
-import { getSocialStudyPack } from "./social-study-data.js?v=72";
-import { renderSocialDiagramSvg } from "./social-diagrams.js?v=72";
+import { getSocialStudyPack } from "./social-study-data.js?v=74";
+import { renderSocialDiagramSvg } from "./social-diagrams.js?v=74";
 import { buildInteractiveDiagramCard } from "./diagram-viewer.js?v=34";
 
 function shuffle(arr) {

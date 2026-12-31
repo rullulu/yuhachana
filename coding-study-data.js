@@ -1,4 +1,4 @@
-import { CODING_LV2_STUDY_PACKS } from "./coding-lv2-data.js?v=72";
+import { CODING_LV2_STUDY_PACKS } from "./coding-lv2-data.js?v=74";
 
 // 논리코딩 Level 1 & Level 2 맞춤 학습팩 (유하 5학년 cod5-l1/l2 · 찬하 3학년 cod3-l1/l2)
 // 각 단원: 핵심 도식(6종 CS 모티프) · 코딩·논리 노트 4개([[빈칸]]) · 로봇 블록 코딩 퍼즐 2개(총 96개) + 짝짓기 4쌍 · OX 6문항 · 알고리즘 추론 4문항
@@ -352,8 +352,8 @@ export const CODING_STUDY_PACKS = {
         sourceTag: "비교 연산",
         sourceBox: "키 = 135cm\n탑승 조건: 키 > 135cm",
         question: "이 어린이는 놀이기구에 탈 수 있을까요?",
-        options: ["탈 수 없다 (초과 조건이므로 거짓)", "탈 수 있다 (같으면 참)", "키가 줄어든다", "무조건 탑승"],
-        answer: "탈 수 없다 (초과 조건이므로 거짓)",
+        options: ["탈 수 없다", "탈 수 있다", "키가 줄어든다", "보호자와 함께만 탈 수 있다"],
+        answer: "탈 수 없다",
         explain: "135 > 135는 거짓이에요. 135cm까지 태우려면 키 >= 135여야 해요."
       },
       {
@@ -1659,8 +1659,8 @@ export const CODING_STUDY_PACKS = {
         sourceTag: "글자 저장",
         sourceBox: "이름 = ‘찬하’",
         question: "변수 상자에 들어간 것은?",
-        options: ["글자(이름)", "숫자", "소리", "그림"],
-        answer: "글자(이름)",
+        options: ["글자", "숫자", "소리", "그림"],
+        answer: "글자",
         explain: "따옴표 안의 글자도 변수에 저장할 수 있어요."
       }
     ]
@@ -1819,8 +1819,8 @@ export const CODING_STUDY_PACKS = {
         sourceTag: "버그 찾기",
         sourceBox: "목표: 오른쪽으로 3칸 가기\n작성한 코드: [오른쪽] [오른쪽] [왼쪽]",
         question: "잘못된 블록은 몇 번째인가요?",
-        options: ["3번째 (왼쪽 → 오른쪽)", "1번째", "2번째", "틀린 곳 없음"],
-        answer: "3번째 (왼쪽 → 오른쪽)",
+        options: ["3번째", "1번째", "2번째", "틀린 곳 없음"],
+        answer: "3번째",
         explain: "마지막 왼쪽을 오른쪽으로 고쳐야 3칸 가요!"
       },
       {

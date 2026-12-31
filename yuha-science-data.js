@@ -1,7 +1,7 @@
 // 초등학교 5학년 과학 (1학기: 탐구·온도와 열·태양계·용해·다양한 생물 / 2학기: 탐구·생태계·날씨·운동·산과 염기)
 // 각 학기 6단원 × 12항목(핵심 개념 4 + 핵심 용어 8) = 총 144항목 + 단원별 5문제 개념 빈칸 퀴즈(60문제)
 
-import { YUHA_SCIENCE_L2_EXTRA_LESSONS } from "./science-lv2-extra.js?v=72";
+import { YUHA_SCIENCE_L2_EXTRA_LESSONS } from "./science-lv2-extra.js?v=74";
 
 function makeItem(id, type, en, ko, patternHint, exampleEn, exampleKo, tip, emoji, sceneHint) {
   return {

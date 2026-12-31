@@ -1,8 +1,8 @@
 // 초등학교 5학년 과학 1·2학기 12개 단원 전용 인터랙티브 미니 가상 실험실
 // 각 실험실은 2~3개의 관찰·조작 미션을 완료하면 자동으로 STEP 2(가상 실험실)를 완료 처리합니다.
 
-import { renderChanaScienceLab, resetChanaScienceLabSession } from "./chana-science-labs.js?v=72";
-import { SCIENCE_EXTRA_LAB_CONFIGS } from "./science-lv2-extra.js?v=72";
+import { renderChanaScienceLab, resetChanaScienceLabSession } from "./chana-science-labs.js?v=74";
+import { SCIENCE_EXTRA_LAB_CONFIGS } from "./science-lv2-extra.js?v=74";
 
 const labSessions = new Map();
 

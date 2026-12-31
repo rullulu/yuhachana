@@ -1,4 +1,4 @@
-import { CHANA_KOREAN_LV2_COURSE } from "./korean-lv2-data.js?v=72";
+import { CHANA_KOREAN_LV2_COURSE } from "./korean-lv2-data.js?v=74";
 
 // 초등학교 3학년 국어 Level 1 & Level 2 (각 12단원 · 기초 맞춤법 · 어휘 · 짧은 글 독해)
 // 각 레벨 12단원 × 10항목 = 레벨당 120항목

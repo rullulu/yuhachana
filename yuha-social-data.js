@@ -1,7 +1,7 @@
 // 초등학교 5학년 사회 (1학기: 국토·인권·법·헌법 / 2학기: 한국사 고조선~대한제국)
 // 각 학기 6단원 × 12항목(핵심 개념 4 + 핵심 용어 8) = 총 144항목 + 단원별 5문제 개념 빈칸 퀴즈(60문제)
 
-import { YUHA_SOCIAL_L2_EXTRA_LESSONS } from "./social-lv2-extra.js?v=72";
+import { YUHA_SOCIAL_L2_EXTRA_LESSONS } from "./social-lv2-extra.js?v=74";
 
 function makeItem(id, type, en, ko, patternHint, exampleEn, exampleKo, tip, emoji, sceneHint) {
   return {

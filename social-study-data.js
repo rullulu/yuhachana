@@ -4,8 +4,8 @@
 // 3단계: OX 오개념 깨기 (단원당 6문제, 총 72문제)
 // 4단계: 자료·사료 해석 퀴즈 (단원당 5문제, 총 60문제)
 
-import { CHANA_SOCIAL_STUDY_PACKS } from "./chana-social-data.js?v=72";
-import { SOCIAL_L2_EXTRA_PACKS } from "./social-lv2-extra.js?v=72";
+import { CHANA_SOCIAL_STUDY_PACKS } from "./chana-social-data.js?v=74";
+import { SOCIAL_L2_EXTRA_PACKS } from "./social-lv2-extra.js?v=74";
 
 export const SOCIAL_STUDY_PACKS = {
   ...SOCIAL_L2_EXTRA_PACKS,
@@ -989,8 +989,8 @@ export const SOCIAL_STUDY_PACKS = {
         sourceTag: "🏺 유물 카드",
         sourceBox: "거대한 돌을 쌓아 만든 무덤(고인돌)과 비파 모양을 닮은 청동 검(비파형 동검)이 만주와 한반도 북부 지역에 집중적으로 분포해 있습니다.",
         question: "이 유물들이 주로 쓰였던 시대는 언제인가요?",
-        options: ["청동기 시대 (고조선)", "구석기 시대", "조선 후기", "대한제국 시기"],
-        answer: "청동기 시대 (고조선)",
+        options: ["청동기 시대", "구석기 시대", "조선 후기", "대한제국 시기"],
+        answer: "청동기 시대",
         explain: "고인돌과 비파형 동검은 고조선의 세력 범위를 보여 주는 청동기 대표 유물이에요."
       }
     ]
@@ -1369,8 +1369,8 @@ export const SOCIAL_STUDY_PACKS = {
         sourceTag: "🏯 도읍 선정 이유",
         sourceBox: "① 한반도의 가운데에 위치함\n② 큰 강(한강)이 흘러 물자 운반과 식수 확보가 편리함\n③ 북악산·남산 등 산으로 둘러싸여 방어에 유리함",
         question: "조선이 새 수도로 정한 이곳은 어디인가요?",
-        options: ["한양 (서울)", "개경 (개성)", "경주", "평양"],
-        answer: "한양 (서울)",
+        options: ["한양", "개경", "경주", "평양"],
+        answer: "한양",
         explain: "이성계는 1394년 고려의 수도 개경에서 한양으로 도읍을 옮겼어요."
       },
       {

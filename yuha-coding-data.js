@@ -1,4 +1,4 @@
-import { YUHA_CODING_LV2_COURSE } from "./coding-lv2-data.js?v=72";
+import { YUHA_CODING_LV2_COURSE } from "./coding-lv2-data.js?v=74";
 
 // 초등학교 5학년 논리코딩 Level 1 & Level 2 (각 12레슨 × 10항목 = 레벨당 120항목)
 // - 각 단원 expression 5개: 핵심 컴퓨팅 사고력·코딩 원리

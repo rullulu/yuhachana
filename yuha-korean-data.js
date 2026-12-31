@@ -1,4 +1,4 @@
-import { YUHA_KOREAN_LV2_COURSE } from "./korean-lv2-data.js?v=72";
+import { YUHA_KOREAN_LV2_COURSE } from "./korean-lv2-data.js?v=74";
 
 // 초등학교 5학년 국어 Level 1 & Level 2 (각 12단원 · 문해력 · 교과 어휘 · 맞춤법 · 독해)
 // 각 레벨 12단원 × 10항목 = 레벨당 120항목
